@@ -29,6 +29,18 @@ head = ('<!doctype html><html lang="ja"><head><meta charset="utf-8">'
         f'<script>{rd("sig.js")}</script><script>{rd("seal.js")}</script><script>{rd("live.js")}</script>'
         '</head><body>\n')
 out = head + body + "\n</body></html>\n"
+# 軽くする：中のスクリプトと見た目の決まりから、説明の行（コメント）と行頭の空白を除く（中身の動きは変えない。名前の付け替えはしない）
+def _mini_js(js):
+    out = []
+    for ln in js.split("\n"):
+        t = ln.strip()
+        if not t or t.startswith("//") or (t.startswith("/*") and t.endswith("*/") and "*/" not in t[2:-2]): continue
+        out.append(t)
+    return "\n".join(out)
+def _mini_css(css):
+    return "\n".join(l.strip() for l in css.split("\n") if l.strip() and not (l.strip().startswith("/*") and l.strip().endswith("*/")))
+out = re.sub(r"<script>(.*?)</script>", lambda m: "<script>" + _mini_js(m.group(1)) + "</script>", out, flags=re.S)
+out = re.sub(r"<style>(.*?)</style>", lambda m: "<style>" + _mini_css(m.group(1)) + "</style>", out, flags=re.S)
 # 読み込んでよいものを決める（CSP）：このページの中の決まったスクリプトと、動画の変換の部品（jsDelivr）だけを動かす。
 # 人が書いた文字に紛れたスクリプトは動かない。中の各スクリプトは、その中身の指紋（SHA-256）で許す
 import base64, hashlib as _h

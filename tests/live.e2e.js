@@ -22,7 +22,7 @@ async function blossom(page) {
     const q = r.request(), u = new U2(q.url()), host = u.hostname, box = BLOB[host];
     if (q.method() === "OPTIONS") return r.fulfill({status: 204, headers: CORS});
     if (q.method() === "PUT") {
-      if (host === "blossom.nostr.build" && failPrimary > 0) { failPrimary--; return r.fulfill({status: 500, headers: {...CORS, "x-reason": "まね：止まっています"}, body: ""}); }
+      if (host === "blossom.primal.net" && u.pathname === "/upload" && failPrimary > 0) { failPrimary--; return r.fulfill({status: 500, headers: {...CORS, "x-reason": "まね：止まっています"}, body: ""}); }
       let ev = null; try { ev = JSON.parse(Buffer.from(String(q.headers()["authorization"] || "").replace(/^Nostr /, ""), "base64").toString("utf8")); } catch (e) {}
       if (!ev || ev.kind !== 24242 || !/^[0-9a-f]{128}$/.test(ev.sig || "")) return r.fulfill({status: 401, headers: CORS, body: ""});
       AUTHS.push(ev);
@@ -215,7 +215,7 @@ async function relay(page) {
     check("写真を選ぶと、置き場へ送り、並ぶ", await until(a, () => document.querySelectorAll(".alb .ali:not(.add)").length === 3, 15000));
     await a.fill("#m-title", "畑のアルバム"); await a.click("[data-create]"); await wait(1200);
     const albE = store.filter(e => e.kind === 7741 && e.content.includes('"pics"')).pop(), albM = albE && JSON.parse(albE.content);
-    check("アルバムは置き場の3枚（番号つき）と、中継には小さな表だけ", !!albM && albM.pics.length === 3 && albM.pics.every(x => /^https:\/\/blossom\.nostr\.build\/[0-9a-f]{64}\.jpg$/.test(x.u) && x.m.includes("https://blossom.primal.net")) && albE.content.length < 100000);
+    check("アルバムは置き場の3枚（番号つき）と、中継には小さな表だけ", !!albM && albM.pics.length === 3 && albM.pics.every(x => /^https:\/\/blossom\.primal\.net\/[0-9a-f]{64}\.jpg$/.test(x.u) && x.m.includes("https://blossom.nostr.build")) && albE.content.length < 100000);
     check("置き場への許可は、その人の鍵で署名（kind 24242・中継には出さない）", AUTHS.length >= 3 && AUTHS.every(e => e.pubkey === s.me) && !store.some(e => e.kind === 24242));
     const albId = albM && albM.card;
     await until(bp, id => !!__jt.S.cards[id] && !!__jt.MEDIA[id] && (__jt.MEDIA[id].pics || []).length === 3, 10000, albId);
@@ -275,7 +275,7 @@ async function relay(page) {
       await a.click("[data-create]"); await wait(1200);
       const vE = store.filter(e => e.kind === 7741 && e.content.includes('"parts"')).pop(), vM = vE && JSON.parse(vE.content);
       check("動画は2つ（それぞれ 20MB 未満）・長さ・表紙つき", !!vM && vM.parts.length === 2 && vM.dur === 150 && /^data:image\/jpeg/.test(vM.img) && vM.parts.every(x => (BLOB["blossom.nostr.build"][x.x] || BLOB["blossom.primal.net"][x.x] || {body: {length: 1e9}}).body.length < 20 * 1048576));
-      check("はじめの置き場が止まっていても、もう1つの置き場に置ける", !!vM && vM.parts.some(x => /blossom\.primal\.net/.test(x.u)));
+      check("はじめの置き場が止まっていても、もう1つの置き場に置ける", !!vM && vM.parts.some(x => /blossom\.nostr\.build/.test(x.u)));
       check("動画は切れ端の表（長さ・時刻・指紋）つきで置く", !!vM && vM.parts.every(x => x.c && x.c.l.length >= 2 && x.c.l.length === x.c.h.length && x.c.l.reduce((a, b) => a + b, 0) === (BLOB["blossom.nostr.build"][x.x] || BLOB["blossom.primal.net"][x.x]).body.length && /^video\/mp4; ?codecs=/.test(x.c.m)));
       const vid = vM && vM.card;
       await until(bp, id => !!__jt.MEDIA[id] && (__jt.MEDIA[id].parts || []).length === 2, 10000, vid);
