@@ -253,6 +253,19 @@ async function relay(page) {
         await bp.click(`#pg-${aM.card} [data-cplay]`);
         check("相手の画面で、音も切れ端ごとに確かめて流れる", await until(bp, () => { const p = document.getElementById("player"); return /^blob:/.test(p.src) && !p.paused && p.currentTime > .5; }, 15000));
         await bp.click(`#pg-${aM.card} [data-cplay]`).catch(() => {}); }
+      { // MP3：変換せずそのまま置き、音の区切りで切れ端に分けて確かめて流す
+        const MP3 = path.join(os.tmpdir(), "jeni-live-aud.mp3"); if (!fs.existsSync(MP3)) require("child_process").execSync(`ffmpeg -loglevel error -y -f lavfi -i sine=frequency=520:sample_rate=44100 -t 40 -c:a libmp3lame -b:a 128k ${MP3}`);
+        await a.evaluate(() => __jt.closeSheet()).catch(() => {});
+        await a.click("[data-make]"); await a.click('.mk-g button:nth-child(2)'); await a.click('.mk-k [data-mk="music"]'); await wait(200);
+        await a.fill("#m-title", "試しのMP3"); await a.setInputFiles("#m-media", MP3);
+        await until(a, () => /音を選びました/.test(document.getElementById("sheet").textContent), 120000);
+        await a.click("[data-create]"); await wait(1200);
+        const mE = store.filter(e => e.kind === 7741 && e.content.includes('"parts"') && e.content.includes("audio/mpeg")).pop(), mM = mE && JSON.parse(mE.content);
+        check("MP3 はそのまま、音の区切りで切れ端に分けて置く", !!mM && mM.parts.every(x => x.c && x.c.m === "audio/mpeg" && x.c.l.length >= 2));
+        if (mM) { await until(bp, id => !!__jt.MEDIA[id], 10000, mM.card); await bp.evaluate(() => __jt.closeSheet()).catch(() => {}); await bp.evaluate(id => { __jt.detail(id); document.getElementById("pg-" + id).scrollIntoView(); }, mM.card); await wait(600);
+          await bp.click(`#pg-${mM.card} [data-cplay]`);
+          check("相手の画面で、MP3 も切れ端ごとに確かめて流れる", await until(bp, () => { const p = document.getElementById("player"); return /^blob:/.test(p.src) && !p.paused && p.currentTime > .5; }, 15000));
+          await bp.click(`#pg-${mM.card} [data-cplay]`).catch(() => {}); } }
       await a.evaluate(() => __jt.closeSheet()).catch(() => {});
       await a.click("[data-make]"); await a.click('.mk-g button:nth-child(2)'); await a.click('.mk-k [data-mk="video"]'); await wait(200);
       failPrimary = 1;   // はじめの置き場が1度だけ止まっている
@@ -271,6 +284,10 @@ async function relay(page) {
       await bp.evaluate(() => __jt.closeSheet()).catch(() => {}); await bp.evaluate(id => { __jt.detail(id); document.getElementById("pg-" + id).scrollIntoView(); }, vid); await wait(600);
       await bp.click(`#pg-${vid} [data-cplay]`);
       check("相手の画面で流れる（1つ目の置き場が消えていても、写しから・切れ端ごとに確かめて）", await until(bp, id => [...document.querySelectorAll(`#pg-${id} video.inplay`)].some(v => /^blob:/.test(v.src) && !v.paused && v.currentTime > .5), 15000, vid));
+      { // ほかの人の動きで画面を描き直しても、流れている動画は止まらない
+        const t1 = await bp.evaluate(id => { const v = document.querySelector(`#pg-${id} video.inplay`); window.__V = v; return v ? v.currentTime : -1; }, vid);
+        await bp.evaluate(id => __jt.detail(id), vid); await wait(1500);
+        check("画面を描き直しても、流れている動画は止まらない", await bp.evaluate(([id, t1]) => { const v = document.querySelector(`#pg-${id} video.inplay`); return v === window.__V && !v.paused && v.currentTime > t1 + .5; }, [vid, t1])); }
       const bx = await (await bp.$(`#pg-${vid} .cbar[data-seek]`)).boundingBox(); await bp.mouse.click(bx.x + bx.width * .9, bx.y + bx.height / 2);
       check("下の線で後ろの部分へ飛べる（2つ目）", await until(bp, id => [...document.querySelectorAll(`#pg-${id} video.inplay`)].some(v => !v.paused && v.currentTime > 50), 15000, vid));
       { const host0 = new U2(p0.u).hostname; await a.evaluate(() => __jt.closeSheet()).catch(() => {}); await a.evaluate(id => { delete __jt.KEPT[id]; __jt.detail(id); }, vid);
@@ -279,6 +296,11 @@ async function relay(page) {
         await a.click(`#pg-${vid} [data-mdiag]`);
         check("作った人は「置き場を確かめる」で、どの置き場にあるかを見られる", await until(a, () => /置き場の様子/.test(document.getElementById("over").textContent) && (document.getElementById("over").textContent.match(/：200|：206/g) || []).length >= 2, 15000));
         await a.click("#over [data-overclose]").catch(() => {}); }
+      { // 切れ端で流せない端末（古い iPhone など）・前に置いた動画は、丸ごと取って指紋を確かめてから流す（置き場から直接は流さない）
+        await bp.evaluate(() => { __jt.closeSheet(); window.__MS = [window.MediaSource, window.ManagedMediaSource]; window.MediaSource = undefined; window.ManagedMediaSource = undefined; }).catch(() => {}); await bp.evaluate(id => { __jt.detail(id); document.getElementById("pg-" + id).scrollIntoView(); }, vid); await wait(600);
+        await bp.click(`#pg-${vid} [data-cplay]`);
+        check("切れ端で流せない端末・前に置いた動画は、丸ごと確かめてから流す（置き場から直接は流さない）", await until(bp, id => [...document.querySelectorAll(`#pg-${id} video.inplay`)].some(v => /^blob:/.test(v.src) && !v.paused && v.currentTime > .5), 30000, vid) && await bp.evaluate(id => [...document.querySelectorAll(`#pg-${id} video.inplay`)].every(v => !/^https:/.test(v.src)), vid));
+        await bp.evaluate(() => { __jt.closeSheet(); [window.MediaSource, window.ManagedMediaSource] = window.__MS; }).catch(() => {}); }
       { // 置き場で切れ端の中身をすり替えられたら（長さは同じ）：その切れ端は流さず止める
         const keep = {}; for (const h of Object.keys(BLOB)) if (BLOB[h][p0.x]) { keep[h] = BLOB[h][p0.x]; const nb = Buffer.from(keep[h].body); const at = vM.parts[0].c.l[0] + 200; nb[at] = nb[at] ^ 0xff; BLOB[h][p0.x] = {...keep[h], body: nb}; }
         await bp.evaluate(id => { delete __jt.VDIAG[id]; __jt.closeSheet(); }, vid).catch(() => {}); await bp.evaluate(id => { __jt.detail(id); document.getElementById("pg-" + id).scrollIntoView(); }, vid); await wait(600);
@@ -440,6 +462,7 @@ async function relay(page) {
     down = false;
     check("どの中継にも、試験の外の宛先へはつながない", realSockets === 0);
     check("読み込みの決まり（CSP）がページに入っていて、決まりに反するものがない", /http-equiv="Content-Security-Policy"/.test(fs.readFileSync(path.resolve(__dirname, "..", "index.html"), "utf8")) && !errs.some(x => /^CSP/.test(x)));
+    if (errs.length) console.log("ERRS", JSON.stringify(errs).slice(0, 1500));
     check("画面のエラーなし", errs.length === 0);
   } catch (e) { log.push("NG  例外: " + e.message.split("\n")[0]); process.exitCode = 1; }
   console.log(log.join("\n")); if (errs.length) console.log("errors:", errs.slice(0, 5));

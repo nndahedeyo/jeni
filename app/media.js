@@ -107,6 +107,7 @@
       const d = Math.round((end - start) * 100) / 100;
       let c = null;
       if (frag && moofs.length) { try { c = await chunkTable(buf, moofs, await out.getMimeType()); } catch (e) { c = null; } }
+      if (mp3) { try { c = await mp3Table(buf); } catch (e) { c = null; } }   // MP3 はそのまま。音の区切り（フレーム）で切れ端に分けて指紋を控える
       // 置き場へ送るのと、次の部分を作るのを重ねる（送るのは1つずつ）
       if (onPart) { const prev = pending; pending = (async () => { await prev; return {...(await onPart(blob, i, n, d)), d, size: blob.size, c}; })(); parts.push(pending); pending.catch(() => {}); }
       else parts.push(Promise.resolve({blob, d, size: blob.size, c}));
@@ -125,6 +126,28 @@
     const l = [], h = [];
     for (let i = 0; i < starts.length; i++) { const a = starts[i], z = i + 1 < starts.length ? starts[i + 1] : N; l.push(z - a); h.push(hexOf(await crypto.subtle.digest("SHA-256", u8.subarray(a, z)))); }
     return {m: mime, l, t: times, h, x0: hexOf(await crypto.subtle.digest("SHA-256", u8))};
+  }
+
+  // MP3 の切れ端の表：フレーム（音の最小の区切り）の頭で切る。時刻はフレームの長さを足していく
+  async function mp3Table(buf) {
+    const u8 = new Uint8Array(buf), N = u8.length, KB = 1024, target = k => k <= 1 ? 256 * KB : k === 2 ? 512 * KB : 1024 * KB;
+    const BR1 = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], BR2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
+    const SR = {3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000]};
+    let i = 0; if (u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) i = 10 + ((u8[6] & 127) << 21 | (u8[7] & 127) << 14 | (u8[8] & 127) << 7 | (u8[9] & 127));
+    const starts = [0], times = [0]; let t = 0, frames = 0;
+    while (i + 4 <= N) {
+      if (u8[i] !== 0xff || (u8[i + 1] & 0xe0) !== 0xe0) { i++; continue; }
+      const ver = (u8[i + 1] >> 3) & 3, lay = (u8[i + 1] >> 1) & 3, bri = u8[i + 2] >> 4, sri = (u8[i + 2] >> 2) & 3, pad = (u8[i + 2] >> 1) & 1;
+      if (ver === 1 || lay !== 1 || bri === 0 || bri === 15 || sri === 3) { i++; continue; }
+      const sr = SR[ver][sri], br = (ver === 3 ? BR1 : BR2)[bri] * 1000, spf = ver === 3 ? 1152 : 576, len = Math.floor((spf / 8) * br / sr) + pad;
+      if (len < 24) { i++; continue; }
+      if (frames > 0 && i - starts[starts.length - 1] >= target(starts.length)) { starts.push(i); times.push(Math.round(t * 1000) / 1000); }
+      t += spf / sr; frames++; i += len;
+    }
+    if (frames < 2 || starts.length < 2) throw new Error("区切れない");
+    const l = [], h = [];
+    for (let k = 0; k < starts.length; k++) { const a = starts[k], z = k + 1 < starts.length ? starts[k + 1] : N; l.push(z - a); h.push(hexOf(await crypto.subtle.digest("SHA-256", u8.subarray(a, z)))); }
+    return {m: "audio/mpeg", l, t: times, h, x0: hexOf(await crypto.subtle.digest("SHA-256", u8))};
   }
 
   // 写真：長い辺 2048 まで、描き直して位置情報などを消す。表に使う小さい写し（640）も作る
