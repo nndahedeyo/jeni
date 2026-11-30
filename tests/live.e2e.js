@@ -399,6 +399,12 @@ async function relay(page) {
     await bp.evaluate(() => __jt.closeSheet()); await bp.click(".me [data-me]"); await wait(200); await bp.click("[data-editme]"); await wait(200);
     await bp.setInputFiles("#p-pic", path.resolve(__dirname, "..", "app", "media", "radish.jpg")); await wait(600); await bp.click("[data-cropok]"); await wait(1500);
     check("プロフィールのアイコンは小さくして中継へ、相手に見える", store.some(e => e.kind === 7741 && e.pubkey === bpk && e.content.includes('"pic"')) && await until(a, pk => /background-image|url\(/.test(document.body.innerHTML) && true, 4000, bpk));
+    await bp.evaluate(() => __jt.closeSheet()); await bp.click(".me [data-me]"); await wait(200); await bp.click("[data-editme]"); await wait(200);
+    await bp.setInputFiles("#p-pic", path.resolve(__dirname, "..", "app", "media", "bread.jpg")); await wait(600); await bp.click("[data-cropok]"); await wait(1500);
+    { const pics = store.filter(e => e.kind === 7741 && e.pubkey === bpk && e.content.includes('"pic"')).sort((x, y) => x.created_at - y.created_at);
+      const last = JSON.parse(pics[pics.length - 1].content).pic, a4 = await open(A); await wait(800);
+      check("アイコンを替えると、開き直した相手の画面でも新しいほう（古いもので上書きされない）", pics.length >= 2 && await until(a4, ([pk, v]) => __jt.PICS[pk] === v, 8000, [bpk, last]));
+      await a4.close(); }
     // 書き出し（自分の記録をファイルに）
     const dl = bp.waitForEvent("download", {timeout: 5000}).catch(() => null); await bp.click("[data-saveme]").catch(() => {}); await bp.click("[data-export]").catch(() => {});
     check("記録を書き出すとファイルになる", !!(await dl));

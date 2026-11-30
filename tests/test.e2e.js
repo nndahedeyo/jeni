@@ -397,13 +397,26 @@ async function routeMB(p) {
     await p.evaluate(id => __jt.detail(id), fld); await p.click("[data-imm]"); await p.waitForTimeout(250);
     check(tag + " 全画面：カードが画面いっぱい、写真は全体が見える大きさ", await p.evaluate(id => { const j = document.querySelector("#pg-" + id + " .jc2").getBoundingClientRect(), im = document.querySelector("#pg-" + id + " .bgimg"); return Math.abs(j.width - innerWidth) < 2 && Math.abs(j.height - innerHeight) < 2 && (!im || getComputedStyle(im).objectFit === "contain"); }, fld));
     await p.click(`#pg-${fld} [data-cplay]`); await p.waitForTimeout(400);
-    check(tag + " 再生すると、操作が少し出て、時間が出る", await p.evaluate(id => { const f = document.querySelector(`#pg-${id} .face`); return f.classList.contains("pl") && f.classList.contains("ui") && /\d:\d\d \/ \d:\d\d/.test(document.getElementById("ct-" + id).textContent); }, fld));
+    check(tag + " 再生すると、操作が少し出て、時間（すぎた・のこり）が出る", await p.evaluate(id => { const f = document.querySelector(`#pg-${id} .face`); return f.classList.contains("pl") && f.classList.contains("ui") && /^\d:\d\d$/.test(document.getElementById("ct-" + id).textContent) && /^-\d:\d\d$/.test(document.getElementById("ctr-" + id).textContent); }, fld));
     await p.waitForTimeout(3300);
     check(tag + " 再生中は絵だけ（再生ボタン・題・全画面の切り替えは隠れる）", await p.evaluate(id => { const f = document.querySelector(`#pg-${id} .face`), op = sel => +getComputedStyle(f.querySelector(sel)).opacity; return f.classList.contains("pl") && !f.classList.contains("ui") && op(".cplay") === 0 && op(".txt") === 0 && +getComputedStyle(document.querySelector("#sheet .ftop")).opacity === 0; }, fld));
     await p.mouse.click(195, 400); await p.waitForTimeout(300);
     check(tag + " 画面を押すと操作が出る（止めるボタンに変わっている）", await p.evaluate(id => { const f = document.querySelector(`#pg-${id} .face`); return f.classList.contains("ui") && +getComputedStyle(f.querySelector(".cplay")).opacity > .9 && getComputedStyle(f.querySelector(".cplay .i-pz")).display !== "none"; }, fld));
     await p.click(`#pg-${fld} [data-cplay]`); await p.waitForTimeout(300);
     check(tag + " 止めると、カードがもとどおり見える", await p.evaluate(id => { const f = document.querySelector(`#pg-${id} .face`); return !f.classList.contains("pl") && +getComputedStyle(f.querySelector(".txt")).opacity > .9; }, fld));
+    await p.click(`#pg-${fld} [data-cplay]`); await p.waitForTimeout(400);
+    { const pos = () => p.$eval(`#cbar-${fld}`, e => parseFloat(e.style.width) || 0), ui = () => p.evaluate(id => document.querySelector(`#pg-${id} .face`).classList.add("ui"), fld);
+      await ui(); const bx = await (await p.$(`#pg-${fld} .cskip.sk-f`)).boundingBox(); await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await p.waitForTimeout(700);
+      const r2 = await p.evaluate(id => [...document.querySelectorAll(`#pg-${id} video.inplay`)].map(v => v.playbackRate)[0], fld); await p.mouse.up(); await p.waitForTimeout(100);
+      const r1 = await p.evaluate(id => [...document.querySelectorAll(`#pg-${id} video.inplay`)].map(v => v.playbackRate)[0], fld);
+      check(tag + " すすめるを長押しすると2倍速、はなすと元の速さ", r2 === 2 && r1 === 1);
+      await ui(); const bar = await (await p.$(`#pg-${fld} .cbar[data-seek]`)).boundingBox(); await p.mouse.click(bar.x + bar.width * .8, bar.y + bar.height / 2); await p.waitForTimeout(400);
+      await ui(); const w0 = await pos(); await p.click(`#pg-${fld} .cskip.sk-b`); await p.waitForTimeout(300); const w1 = await pos();
+      await ui(); await p.click(`#pg-${fld} .cskip.sk-f`); await p.waitForTimeout(300); const w2 = await pos();
+      check(tag + " 再生ボタンの左右：10秒もどす・すすめる", w1 < w0 - 5 && w2 > w1 + 5);
+      check(tag + " 操作の丸は、うしろが透ける", await p.evaluate(id => [".cplay", ".cskip"].every(sel => { const cs = getComputedStyle(document.querySelector(`#pg-${id} ${sel}`)); return /blur/.test(cs.backdropFilter || cs.webkitBackdropFilter || ""); }), fld)); 
+      await ui(); const b2 = await (await p.$(`#pg-${fld} .cbar[data-seek]`)).boundingBox(); await p.mouse.click(b2.x + b2.width * .05, b2.y + b2.height / 2); await p.waitForTimeout(300);
+      if (await p.evaluate(id => [...document.querySelectorAll(`#pg-${id} video.inplay`)].some(v => !v.paused), fld)) { await ui(); await p.click(`#pg-${fld} [data-cplay]`); } await p.waitForTimeout(300); }
     await p.click("[data-imm]"); await p.click("#sheet [data-close]");
     // 招待：一度きりのリンクとQR → まだ参加していない人が開くと参加
     await p.click(".me [data-me]"); await p.waitForTimeout(150);

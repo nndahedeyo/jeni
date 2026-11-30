@@ -23,7 +23,8 @@
   function save() {
     // 画像の多い出来事が端末の置き場をあふれさせないよう、古い順に削っていく（決まりの出来事は残す）
     for (let i = 0; i < 20 && !store.set("jeni.ev", events); i++) {
-      const j = events.findIndex(e => e.kind === K.media); if (j < 0) break; events.splice(j, 1);
+      let j = -1; for (let k = 0; k < events.length; k++) if (events[k].kind === K.media && (j < 0 || events[k].created_at < events[j].created_at)) j = k;   // いちばん古いものから
+      if (j < 0) break; events.splice(j, 1);
     }
   }
   function add(ev) { if (known.has(ev.id)) return false; known.add(ev.id); events.push(ev); save(); return true; }
