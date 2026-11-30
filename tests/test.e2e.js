@@ -406,10 +406,10 @@ async function routeMB(p) {
     check(tag + " 止めると、カードがもとどおり見える", await p.evaluate(id => { const f = document.querySelector(`#pg-${id} .face`); return !f.classList.contains("pl") && +getComputedStyle(f.querySelector(".txt")).opacity > .9; }, fld));
     await p.click(`#pg-${fld} [data-cplay]`); await p.waitForTimeout(400);
     { const pos = () => p.$eval(`#cbar-${fld}`, e => parseFloat(e.style.width) || 0), ui = () => p.evaluate(id => document.querySelector(`#pg-${id} .face`).classList.add("ui"), fld);
-      await ui(); const bx = await (await p.$(`#pg-${fld} .cskip.sk-f`)).boundingBox(); await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await p.waitForTimeout(700);
-      const r2 = await p.evaluate(id => [...document.querySelectorAll(`#pg-${id} video.inplay`)].map(v => v.playbackRate)[0], fld); await p.mouse.up(); await p.waitForTimeout(100);
-      const r1 = await p.evaluate(id => [...document.querySelectorAll(`#pg-${id} video.inplay`)].map(v => v.playbackRate)[0], fld);
-      check(tag + " すすめるを長押しすると2倍速、はなすと元の速さ", r2 === 2 && r1 === 1);
+      await ui(); { const b0 = await (await p.$(`#pg-${fld} .cbar[data-seek]`)).boundingBox(); await p.mouse.click(b0.x + b0.width * .05, b0.y + b0.height / 2); await p.waitForTimeout(300); }
+      await ui(); const v0 = await pos(); const bx = await (await p.$(`#pg-${fld} .cskip.sk-f`)).boundingBox(); await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await p.waitForTimeout(760);
+      const r2 = await p.evaluate(id => [...document.querySelectorAll(`#pg-${id} video.inplay`)].map(v => v.playbackRate)[0], fld); await p.mouse.up(); await p.waitForTimeout(150); const v1 = await pos();
+      check(tag + " すすめるを長押しすると、もどすと同じ速さで早送り（倍速にはしない）", r2 === 1 && v1 > v0 + 5);
       await ui(); const bar = await (await p.$(`#pg-${fld} .cbar[data-seek]`)).boundingBox(); await p.mouse.click(bar.x + bar.width * .8, bar.y + bar.height / 2); await p.waitForTimeout(400);
       await ui(); const w0 = await pos(); await p.click(`#pg-${fld} .cskip.sk-b`); await p.waitForTimeout(300); const w1 = await pos();
       await ui(); await p.click(`#pg-${fld} .cskip.sk-f`); await p.waitForTimeout(300); const w2 = await pos();

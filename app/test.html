@@ -3122,17 +3122,17 @@ document.addEventListener("input", e => { if (e.target.id === "pq") { PQ = e.tar
 document.addEventListener("keydown", e => { if (e.target.id !== "c-text" || e.key !== "Enter" || e.shiftKey || e.isComposing || e.keyCode === 229) return;
   if (!matchMedia("(pointer: fine)").matches) return; e.preventDefault(); const b = document.querySelector("#over [data-send]"); if (b) b.click(); });
 // 再生の線：指でなぞって好きな所へ（離した所から流す）
-// 10秒もどす・すすめる。長押しのあいだは、すすめる＝2倍速、もどす＝3秒ずつ巻き戻し
+// 10秒もどす・すすめる。長押しのあいだは、同じ速さで3秒ずつ早送り・巻き戻し
 const mediaChain = id => VCH[id] || (chain && chain.id === id ? chain : null);
 function skipBy(id, d) { const ch = mediaChain(id), dur = durOf(id); if (!ch || !dur) return; const f = Math.max(0, Math.min(.995, (CTF[id] || 0) + d / dur));
   ch.seek(f); CTF[id] = f; const b = $("cbar-" + id); if (b) b.style.width = (f * 100) + "%"; ctime(id, f); const pf = document.querySelector(`#pg-${id} .face`); if (pf && pf.classList.contains("pl")) faceUI(pf); }
 let SKIPH = null, SKIPEAT = false;
 document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest(".jc2 .cskip[data-skip]"); if (!b) return;
-  const id = b.dataset.skip, d = +b.dataset.d; SKIPH = {b, id, d, t: setTimeout(() => { if (!SKIPH) return; SKIPH.long = true; b.classList.add("held"); const ch = mediaChain(id);
-    if (d > 0 && ch && ch.el) { try { ch.el.playbackRate = 2; } catch (x) {} } else SKIPH.iv = setInterval(() => skipBy(id, -3), 300);
+  const id = b.dataset.skip, d = +b.dataset.d; SKIPH = {b, id, d, t: setTimeout(() => { if (!SKIPH) return; SKIPH.long = true; b.classList.add("held");
+    SKIPH.iv = setInterval(() => skipBy(id, d > 0 ? 3 : -3), 300);
     SKIPH.ui = setInterval(() => { const pf = b.closest(".face"); if (pf) faceUI(pf); }, 400); }, 380)}; });
 const skipEnd = () => { if (!SKIPH) return; const h = SKIPH; SKIPH = null; clearTimeout(h.t); clearInterval(h.iv); clearInterval(h.ui); h.b.classList.remove("held");
-  if (h.long) { SKIPEAT = true; setTimeout(() => { SKIPEAT = false; }, 500); const ch = mediaChain(h.id); if (ch && ch.el) try { ch.el.playbackRate = 1; } catch (x) {} } };
+  if (h.long) { SKIPEAT = true; setTimeout(() => { SKIPEAT = false; }, 500); } };
 document.addEventListener("pointerup", skipEnd); document.addEventListener("pointercancel", skipEnd);
 document.addEventListener("contextmenu", e => { if (e.target.closest && e.target.closest(".jc2 .cskip")) e.preventDefault(); });
 let SEEK = null;
@@ -3477,8 +3477,10 @@ const GENESIS = "/*GENESIS*/";   // はじまりの人の番号の要約（つ�
 const BASE = LIVE ? location.origin + location.pathname : "https://nndahedeyo.github.io/jeni/";
 const LV = LIVE ? window.JeniLive : null;
 const DEC = Object.create(null);                                  // 封を開けたもの（封の文字 → 中身）
-const CK = Object.assign(Object.create(null), LIVE ? LV.store.get("jeni.ck", {}) : {});   // 輪のかぎ（輪の番号 → かぎ）。この端末と、輪の人だけ
-const DMS = Object.create(null), CALLEV = Object.create(null), MEDV = Object.create(null);          // 開けた会話・通話のつなぎ・輪の中身
+const CK = Object.assign(Object.create(null), LIVE ? LV.store.get("jeni.ck", {}) : {}), CKD = Object.create(null), CKA = Object.create(null), CKROT = Object.create(null);   // 輪のかぎ（輪の番号 → かぎ）。この端末と、輪の人だけ
+const ckeys = circle => [...new Set([CK[circle], ...(CKA[circle] || []).slice().reverse()].filter(Boolean))];   // 新しいかぎから
+const NOPE = Object.create(null);   // 持っているかぎでは開かなかった封（かぎが増えたら、もう一度試す）
+const DMS = Object.create(null), CALLEV = Object.create(null), MEDV = Object.create(null), PTAG = Object.create(null);          // 開けた会話・通話のつなぎ・輪の中身
 let STAMPS = null;                               // 毎日ビットコインに刻んだ記録（日 → 番号の並び）
 const isSealed = s => typeof s === "string" && /^1:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+$/.test(s);
 const lsave = (k, v) => LIVE && LV.store.set(k, v);
@@ -3497,27 +3499,44 @@ function liveRecompute() {
     const c = S.cards[d.card]; if (!c || c.by !== x.to || c.price !== x.amount || !canLock(c) || c.copies.filter(y => y.owner === x.from).length >= (c.price ? RULE.capPaid : RULE.capFree)) continue;
     c.copies.push({owner: x.from, fromCreator: true, paid: x.amount, at: x.at, used: null, vis: "lock"}); c.issued++; }
   // 輪のかぎ：輪を作った人が、入っている人ごとに「2人のかぎ」で封をして配る
+  // 輪のかぎ：配れるのは輪を作った人だけ。いちばん新しく配ったかぎで書き、前に配ったかぎも取っておいて、それまでの中身を読む。
+  // 人が抜けた・外されたら、作った人の端末が新しいかぎを残りの人にだけ配り直す（抜けた人は、そのあとの中身を読めない）
+  const ckLast = Object.create(null); for (const k in CKA) delete CKA[k];
   for (const e of evs) if (e.kind === K.ckey && mine) { try { const c = JSON.parse(e.content), ci = S.circles[c.circle];
-    if (!ci || ci.by !== e.pubkey || CK[c.circle] || !c.keys || !c.keys[mine]) continue;
-    todo.push(LV.openFrom(e.pubkey, c.keys[mine], "jeni-ck:" + c.circle).then(o => { if (o && o.k) { CK[c.circle] = o.k; lsave("jeni.ck", CK); return true; } })); } catch (x) {} }
+    if (!ci || ci.by !== e.pubkey || !c.keys || typeof c.keys !== "object") continue; ckLast[ci.id] = e;
+    if (typeof c.keys[mine] !== "string") continue; const k = CKD[e.id];
+    if (k) { (CKA[ci.id] = CKA[ci.id] || []).push(k); continue; }
+    todo.push(LV.openFrom(e.pubkey, c.keys[mine], "jeni-ck:" + ci.id).then(o => { if (o && /^[0-9a-f]{64}$/.test(o.k || "")) { CKD[e.id] = o.k; return true; } })); } catch (x) {} }
+  for (const id in ckLast) { const e = ckLast[id]; let ks = {}; try { ks = JSON.parse(e.content).keys; } catch (x) {}
+    const now = typeof ks[mine] === "string" ? CKD[e.id] : null;
+    if (typeof ks[mine] !== "string") { if (CK[id]) { (CKA[id] = CKA[id] || []).push(CK[id]); delete CK[id]; lsave("jeni.ck", CK); } }   // 外された：前の中身だけ読める
+    else if (now && CK[id] !== now) { CK[id] = now; lsave("jeni.ck", CK); }
+    const ci = S.circles[id];
+    if (ci && ci.by === mine && LV.synced() && CKROT[id] !== e.id && Object.keys(ks).some(pk => !ci.members.includes(pk))) { CKROT[id] = e.id; const k = LV.randHex(32); CK[id] = k; lsave("jeni.ck", CK); shareCircleKey(ci, k); }
+  }
   // 輪のカードの中身（題と説明は本文の封の中）・輪の会話
   for (const c of Object.values(S.cards)) if (c.circle && isSealed(c.body)) {
     const raw = c.body, d = DEC[raw]; if (d) { c.title = d.title || ""; c.body = d.body || ""; }
-    else { const k = CK[c.circle]; c.title = k ? "…" : "（輪の人だけが読めます）"; c.body = ""; if (k) todo.push(openTo(raw, k, c.circle)); }
+    else { const ks = ckeys(c.circle), tried = NOPE[raw] === ks.join(); c.title = ks.length && !tried ? "…" : "（輪の人だけが読めます）"; c.body = ""; if (ks.length && !tried) todo.push(openTo(raw, ks, c.circle)); }
   }
   for (const c of Object.values(S.cards)) if (c.circle) for (const x of c.talk || []) { const cm = S.comments[x]; if (!cm || !isSealed(cm.text)) continue;
-    const d = DEC[cm.text]; if (d) cm.text = d.text || ""; else { const k = CK[c.circle]; const raw = cm.text; cm.text = "（輪の人だけが読めます）"; if (k) todo.push(LV.openWith(k, raw, "jeni-c:" + c.circle).then(o => { if (o) { DEC[raw] = o; return true; } })); } }
+    const d = DEC[cm.text]; if (d) cm.text = d.text || ""; else { const ks = ckeys(c.circle); const raw = cm.text; cm.text = "（輪の人だけが読めます）"; if (ks.length && NOPE[raw] !== ks.join()) todo.push(openTo(raw, ks, c.circle)); } }
   // カードの中身（画像など）・プロフィールの画像：最後に出したものが今の中身
   for (const k in MEDIA) delete MEDIA[k];
   for (const e of evs) if (e.kind === K.media) { try { const m = JSON.parse(e.content);
     if (m.profile) { if (m.pic !== undefined) PICS[e.pubkey] = dataImgOk(m.pic, 60000) ? m.pic : ""; if (m.bg !== undefined) BGS[e.pubkey] = dataImgOk(m.bg) ? m.bg : ""; continue; }
     const c = S.cards[m.card]; if (!c || c.by !== e.pubkey) continue;
-    if (m.sealed) { const d = MEDV[e.id]; if (d) MEDIA[c.id] = cleanMedia(d); else if (CK[c.circle]) todo.push(LV.openWith(CK[c.circle], m.sealed, "jeni-m:" + c.circle).then(o => { if (o) { MEDV[e.id] = o; return true; } })); continue; }
+    if (m.sealed) { const d = MEDV[e.id]; if (d) MEDIA[c.id] = cleanMedia(d); else if (ckeys(c.circle).length) todo.push(openAny(ckeys(c.circle), m.sealed, "jeni-m:" + c.circle).then(o => { if (o) { MEDV[e.id] = o; return true; } })); continue; }
     MEDIA[c.id] = cleanMedia(m);
   } catch (x) {} }
+  // 宛先：前の版は宛先の公開鍵そのまま（p）。今は2人だけが計算できる印（j）で、外からはだれ宛てか分からない
+  const tagOf = (from, to) => { const k = from + ":" + to; if (PTAG[k] === undefined) { PTAG[k] = null; todo.push(LV.pairTag(from === mine ? to : from, from).then(h => { PTAG[k] = h; return true; }, () => false)); } return PTAG[k]; };
+  const toOf = e => { const p = (e.tags.find(t => t[0] === "p") || [])[1]; if (p) return p; const j = (e.tags.find(t => t[0] === "j") || [])[1]; if (!j || !mine) return null;
+    if (e.pubkey !== mine) return tagOf(e.pubkey, mine) === j ? mine : null;
+    for (const f of friendsOf(mine)) if (tagOf(mine, f) === j) return f; return null; };
   // 2人だけの会話：どちらかが自分で、相手が友達のとき
   for (const k in CHAT) delete CHAT[k];
-  for (const e of evs) if (e.kind === K.dm && mine) { const to = (e.tags.find(t => t[0] === "p") || [])[1]; if (!to || (e.pubkey !== mine && to !== mine)) continue;
+  for (const e of evs) if (e.kind === K.dm && mine) { const to = toOf(e); if (!to || (e.pubkey !== mine && to !== mine)) continue;
     const other = e.pubkey === mine ? to : e.pubkey, d = DMS[e.id];
     if (!/^[0-9a-f]{64}$/.test(other) || (e.pubkey !== mine && !friendsOf(mine).includes(other))) continue;   // 会話は、お互いに友達の人からだけ
     if (d) { const o = dmClean(d); if (o) (CHAT[pairKey(mine, other)] = CHAT[pairKey(mine, other)] || []).push({by: e.pubkey, ...o, at: e.created_at}); }
@@ -3525,7 +3544,7 @@ function liveRecompute() {
   for (const k in CHAT) CHAT[k].sort((a, b) => a.at - b.at);
   // 通話：呼び出しの記録（不在着信）と、つなぎの受け答え
   CALLS.length = 0;
-  for (const e of evs) if (e.kind === K.call && mine) { const to = (e.tags.find(t => t[0] === "p") || [])[1]; if (!to || (e.pubkey !== mine && to !== mine)) continue;
+  for (const e of evs) if (e.kind === K.call && mine) { const to = toOf(e); if (!to || (e.pubkey !== mine && to !== mine)) continue;
     const d = CALLEV[e.id]; if (!d) { todo.push(LV.openFrom(e.pubkey === mine ? to : e.pubkey, e.content, "jeni-call").then(o => { if (o) { CALLEV[e.id] = o; return true; } })); continue; }
     if (d.ty === "offer" && (e.pubkey === mine || friendsOf(mine).includes(e.pubkey))) CALLS.push({from: e.pubkey, to, at: e.created_at, missed: !evs.some(x => x.kind === K.call && CALLEV[x.id] && CALLEV[x.id].cid === d.cid && CALLEV[x.id].ty === "answer"), cid: d.cid});
     rtcSignal(e, d);
@@ -3560,7 +3579,8 @@ function cleanMedia(m) {
   if (Array.isArray(m.pics)) { const ps = m.pics.slice(0, 20).map(cleanPart).filter(Boolean); if (ps.length) o.pics = ps; }
   return o;
 }
-function openTo(cipher, k, circle) { return LV.openWith(k, cipher, "jeni-c:" + circle).then(o => { if (o) { DEC[cipher] = o; return true; } }); }
+async function openAny(ks, cipher, ad) { for (const k of ks) { const o = await LV.openWith(k, cipher, ad).catch(() => null); if (o) return o; } return null; }
+function openTo(cipher, ks, circle) { return openAny(ks, cipher, "jeni-c:" + circle).then(o => { if (o) { DEC[cipher] = o; return true; } NOPE[cipher] = ks.join(); return true; }); }
 // 読んだところ・お気に入り・見せ方の決まり：この端末の中だけ（記録には出さない）
 let READ_LOADED = false;
 function READ_LOAD() {
@@ -3607,11 +3627,11 @@ function publishMedia(id, m) {
   if (c.circle && CK[c.circle]) { LV.sealWith(CK[c.circle], m, "jeni-m:" + c.circle).then(sealed => { LV.publish(LV.K.media, {card: id, sealed}); liveRefresh(); }); return; }
   LV.publish(LV.K.media, {card: id, ...m}); liveRefresh();
 }
-async function sendDM(pk, obj) { const sealed = await LV.sealTo(pk, typeof obj === "string" ? {text: obj} : obj, "jeni-dm"); LV.publish(LV.K.dm, sealed, [["p", pk]]); liveRefresh(); }
-async function sendCall(pk, obj) { const sealed = await LV.sealTo(pk, obj, "jeni-call"); LV.publish(LV.K.call, sealed, [["p", pk]]); }
+async function sendDM(pk, obj) { const sealed = await LV.sealTo(pk, typeof obj === "string" ? {text: obj} : obj, "jeni-dm"); LV.publish(LV.K.dm, sealed, [["j", await LV.pairTag(pk, LV.me.pk)]]); liveRefresh(); }
+async function sendCall(pk, obj) { const sealed = await LV.sealTo(pk, obj, "jeni-call"); LV.publish(LV.K.call, sealed, [["j", await LV.pairTag(pk, LV.me.pk)]]); }
 async function shareCircleKey(ci, k) {
   const keys = {}; for (const pk of ci.members) keys[pk] = await LV.sealTo(pk, {k}, "jeni-ck:" + ci.id);
-  LV.publish(LV.K.ckey, {circle: ci.id, keys});
+  const ev = LV.publish(LV.K.ckey, {circle: ci.id, keys}); if (ev) CKD[ev.id] = k; liveRefresh();
 }
 // 画像を小さくする（中継に置ける大きさに）
 function shrink(src, max, q = .72) {
@@ -3666,11 +3686,19 @@ function rtcSignal(e, d) {
   if (e.pubkey === mine) return;
   if (!friendsOf(mine).includes(e.pubkey)) return;   // 通話は、お互いに友達の人からだけ（知らない人からは鳴らさない）
   const fresh = clock - e.created_at < 60;
-  if (d.ty === "offer" && fresh && !RTC.pc) { RTC.inc = {from: e.pubkey, cid: d.cid, sdp: d.sdp, video: !!d.video}; setTimeout(() => incomingCall(), 0); return; }
+  if (typeof d.cid !== "string" || !/^[0-9a-f]{16}$/.test(d.cid)) return;
+  if (d.ty === "offer" && fresh) {
+    if (typeof d.sdp !== "string" || d.sdp.length > 60000) return;
+    if (RTC.pc && RTC.peer === e.pubkey && !RTC.pc.remoteDescription && mine > e.pubkey) rtcEnd(false);   // お互いに同時にかけたとき：決まった片方だけが受ける側になる
+    if (RTC.pc || (RTC.inc && RTC.inc.from !== e.pubkey)) { if (RTC.peer !== e.pubkey) sendCall(e.pubkey, {cid: d.cid, ty: "busy"}); return; }   // 話し中：相手に知らせる（鳴っている呼び出しは別の人に上書きさせない）
+    RTC.inc = {from: e.pubkey, cid: d.cid, sdp: d.sdp, video: !!d.video}; setTimeout(() => incomingCall(), 0); return; }
+  if (RTC.inc && RTC.inc.cid === d.cid && RTC.inc.from !== e.pubkey) return;
+  if (RTC.pc && RTC.peer !== e.pubkey) return;   // つないでいる相手以外からの受け答えは使わない
   if (d.cid !== RTC.cid || !RTC.pc) { if (d.ty === "ice" && RTC.inc && RTC.inc.cid === d.cid) RTC.pend.push(d.c); if (d.ty === "end" && RTC.inc && RTC.inc.cid === d.cid) { RTC.inc = null; closeOver(); } return; }
   if (d.ty === "answer" && RTC.pc.signalingState === "have-local-offer") RTC.pc.setRemoteDescription({type: "answer", sdp: d.sdp}).then(() => { for (const c of RTC.pend.splice(0)) RTC.pc && RTC.pc.addIceCandidate(c).catch(() => {}); }).catch(() => {});
   if (d.ty === "ice") { if (RTC.pc.remoteDescription) RTC.pc.addIceCandidate(d.c).catch(() => {}); else RTC.pend.push(d.c); }   // 前の版から届く道すじ：相手の答えの前に来たら、とっておく
   if (d.ty === "end") { rtcEnd(false); closeOver(); toast("通話が終わりました"); }
+  if (d.ty === "busy" && RTC.pc && !RTC.pc.remoteDescription) { rtcEnd(false); closeOver(); toast("話し中でした"); }
 }
 function incomingCall() {
   const i = RTC.inc; if (!i) return;

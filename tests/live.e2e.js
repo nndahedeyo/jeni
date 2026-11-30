@@ -123,7 +123,7 @@ async function relay(page) {
     check("お互いに友達になると、カードの中に電話と会話", !!(await a.$("#sheet .pcomm [data-chat]")));
     await a.click("#sheet .pcomm [data-chat]"); await wait(300); await a.fill("#c-text", "こんにちは、届きますか"); await a.click("[data-send]"); await wait(1200);
     const dm = store.find(e => e.kind === 7742);
-    check("会話は封をして中継に置く（中継からは読めない）", !!dm && !dm.content.includes("こんにちは") && dm.tags.some(t => t[0] === "p" && t[1] === bpk));
+    check("会話は封をして中継に置く（中継からは読めない・だれ宛てかも出ない）", !!dm && !dm.content.includes("こんにちは") && !dm.tags.some(t => t.includes(bpk)) && dm.tags.some(t => t[0] === "j" && /^[0-9a-f]{64}$/.test(t[1])));
     check("相手の端末では読める", await until(bp, () => Object.values(__jt.CHAT).flat().some(m => m.text === "こんにちは、届きますか"), 8000));
     await a.click("[data-cplus]"); await a.setInputFiles("#c-pic", path.resolve(__dirname, "..", "app", "media", "paddy.jpg"));
     check("会話：写真は封をして置き場へ、相手の端末で開ける", await until(bp, () => Object.values(__jt.CHAT).flat().some(m => m.pics && m.pics[0].k), 15000));
@@ -390,6 +390,16 @@ async function relay(page) {
     }
     if (process.env.DBG) console.log("DBG", await bp.evaluate(id => ({img: (document.querySelector("#over .album img") || {}).src, over: document.getElementById("over").innerHTML.slice(0, 300), pics: __jt.MEDIA[id].pics}), calId), await bp.evaluate(async id => { try { await JeniMedia.openPart(__jt.MEDIA[id].pics[0]); return "ok"; } catch (e) { return String(e); } }, calId));
     await bp.click("[data-overclose]").catch(() => {});
+    // 輪から外すと、作った人の端末が新しいかぎを残りの人にだけ配る：外された人は、そのあとの中身を読めない（前の中身は読める）
+    { const cid = await a.evaluate(() => Object.values(__jt.S.circles).find(c => c.name === "身内").id);
+      await a.evaluate(([ci, who]) => __jt.emit(__jt.me, {t: "circle-remove", circle: ci, who}), [cid, bpk]);
+      const rot = await until(a, () => true, 300) && await (async () => { const t = Date.now(); while (Date.now() - t < 8000) { const ks = store.filter(e => e.kind === 7744 && e.content.includes(cid)); if (ks.length >= 2 && !JSON.parse(ks[ks.length - 1].content).keys[bpk]) return true; await wait(200); } return false; })();
+      check("輪から外すと、新しいかぎを残りの人にだけ配り直す", rot);
+      await a.evaluate(() => __jt.closeSheet()).catch(() => {});
+      await a.click("[data-make]"); await a.click('.mk-g button:nth-child(2)'); await a.click('.mk-k [data-mk="text"]'); await wait(200);
+      await a.fill("#m-title", "外したあとの話"); await a.fill("#m-body", "外された人には読めない"); await a.selectOption("#m-circle", {index: 1}); await a.click("[data-create]"); await wait(2000);
+      check("外された人には、そのあとの輪のカードが読めない（前のカードは読める）", await until(bp, () => { const cs = Object.values(__jt.S.cards); return cs.some(c => c.circle && c.title === "（輪の人だけが読めます）") && cs.some(c => c.title === "輪だけの話") && !cs.some(c => c.title === "外したあとの話"); }, 8000));
+      check("作った人は、新しいかぎで書いた中身も前の中身も読める", await until(a, () => { const cs = Object.values(__jt.S.cards); return cs.some(c => c.title === "外したあとの話") && cs.some(c => c.title === "輪だけの話"); }, 8000)); }
     // お気に入りは、この端末の中だけ（開き直しても残る・中継には出さない）
     await bp.click(`#pg-${ccard} [data-fav]`); await wait(300);
     const nEv = store.length; const bp3 = await open(B); await wait(800);

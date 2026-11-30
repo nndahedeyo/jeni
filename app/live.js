@@ -115,6 +115,8 @@
   const pairBytes = pk => Seal.pairKey(me.sk, pk);
   const sealTo = async (pk, obj, ad) => Seal.seal(await pairBytes(pk), obj, ad);
   const openFrom = async (pk, str, ad) => { try { return await Seal.open(await pairBytes(pk), str, ad); } catch (e) { return null; } };
+  // 宛先の印：2人だけが計算できる（送る人ごとに違う）。中継や外からは、だれ宛てか・だれとだれが話しているかが分からない
+  const pairTag = async (pk, from) => Sig.hex(await Sig.sha(new Uint8Array([...new TextEncoder().encode("jeni/to:" + from + ":"), ...(await pairBytes(pk))])));
   const sealWith = (keyHex, obj, ad) => Seal.seal(Sig.unhex(keyHex), obj, ad);
   const openWith = (keyHex, str, ad) => Seal.open(Sig.unhex(keyHex), str, ad);
 
@@ -171,8 +173,8 @@
   root.JeniLive = {
     K, TAG, RELAYS, store, now,
     get me() { return me; }, newMe, importKey,
-    get events() { return events; }, get pending() { return outbox.length; }, publish, sign, start, online, flush, setMembers,
+    get events() { return events; }, get pending() { return outbox.length; }, publish, sign, start, online, synced, flush, setMembers,
     passkeyOK, passkeySave, passkeyRestore, backupKeep,
-    sealTo, openFrom, sealWith, openWith, randHex: n => Sig.hex(crypto.getRandomValues(new Uint8Array(n))),
+    sealTo, openFrom, pairTag, sealWith, openWith, randHex: n => Sig.hex(crypto.getRandomValues(new Uint8Array(n))),
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);
