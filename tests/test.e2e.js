@@ -191,6 +191,7 @@ async function routeMB(p) {
     // 人のカード：お互いに友達なら話せる・通話（見本）
     await p.click(`#pg-${paddy2} [data-person]`); await p.waitForTimeout(200);
     check(tag + " お互いに友達なら、相手のカードの中（右下）に連絡は吹き出しひとつ", !!(await p.$("#sheet .jc2 .pcomm [data-chat]")) && !(await p.$("#sheet .jc2 .pcomm [data-call]")) && !(await p.$("#sheet .jc2 .pcomm [data-vcall]")));
+    check(tag + " プロフィールカードのアイコンは、決めた位置のまま枠いっぱいに（ずれない）", await p.evaluate(() => { const v = document.querySelector("#sheet .jc2 .pav"), cs = v && getComputedStyle(v); return !!cs && /url\(/.test(cs.backgroundImage) && cs.backgroundSize === "cover" && cs.backgroundPosition === "50% 50%" && cs.backgroundRepeat === "no-repeat"; }));
     await p.click("[data-chat]"); await p.fill("#c-text", "土曜はよろしく"); await p.click("[data-send]"); await p.waitForTimeout(150);
     check(tag + " 2人の会話を送れる", (await p.textContent("#over")).includes("土曜はよろしく"));
     check(tag + " 会話：日付の区切り（今日）と時刻が出る", await p.evaluate(() => { const d = [...document.querySelectorAll("#c-talk .cday")].pop(), b = [...document.querySelectorAll("#c-talk .bub.mymsg time")].pop(); return !!d && d.textContent === "今日" && !!b && /^\d{1,2}:\d\d$/.test(b.textContent); }));
