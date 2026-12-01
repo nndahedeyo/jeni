@@ -186,7 +186,7 @@ async function relay(page) {
     await bp.evaluate(() => { __jt.PREF[__jt.me] = "show"; });
     // ---- その場で売る：売る人の QR（このページの #pay=）を、買う人がスマホのカメラで読む → 長押しで払う ----
     await a.evaluate(() => __jt.closeSheet()).catch(() => {}); await a.click("[data-overclose]").catch(() => {});
-    await a.click("[data-make]"); await a.click('.mk-g button:nth-child(4)'); await wait(200);
+    await a.click("[data-make]"); await a.click('.mk-g button:nth-child(5)'); await wait(200);
     await a.setInputFiles("#m-photo", path.resolve(__dirname, "..", "app", "media", "bread.jpg")); await wait(500);
     await a.fill("#m-title", "焼きたてのパン"); await a.fill("#m-price", "30"); await a.click("[data-create]"); await wait(800);
     await until(a, () => !!(__jt.MK.sale && __jt.MK.sale.ev && __jt.MK.sale.ev.sig), 3000);
@@ -417,7 +417,7 @@ async function relay(page) {
     await bp.click("[data-overclose]").catch(() => {});
     // つづく（輪の中）：回も封をして中継へ。輪の人は読め、持っている人にお知らせ
     { await a.evaluate(() => __jt.closeSheet()).catch(() => {});
-      await a.click("[data-make]"); await a.click('.mk-g button:nth-child(2)'); await a.click('.mk-k [data-mk="series"]'); await wait(200); await a.click('[data-mark="travel"]'); await wait(150);
+      await a.click("[data-make]"); await a.click('.mk-g button:nth-child(3)'); await wait(200); await a.click('[data-mark="travel"]'); await wait(150);
       await a.fill("#m-title", "身内の旅"); await a.fill("#m-body", "行った先ごとに"); await a.selectOption("#m-circle", {index: 1}); await a.click("[data-create]"); await wait(1500);
       const sid = await a.evaluate(() => Object.values(__jt.S.cards).find(c => c.kind === "series" && c.title === "身内の旅").id);
       await bp.evaluate(id => __jt.detail(id), sid).catch(() => {}); await wait(300);

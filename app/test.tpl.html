@@ -299,7 +299,7 @@ button.link{border:0;background:none;color:var(--leaf);text-decoration:underline
 .ali.add{display:grid;place-items:center;border-style:dashed;color:var(--mute);cursor:pointer}.ali.add input{position:absolute;inset:0;opacity:0;cursor:pointer}.ali.add svg.i{width:22px;height:22px}
 .job{height:4px;border-radius:2px;background:var(--sunk);overflow:hidden}.job i{display:block;height:100%;width:0;background:var(--leaf);transition:width .3s}
 .warnc{color:var(--warn)!important}
-.mk-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.mk-g button{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 2px;display:grid;justify-items:center;gap:4px;font:inherit;font-size:12px;font-weight:700;color:var(--mute);white-space:nowrap}.mk-g button svg.i{width:22px;height:22px}.mk-g button[aria-pressed="true"]{background:var(--leaf);color:#fff;border-color:transparent}
+.mk-g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.mk-g button{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 2px;display:grid;justify-items:center;gap:4px;font:inherit;font-size:12px;font-weight:700;color:var(--mute);text-align:center;line-height:1.2;min-width:0}.mk-g button span{max-width:100%;overflow-wrap:anywhere}.mk-g button svg.i{width:22px;height:22px}.mk-g button[aria-pressed="true"]{background:var(--leaf);color:#fff;border-color:transparent}
 .mk-k{display:flex;flex-wrap:wrap;gap:6px}.mk-k button{display:flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 11px 6px 8px;font:inherit;font-size:13px}.mk-k button svg.i{width:16px;height:16px}.mk-k button[aria-pressed="true"]{background:var(--leaf-soft);color:var(--leaf);border-color:var(--leaf);font-weight:700}
 .hmap{padding:0 2px}
 .map{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);touch-action:manipulation}.map.pick{cursor:crosshair}
@@ -1519,7 +1519,8 @@ const SAMPLES = {
 const sampleChips = (k, attr) => LIVE || !SAMPLES[k] ? "" : `<div class="chips"><span class="sub">見本の画像：</span>${SAMPLES[k].map(([u, l]) => `<button type="button" ${attr}="${u}">${l}</button>`).join("")}</div>`;
 const GROUPS = [
   ["thing", "もの・体験", "rwa", ["rwa", "event", "service"], "数があるもの。持った人に1回（受け取る・参加する・受ける）"],
-  ["data", "データ", "data", ["picture", "music", "video", "text", "series", "app"], "何度でも受け取れるもの"],
+  ["data", "データ", "data", ["picture", "music", "video", "text", "app"], "何度でも受け取れるもの"],
+  ["series", "つづく", "series", ["series"], "更新されていく1枚（日記・連載・旅の記録など）"],
   ["bundle", "つなぐ", "bundle", ["shop", "org", "project"], "ほかのカードを束ねて並べる"],
   ["sale", "その場で売る", "sale", ["sale"], "写真と値段で、一度きりのQR"],
 ];
