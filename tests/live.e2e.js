@@ -430,7 +430,7 @@ async function relay(page) {
       check("つづく（輪）：持っている人に、新しい回のお知らせ", await until(bp, () => __jt.news().some(n => n.ep && n.ep.n === 1 && n.ep.title === "湖についた"), 10000));
       check("つづく（輪）：回の写真も封をして置き、輪の人は開いて見られる", !store.some(e => e.kind === 7741 && e.content.includes('"ep"') && e.content.includes('"pics"')) && await (async () => {
         await bp.evaluate(id => { __jt.closeSheet(); __jt.detail(id); }, sid); await wait(500);
-        await bp.evaluate(id => document.querySelector(`[data-epread="${id}:1"]`).click(), sid);
+        await bp.evaluate(id => document.querySelector(`.eps [data-epread="${id}:1"]`).click(), sid);
         return until(bp, () => { const im = document.querySelector(".rdr .rdp img"); return !!im && /^blob:/.test(im.src) && im.complete && im.naturalWidth > 0; }, 15000); })());
       await bp.evaluate(() => { const x = document.querySelector(".rdr [data-rdclose]"); if (x) x.click(); }); }
     // 輪から外すと、作った人の端末が新しいかぎを残りの人にだけ配る：外された人は、そのあとの中身を読めない（前の中身は読める）

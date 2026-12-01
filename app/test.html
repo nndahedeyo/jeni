@@ -122,7 +122,7 @@ body.lite .mods,body.lite .menu [data-f]:not([data-f="all"]):not([data-f="people
 .wuse{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;margin:0 0 10px}.wuse>b{font-size:13px}.wuse p{display:flex;gap:8px;align-items:flex-start;margin:0;font-size:13px;line-height:1.6}.wuse p svg.i{flex:none;width:18px;height:18px;margin-top:2px;color:var(--leaf)}.wuse p b{display:block;font-size:13px}.wuse small{font-size:11px;color:var(--mute);line-height:1.6}
 .eps{display:grid;gap:10px}.eps h3{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.eps h3 svg.i{width:18px;height:18px;color:var(--leaf)}.eps h3 small{font-weight:400;font-size:12px}
 .ep{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-top:1px solid var(--line);padding:10px 0 0;cursor:pointer}.eps h3+.ep{border-top:0;padding-top:0}
-.epth{flex:none;width:72px;aspect-ratio:1.586;border-radius:6px;background:var(--line) center/cover no-repeat;position:relative;box-shadow:0 1px 3px rgba(0,0,0,.18)}.epth i{position:absolute;right:3px;bottom:3px;font-style:normal;font-size:10px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);border-radius:6px;padding:0 4px}
+.epth{flex:none;width:52px;height:52px;border-radius:12px;background:var(--sunk) center/cover no-repeat;position:relative;overflow:hidden}.epth i{position:absolute;right:3px;bottom:3px;font-style:normal;font-size:10px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);border-radius:6px;padding:0 4px}
 .epx{display:grid;gap:2px;min-width:0;flex:1}.eph{display:flex;gap:8px;align-items:baseline}.eph b{font-size:12px;color:var(--leaf)}.eph small{font-size:11px;color:var(--mute)}
 .ept{font-weight:700;font-size:15px}.epb{white-space:pre-wrap;line-height:1.7;font-size:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}.eps .pill{justify-self:start}
 .rdr{position:fixed;inset:0;z-index:85;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -1813,8 +1813,11 @@ function sub(c) {
   if (c.kind === "text") return `${lk}${icon("text")}<span>${esc(c.body)}</span>`;
   return `${lk}${icon(kindIcon(c.kind))}${by}`;
 }
+// カードの中身：つづくは、いちばん新しい写真のある回の写真を表紙にする（表紙を決めていなくても、回が増えるたびに新しくなる）
+function cardMed(c) { const m = MEDIA[c.id] || {}; if (c.kind !== "series") return m;
+  const i = (c.eps || []).map(y => !!(EPMED[y.id] && EPMED[y.id].img)).lastIndexOf(true); return i >= 0 ? {...m, img: EPMED[c.eps[i].id].img, epn: i + 1} : m; }
 function thumb(c) {
-  const m = MEDIA[c.id] || {};
+  const m = cardMed(c);
   if (c.kind === "music" && m.src && !JeniMedia.linkOf(m.src)) return `<button type="button" class="th" data-k="music" data-play="${c.id}" aria-label="${playing === c.id ? "止める" : "聞く"}">${m.img ? `<img src="${m.img}" alt="">` : icon(playing === c.id ? "pause" : "music")}<span class="pl">${icon(playing === c.id ? "pause" : "play")}</span></button>`;
   if (m.img) return `<button type="button" class="th" data-k="${c.kind}" data-detail="${c.id}" aria-label="開く"><img src="${m.img}" alt="">${c.kind === "video" ? `<span class="pl">${icon("play")}</span>` : ""}</button>`;
   return `<div class="th" data-k="${c.kind}">${icon(kindIcon(c.kind))}</div>`;
@@ -1890,7 +1893,7 @@ function home() {
 /* ---- カードの見た目 ---- */
 const PAPER = {service: ["#f3efe8", "#e0d5c3", "d"], place: ["#edf2ea", "#cfdcc8", "d"], event: ["#f6f0e6", "#e6d6bd", "d"], shop: ["#f7efe6", "#e8d3bf", "d"], org: ["#eef0f2", "#d3d8de", "d"], app: ["#eef3f1", "#c9ddd5", "d"], project: ["#eef1f6", "#cfd8e6", "d"], music: ["#22283d", "#0f1220", "l"], text: ["#fffdf7", "#efe3d1", "d"], picture: ["#f4f1ea", "#ddd5c4", "d"], rwa: ["#f3f6ea", "#d9e3cc", "d"], video: ["#1b1f2e", "#0d0f18", "l"], other: ["#f4f1ea", "#ddd5c4", "d"]};
 function cardHtml(c, held) {
-  const m = MEDIA[c.id] || {}, bg = m.img ? `<img class="bgimg" src="${m.img}" alt="" data-probe>` : "", album = m.pics && m.pics.length > 1;
+  const m = cardMed(c), bg = m.img ? `<img class="bgimg" src="${m.img}" alt="" data-probe>` : "", album = m.pics && m.pics.length > 1;
   const pp = PAPER[c.kind] || PAPER.text, ink = bg ? "l" : pp[2];
   const front = `<div class="face" data-ink="${ink}"${album ? ` data-album="${c.id}" data-ai="0"` : ""}>${bg || `<div class="paper" style="background:radial-gradient(120% 90% at 85% 10%,${pp[0]},${pp[1]})"></div>`}${gfield(bg ? 1 : .7)}<div class="shade"></div>
       ${c.circle ? `<div class="jno"><span class="circ">${esc(S.circles[c.circle].name)}</span></div>` : ""}
@@ -1898,7 +1901,7 @@ function cardHtml(c, held) {
       <button type="button" class="ctalk" data-talk="${c.id}" aria-label="会話">${icon("talk")}<span>${(c.talk || []).filter(x => !S.comments[x].hidden).length || ""}</span></button>
       ${c.kind === "text" && !bg ? `<p class="excerpt">${esc(c.body)}</p>` : ""}
       <div class="txt"><div class="k">${KIND[c.kind]}${album ? `・${m.pics.length}枚` : ""}</div><div class="t">${esc(c.title || "その場のカード")}</div><div class="by">${esc(nameOf(c.by))}</div></div>
-      ${(c.kind === "music" || c.kind === "video") && m.src ? `<button type="button" class="cplay${playing === c.id ? " on" : ""}" data-cplay="${c.id}" aria-label="再生・止める"><span class="i-pl">${icon("play")}</span><span class="i-pz">${icon("pause")}</span></button>` : m.img ? `<button type="button" class="cview" data-cplay="${c.id}" aria-label="写真を大きく"></button>` : ""}
+      ${(c.kind === "music" || c.kind === "video") && m.src ? `<button type="button" class="cplay${playing === c.id ? " on" : ""}" data-cplay="${c.id}" aria-label="再生・止める"><span class="i-pl">${icon("play")}</span><span class="i-pz">${icon("pause")}</span></button>` : m.epn ? `<button type="button" class="cview" data-epread="${c.id}:${m.epn}" aria-label="この写真の回を読む"></button>` : m.img ? `<button type="button" class="cview" data-cplay="${c.id}" aria-label="写真を大きく"></button>` : ""}
       ${(c.kind === "music" || c.kind === "video") && m.src && !JeniMedia.linkOf(m.src) ? `<button type="button" class="cskip sk-b" data-skip="${c.id}" data-d="-10" aria-label="10秒もどす（長押しで巻き戻し）">${icon("back10")}<b>10</b></button><button type="button" class="cskip sk-f" data-skip="${c.id}" data-d="10" aria-label="10秒すすめる（長押しで早送り）">${icon("fwd10")}<b>10</b></button>
         <div class="cbw"><span class="ctime" id="ct-${c.id}"></span><div class="cbar" data-seek="${c.id}"><i id="cbar-${c.id}"></i></div><span class="ctime cr" id="ctr-${c.id}"></span></div>` : ""}
       <button type="button" class="mark" data-flip aria-label="このカードの裏（QR）">${gmark(100, {line: true, halo: true})}</button></div>`;
@@ -3325,7 +3328,7 @@ document.addEventListener("click", e => {
       const now = Date.now(), L = DTAP; DTAP = {t: now, x: e.clientX, y: e.clientY};
       if (L && now - L.t < 400 && Math.abs(e.clientX - L.x) < 40 && Math.abs(e.clientY - L.y) < 40) { DTAP = null; clearTimeout(DTAP_T); const pg = f.closest(".pg"); immToggle(); if (pg) pg.scrollIntoView({block: "start"}); return; }
       // カード全体で「大きく見る」ものは、2回目を少しだけ待ってから開く
-      const cv = e.target.closest(".cview"); if (cv) { clearTimeout(DTAP_T); DTAP_T = setTimeout(() => cplay(cv.dataset.cplay), 320); return; } } }
+      const cv = e.target.closest(".cview"); if (cv) { clearTimeout(DTAP_T); DTAP_T = setTimeout(() => { if (cv.dataset.epread) { const [i, n] = cv.dataset.epread.split(":"); epRead(i, +n); } else cplay(cv.dataset.cplay); }, 320); return; } } }
   { const pf = e.target.closest && e.target.closest(".jc2 .face.pl"); if (pf && !e.target.closest("button,[data-seek],a,iframe,input,.cbw")) { if (pf.classList.contains("ui")) { pf.classList.remove("ui"); clearTimeout(pf._ui); } else faceUI(pf); return; } }
   { const pf = e.target.closest && e.target.closest(".jc2 .face.pl.ui"); if (pf) faceUI(pf); }
   { const pg = e.target.closest && e.target.closest(".pg"); if (pg) sel = pg.dataset.pg; }
@@ -3356,7 +3359,7 @@ document.addEventListener("click", e => {
     if (EPF && EPF.busy) return toast("写真を置いています。終わるまでお待ちください");
     if (!title && !body && !(EPF && EPF.pics.length)) return toast("題か本文、写真のどれかを入れてください");
     const pics = EPF && EPF.id === id ? EPF.pics : [], rtl = !!(EPF && EPF.rtl && pics.length > 1);
-    const med = pics.length ? {img: pics[0].small || pics[0].thumb, pics: pics.map(({u, x, m, e, k, t}) => ({u, x, m, e, k, t})), rtl} : null;
+    const med = pics.length ? {img: pics[0].thumb, pics: pics.map(({u, x, m, e, k, t}) => ({u, x, m, e, k, t})), rtl} : null;
     const putMed = epId => { if (!med) return; if (!LIVE) { EPMED[epId] = med; return; }
       if (c.circle && CK[c.circle]) return void LV.sealWith(CK[c.circle], med, "jeni-m:" + c.circle).then(sealed => { LV.publish(LV.K.media, {card: id, ep: epId, sealed}); EPMED[epId] = med; liveRefresh(); });
       LV.publish(LV.K.media, {card: id, ep: epId, ...med}); EPMED[epId] = med; };
@@ -3548,7 +3551,7 @@ function lpStart(b) {
 function lpCancel() { if (lpT) clearTimeout(lpT); lpT = null; document.querySelectorAll(".lp.pressing").forEach(x => x.classList.remove("pressing")); document.querySelectorAll(".jc2.drawing,.qth.drawing").forEach(x => x.classList.remove("drawing")); }
 // ---- QR は3つ：開く（カードの裏・プロフィール）・QRで受け取る（作った人・売る人が出す）・QRで引き換える（持っている人が出し、作った人が読む）----
 // 「QRで受け取る」を読んだ人の画面には「持つ」と「投げ銭」が1つに出る。長押ししたときだけ jeni が動く（カードを開かずに済む）
-const qHead = c => { const m = MEDIA[c.id] || {}; return `<div class="qhead"><div class="qth" ${m.img ? `style="background-image:url('${m.img}')"` : ""}>${m.img ? "" : icon(kindIcon(c.kind))}<span class="qsp">${gmark(100, {line: true, halo: true})}</span></div><div><b>${esc(c.title)}</b><small>${whoTag(c.by)}</small></div></div>`; };
+const qHead = c => { const m = cardMed(c); return `<div class="qhead"><div class="qth" ${m.img ? `style="background-image:url('${m.img}')"` : ""}>${m.img ? "" : icon(kindIcon(c.kind))}<span class="qsp">${gmark(100, {line: true, halo: true})}</span></div><div><b>${esc(c.title)}</b><small>${whoTag(c.by)}</small></div></div>`; };
 // 決まったとき：持つは、長押しのあいだ小さなカードの上に黄金螺旋を描き（ふつうのカードと同じ）、描き終わると枠が光る。
 // 下に jeni の印。読んだ人の画面と、QRを出している人の画面で同じ動き
 function qGot(root, held) { const t = root && root.querySelector(".qth"); if (!t) return; if (held) { t.classList.remove("drawing"); t.classList.add("drawn"); } t.classList.remove("got"); void t.offsetWidth; t.classList.add("got"); }
