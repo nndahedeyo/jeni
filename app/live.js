@@ -48,6 +48,18 @@
     if (add(ev)) { if (outsider) { stranger[ev.pubkey] = (stranger[ev.pubkey] || 0) + 1; strangers++; } changed(); }
   }
 
+  // QRで手渡された、ほかの人の署名つきの出来事を受け取る（署名を確かめてから）。
+  // 中継より先に届いても記録でき、中継にも流す（相手の電波がなくても、こちらがつながったときに届く）
+  async function ingest(ev) {
+    if (!ours(ev)) return false;
+    if (known.has(ev.id)) return true;
+    if (!(await Sig.verifyEvent(ev))) return false;
+    if (add(ev)) { changed(); outbox.push(ev); store.set("jeni.outbox", outbox); flush(); }
+    return true;
+  }
+  // 自分の出来事の署名ができあがるのを待つ（QRに入れるため）
+  async function signed(ev) { for (let i = 0; i < 150 && ev && !ev.sig; i++) await new Promise(r => setTimeout(r, 20)); return !!(ev && ev.sig); }
+
   // ---- かぎ ----
   const pkOf = sk => Sig.hex(Sig.pubkey(Sig.unhex(sk)));
   function newMe() { const sk = Sig.newKey(); me = {sk, pk: pkOf(sk)}; store.set("jeni.me", me); return me; }
@@ -173,7 +185,7 @@
   root.JeniLive = {
     K, TAG, RELAYS, store, now,
     get me() { return me; }, newMe, importKey,
-    get events() { return events; }, get pending() { return outbox.length; }, publish, sign, start, online, synced, flush, setMembers,
+    get events() { return events; }, get pending() { return outbox.length; }, publish, sign, start, online, synced, flush, setMembers, ingest, signed,
     passkeyOK, passkeySave, passkeyRestore, backupKeep,
     sealTo, openFrom, pairTag, sealWith, openWith, randHex: n => Sig.hex(crypto.getRandomValues(new Uint8Array(n))),
   };
