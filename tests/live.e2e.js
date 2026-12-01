@@ -353,6 +353,8 @@ async function relay(page) {
       check("QRから組み立て直した出来事は、持っている人が出したものと同じ（番号も署名も一致）", rt);
       down = true; const a5 = await open(A, "#used=" + packed); await wait(400);
       check("お店の端末が電波なしでも、読んだその場で「使った」になる", await until(a5, id => !!__jt.S.cards[id] && __jt.S.cards[id].copies.filter(x => x.used).length >= 2, 4000, rwa));
+      await a5.evaluate(t => __jt.link("used", t), packed); await wait(300);
+      check("同じQRをもう一度読むと、すぐ「もう記録しました」（二重には動かない）", /もう記録しました/.test(await a5.textContent("#toast")) && await a5.evaluate(id => __jt.S.cards[id].copies.filter(x => x.used).length, rwa) >= 2);
       const fake = packed.slice(0, -6) + (packed.slice(-6, -5) === "A" ? "B" : "A") + packed.slice(-5);
       const before = await a5.evaluate(id => __jt.S.cards[id].copies.filter(x => x.used).length, rwa);
       await a5.evaluate(t => __jt.link("used", t), fake).catch(() => {}); await wait(800);
@@ -413,6 +415,17 @@ async function relay(page) {
       await bp.click(`#pg-${cvId} [data-cplay]`).catch(() => {});
     }
     await bp.click("[data-overclose]").catch(() => {});
+    // つづく（輪の中）：回も封をして中継へ。輪の人は読め、持っている人にお知らせ
+    { await a.evaluate(() => __jt.closeSheet()).catch(() => {});
+      await a.click("[data-make]"); await a.click('.mk-g button:nth-child(2)'); await a.click('.mk-k [data-mk="series"]'); await wait(200); await a.click('[data-mark="travel"]'); await wait(150);
+      await a.fill("#m-title", "身内の旅"); await a.fill("#m-body", "行った先ごとに"); await a.selectOption("#m-circle", {index: 1}); await a.click("[data-create]"); await wait(1500);
+      const sid = await a.evaluate(() => Object.values(__jt.S.cards).find(c => c.kind === "series" && c.title === "身内の旅").id);
+      await bp.evaluate(id => __jt.detail(id), sid).catch(() => {}); await wait(300);
+      await bp.evaluate(id => document.querySelector(`#pg-${id} [data-lp="hold"]`) && document.querySelector(`#pg-${id} [data-lp="hold"]`).dispatchEvent(new PointerEvent("pointerdown", {bubbles: true})), sid); await wait(1500);
+      await a.evaluate(id => __jt.detail(id), sid); await wait(300); await a.click(`#pg-${sid} [data-epadd]`); await a.fill("#ep-title", "湖についた"); await a.fill("#ep-body", "水がとても澄んでいた"); await a.click("[data-epgo]"); await wait(1500);
+      check("つづく（輪）：回は封をして中継へ（中継からは読めない）", store.some(e => e.content.includes('"t":"ep"')) && !store.some(e => e.content.includes("湖についた")));
+      check("つづく（輪）：輪の人には第1回が読め、印は旅の記録", await until(bp, id => { const c = __jt.S.cards[id]; return !!c && c.mark === "travel" && /湖についた/.test((document.getElementById("pg-" + id) || document.body).textContent + JSON.stringify(c.eps)) || (c && c.eps.length === 1 && __jt.news().some(n => n.ep && n.ep.title === "湖についた")); }, 10000, sid));
+      check("つづく（輪）：持っている人に、新しい回のお知らせ", await until(bp, () => __jt.news().some(n => n.ep && n.ep.n === 1 && n.ep.title === "湖についた"), 10000)); }
     // 輪から外すと、作った人の端末が新しいかぎを残りの人にだけ配る：外された人は、そのあとの中身を読めない（前の中身は読める）
     { const cid = await a.evaluate(() => Object.values(__jt.S.circles).find(c => c.name === "身内").id);
       await a.evaluate(([ci, who]) => __jt.emit(__jt.me, {t: "circle-remove", circle: ci, who}), [cid, bpk]);

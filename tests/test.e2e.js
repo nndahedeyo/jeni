@@ -322,7 +322,7 @@ async function routeMB(p) {
     const mk = async (grp, kind) => { await p.click(`.mk-g button:nth-child(${["thing", "data", "bundle", "sale"].indexOf(grp) + 1})`); await p.waitForTimeout(100); if (kind) { await p.click(`.mk-k [data-mk="${kind}"]`); await p.waitForTimeout(120); } };
     if (SHOT) await p.screenshot({path: `${SHOT}/make1-${w}.png`});
     await mk("data", "picture");
-    check(tag + " まとまりを選ぶと、中の種類と、選んだ種類の欄がすぐ下に", (await p.$$(".mk-k [data-mk]")).length === 5 && await p.$eval('.mk-k [aria-pressed="true"]', e => e.textContent.includes("写真")) && !!(await p.$("#m-title")));
+    check(tag + " まとまりを選ぶと、中の種類と、選んだ種類の欄がすぐ下に", (await p.$$(".mk-k [data-mk]")).length === 6 && await p.$eval('.mk-k [aria-pressed="true"]', e => e.textContent.includes("写真")) && !!(await p.$("#m-title")));
     check(tag + " 写真のカード：写真を選ぶまで出せない", await p.$eval("[data-create]", e => e.disabled) && !!(await p.$("#m-pics")));
     await mk("data", "text");
     check(tag + " 文章のカード：画像は選べる（なくてもよい）、数・URL の欄は出ない", !!(await p.$("#m-body")) && !!(await p.$("#m-photo")) && !(await p.$("#m-supply")) && !(await p.$("#m-url")) && !(await p.$eval("[data-create]", e => e.disabled)));
@@ -463,7 +463,7 @@ async function routeMB(p) {
     check(tag + " 近く×現物：現物だけが近い順に", await p.evaluate(() => [...document.querySelectorAll("#home .list .line")].length >= 1) && !/パンの焼き方/.test(await p.textContent("#home .list")) && /朝採り大根/.test(await p.textContent("#home .list")));
     await p.click('[data-mod="near"]'); await p.click('[data-f="all"]');
     // カードのページはどれも同じ並び：カード・人と持つ・（受け取る）・くわしく（たたんである）
-    check(tag + " カードのページ：くわしくはたたんである・どのカードも同じ並び", await p.evaluate(() => { __jt.detail(Object.keys(__jt.S.cards)[0]); const pgs = [...document.querySelectorAll("#sheet .pg")]; return pgs.length > 5 && pgs.every(g => { const k = [...g.children].map(x => x.className.split(" ")[0]).filter(x => x !== "tipbox" && x !== "recv"); return /^jc2,acts2,basic(,own)?,more$/.test(k.join()) && !!g.querySelector(".basic .bl") && /くわしく・記録/.test(g.querySelector(".more>summary").textContent); }); }));
+    check(tag + " カードのページ：くわしくはたたんである・どのカードも同じ並び", await p.evaluate(() => { __jt.detail(Object.keys(__jt.S.cards)[0]); const pgs = [...document.querySelectorAll("#sheet .pg")]; return pgs.length > 5 && pgs.every(g => { const k = [...g.children].map(x => x.className.split(" ")[0]).filter(x => x !== "tipbox" && x !== "recv"); return /^jc2,acts2,basic(,box)?(,own)?,more$/.test(k.join()) && !!g.querySelector(".basic .bl") && /くわしく・記録/.test(g.querySelector(".more>summary").textContent); }); }));
     await p.click("#sheet [data-close]");
     // その場で使うQR：作った人が「QRを出す」→ 読んだ人には確かめて長押しだけ（カードを開かない）
     const wv2 = await id("Ambient Waves");
@@ -542,6 +542,20 @@ async function routeMB(p) {
     check(tag + " 長押しでまた常連になる", !!(await p.$(`#pg-${shop} [data-leave]`)) && await bal() === kb1);
     await rec(shop);
     check(tag + " 常連の人の名前は出さない・譲る・贈るは出ない", !/常連の人/.test(await p.textContent(`#pg-${shop} .more`)) && !(await p.$(`#pg-${shop} [data-giftask]`)));
+    { // つづく：作った人だけが回を足す（足すだけ・前の回は変わらない）。新しい回から並び、持っている人にお知らせ
+      const sid = await p.evaluate(() => Object.values(__jt.S.cards).find(c => c.kind === "series").id);
+      await p.evaluate(() => __jt.closeSheet()); await p.evaluate(id => __jt.detail(id), sid); await p.waitForTimeout(300);
+      const heads = await p.$$eval(`#pg-${sid} .ep .eph b`, xs => xs.map(x => x.textContent));
+      check(tag + " つづく：新しい回から2回まで並び、前の回はあとで開く", heads.join() === "第3回,第2回" && !!(await p.$(`#pg-${sid} [data-epall]`)));
+      await p.click(`#pg-${sid} [data-epall]`); await p.waitForTimeout(200);
+      check(tag + " つづく：前の回を開くと全部", (await p.$$(`#pg-${sid} .ep`)).length === 3);
+      check(tag + " つづく：持っている人に、新しい回のお知らせ（持ったあとの回だけ）", await p.evaluate(() => __jt.news().filter(n => n.ep).map(n => n.ep.n).join() === "3"));
+      const r = await p.evaluate(id => { const n = __jt.S.cards[id].eps.length; __jt.emit(__jt.me, {t: "ep", card: id, title: "勝手に", body: "足せないはず"}); return __jt.S.cards[id].eps.length === n; }, sid);
+      check(tag + " つづく：作った人でなければ回を足せない", r);
+      const who = await p.evaluate(id => { const w = __jt.me; __jt.me = __jt.S.cards[id].by; __jt.detail(id); return w; }, sid); await p.waitForTimeout(300);
+      await p.click(`#pg-${sid} [data-epadd]`); await p.fill("#ep-title", "葉が増えた"); await p.fill("#ep-body", "本葉が五枚。"); await p.click("[data-epgo]"); await p.waitForTimeout(300);
+      check(tag + " つづく：作った人が回を足すと、第4回がいちばん上に", (await p.$eval(`#pg-${sid} .ep .eph b`, x => x.textContent)) === "第4回" && /葉が増えた/.test(await p.textContent(`#pg-${sid} .eps`)));
+      await p.evaluate(([w, id]) => { __jt.me = w; __jt.detail(id); }, [who, sid]); await p.waitForTimeout(200); }
     await p.click("#sheet [data-close]");
     await p.click('[data-f="shop"]');
     check(tag + " お店の項目", /Bakery_Haru/.test(await p.textContent("#home .list")) && !/在来種/.test(await p.textContent("#home .list")));
