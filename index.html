@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-D3ysCesA8dOlEFRWM98Bx8nb1QorBP5b3te0WBtY8Vk=' 'sha256-GGnYHpEQEaPzPTdWI6Xdmvoo1Q/3xDlaPLCI+c/3g0E=' 'sha256-LG8Egqnl886/wggXdezRCRdhwEn+JLWpneNj13oEn24=' 'sha256-S5P/DYDeAZmtGMgwJDxbs+xGwNR4+60usokvhurDI6g=' 'sha256-UuFTYZAinR0S+SBQop6OZlLjAAckwALwhyrac57rohc=' 'sha256-sfz+qLMa7iIgWthDi3JWMDDU4ANyTXwRcFPJ1X7QsV0=' 'sha256-sx3KaBne8hKVGjs1VNoV9h6zjbR+VpE0yfPFycZVofg=' 'sha256-vCWeAvj5mNUsGAJB7TBXiTp5AoqG644QS/p1PGQs4Wc=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: wss:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>jeni 試験運用</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#efe9dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="jeni"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style><script>window.JENI_LIVE = true; if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} throw new Error("framed"); }</script><script>"use strict";
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-D3ysCesA8dOlEFRWM98Bx8nb1QorBP5b3te0WBtY8Vk=' 'sha256-LG8Egqnl886/wggXdezRCRdhwEn+JLWpneNj13oEn24=' 'sha256-M9IrMMb5IdgQm/G/K5MnYDQzwNeajVxePR3lq8Y7MSQ=' 'sha256-UuFTYZAinR0S+SBQop6OZlLjAAckwALwhyrac57rohc=' 'sha256-hEAzprrV4oqiu41XXWWNsRLWLFMibboLIYUq31QaTPY=' 'sha256-sfz+qLMa7iIgWthDi3JWMDDU4ANyTXwRcFPJ1X7QsV0=' 'sha256-vCWeAvj5mNUsGAJB7TBXiTp5AoqG644QS/p1PGQs4Wc=' 'sha256-zp0+d3tHBanmbxzS5z3tJOSUvLT7y3lSlZxGRTGXtiA=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: wss:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>jeni 試験運用</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#efe9dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="jeni"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style><script>window.JENI_LIVE = true; if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} throw new Error("framed"); }</script><script>"use strict";
 (function (root) {
 const P = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn;
 const N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
@@ -155,6 +155,14 @@ if (outsider && ((stranger[ev.pubkey] || 0) >= 40 || strangers >= 3000)) return;
 if (!(await Sig.verifyEvent(ev))) return;
 if (add(ev)) { if (outsider) { stranger[ev.pubkey] = (stranger[ev.pubkey] || 0) + 1; strangers++; } changed(); }
 }
+async function ingest(ev) {
+if (!ours(ev)) return false;
+if (known.has(ev.id)) return true;
+if (!(await Sig.verifyEvent(ev))) return false;
+if (add(ev)) { changed(); outbox.push(ev); store.set("jeni.outbox", outbox); flush(); }
+return true;
+}
+async function signed(ev) { for (let i = 0; i < 150 && ev && !ev.sig; i++) await new Promise(r => setTimeout(r, 20)); return !!(ev && ev.sig); }
 const pkOf = sk => Sig.hex(Sig.pubkey(Sig.unhex(sk)));
 function newMe() { const sk = Sig.newKey(); me = {sk, pk: pkOf(sk)}; store.set("jeni.me", me); return me; }
 function importKey(sk) {
@@ -265,7 +273,7 @@ me = {sk, pk}; store.set("jeni.me", me); store.set("jeni.kbak", b); return me;
 root.JeniLive = {
 K, TAG, RELAYS, store, now,
 get me() { return me; }, newMe, importKey,
-get events() { return events; }, get pending() { return outbox.length; }, publish, sign, start, online, synced, flush, setMembers,
+get events() { return events; }, get pending() { return outbox.length; }, publish, sign, start, online, synced, flush, setMembers, ingest, signed,
 passkeyOK, passkeySave, passkeyRestore, backupKeep,
 sealTo, openFrom, pairTag, sealWith, openWith, randHex: n => Sig.hex(crypto.getRandomValues(new Uint8Array(n))),
 };
@@ -376,6 +384,9 @@ padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(40px +
 .sub{margin:0 2px;font-size:13px;color:var(--mute)}
 .acts2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .acts2 .mine{margin-right:auto;font-size:12px;color:var(--mute)}
+.kv dd small.hist{display:block;font-size:11px;color:var(--mute);margin-top:2px;line-height:1.5;word-break:break-all}
+.link.perm,.perm{justify-self:center;display:inline-flex;align-items:center;gap:4px;color:var(--mute);font-size:12px;text-decoration:none;min-height:32px;margin-top:-4px}.perm svg.i{width:15px;height:15px}.perm small{font-size:10px;border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:2px}
+.wuse{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;margin:0 0 10px}.wuse>b{font-size:13px}.wuse p{display:flex;gap:8px;align-items:flex-start;margin:0;font-size:13px;line-height:1.6}.wuse p svg.i{flex:none;width:18px;height:18px;margin-top:2px;color:var(--leaf)}.wuse p b{display:block;font-size:13px}.wuse small{font-size:11px;color:var(--mute);line-height:1.6}
 .pill{white-space:nowrap;flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;min-height:40px;padding:0 14px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px}
 .pill.go{background:var(--leaf);border-color:var(--leaf);color:var(--bg)}
 .pill.warn{color:var(--warn)}
@@ -444,7 +455,7 @@ padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(40px +
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--sunk);color:var(--ink);
 border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40;max-width:calc(100% - 32px);text-align:center}
 .toast.on{opacity:1}
-.sheet.feed{scroll-snap-type:y proximity;padding-top:0;padding-bottom:0}
+.sheet.feed{padding-top:0;padding-bottom:0}
 .sheet.feed>.wrap{gap:0}
 .ftop{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(6px + env(safe-area-inset-top,0px)) 0 6px;background:linear-gradient(var(--bg) 70%,transparent)}
 .dg{display:grid;gap:8px;font-size:13px;line-height:1.5}.dg .mono{font-family:ui-monospace,monospace;color:var(--mute)}
@@ -463,7 +474,9 @@ border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:13px
 .sheet.imm .pg>:not(.jc2){display:none}
 .sheet.imm .ftop{background:none}
 .sheet.imm .ftop .back{visibility:hidden}
-.pg{min-height:calc(100dvh - 52px);scroll-snap-align:start;scroll-margin-top:52px;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:8px 0 28px}
+.pg{scroll-snap-align:start;scroll-margin-top:52px;display:flex;flex-direction:column;justify-content:flex-start;gap:10px;padding:14px 0 30px}
+.pg+.pg{border-top:1px solid var(--line)}   /* 詰めて並べる：カードのあいだは細い線だけ（全画面では1枚ずつ） */
+.sheet.feed .more{scroll-margin-top:56px}
 .pg .acts2{min-height:48px}
 .fline{margin:0 2px;font-size:12px;color:var(--mute);line-height:1.6}
 .note1{margin:0 2px;font-size:14px;line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -691,7 +704,7 @@ padding:10px max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5Z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4.5h4.5v15H6ZM13.5 4.5H18v15h-4.5Z"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-inf" viewBox="0 0 24 24"><path d="M12 12c-2-2.7-3.6-4-5.5-4a4 4 0 0 0 0 8c1.9 0 3.5-1.3 5.5-4zm0 0c2 2.7 3.6 4 5.5 4a4 4 0 0 0 0-8c-1.9 0-3.5 1.3-5.5 4z"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
 </svg>
 
 <div class="wrap" id="home"></div>
@@ -990,13 +1003,19 @@ const api = {R, merkleRoot, merkleProof, merkleCheck, KINDS, BUNDLE, COUNTED, AT
 if (typeof module !== "undefined" && module.exports) module.exports = api; else root.JeniRules = api;
 })(typeof self !== "undefined" ? self : this);</script>
 <script>function makeQR(text, forceMask) {
-const ECC = [-1, 17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22], BLK = [-1, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16];
+const T = {   // 誤り訂正の語数（1ブロックあたり）とブロック数（決まりどおりの表・版 1〜20）
+H: [[-1, 17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22, 24, 24, 30, 28, 28, 26, 28], [-1, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25], 2],
+Q: [[-1, 13, 22, 18, 26, 18, 24, 18, 22, 20, 24, 28, 26, 24, 20, 30, 24, 28, 28, 26, 30], [-1, 1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20], 3],
+M: [[-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26], [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16], 0]};
 const bytes = Array.from(new TextEncoder().encode(text));
 const raw = v => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; };
-const dataCW = v => Math.floor(raw(v) / 8) - ECC[v] * BLK[v];
 const cc = v => v < 10 ? 8 : 16;   // 文字数を書く長さ（版 10 からは 16）
-let ver = 1; while (ver <= 12 && 4 + cc(ver) + bytes.length * 8 > dataCW(ver) * 8) ver++;
-if (ver > 12) throw new Error("too long");
+let ECC, BLK, LV, ver = 0;
+for (const [lv, maxV] of [["H", 12], ["Q", 20], ["M", 20]]) { [ECC, BLK, LV] = T[lv];
+for (let v = 1; v <= maxV; v++) if (4 + cc(v) + bytes.length * 8 <= (Math.floor(raw(v) / 8) - ECC[v] * BLK[v]) * 8) { ver = v; break; }
+if (ver) break; }
+if (!ver) throw new Error("too long");
+const dataCW = v => Math.floor(raw(v) / 8) - ECC[v] * BLK[v];
 const size = ver * 4 + 17, cap = dataCW(ver) * 8;
 const bits = [];
 const put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >>> i) & 1); };
@@ -1019,7 +1038,7 @@ if (ver >= 2) {
 const na = Math.floor(ver / 7) + 2, step = Math.ceil((ver * 4 + 4) / (na * 2 - 2)) * 2, p = [6];
 for (let pos = size - 7; p.length < na; pos -= step) p.splice(1, 0, pos);
 p.forEach(ax => p.forEach(ay => { if ((ax === 6 && ay === 6) || (ax === 6 && ay === size - 7) || (ax === size - 7 && ay === 6)) return; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) fn(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); })); }
-const fmt = mask => { const d = (2 << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); const b = ((d << 10) | r) ^ 0x5412, g = i => ((b >>> i) & 1) === 1;
+const fmt = mask => { const d = (LV << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); const b = ((d << 10) | r) ^ 0x5412, g = i => ((b >>> i) & 1) === 1;
 for (let i = 0; i <= 5; i++) fn(8, i, g(i)); fn(8, 7, g(6)); fn(8, 8, g(7)); fn(7, 8, g(8)); for (let i = 9; i < 15; i++) fn(14 - i, 8, g(i));
 for (let i = 0; i < 8; i++) fn(size - 1 - i, 8, g(i)); for (let i = 8; i < 15; i++) fn(8, size - 15 + i, g(i)); fn(8, size - 8, true); };
 if (ver >= 7) {   // 版の情報（7以上）
@@ -1663,7 +1682,7 @@ ${isMe ? "" : `<p class="fline">${flowLine(c)}</p>`}
 ${my.length ? `<div class="minor"><span>持っている ${my.length}</span>${my[0].vis !== "lock" ? `<span>・</span><button type="button" class="link" data-vis="${c.id}">見せ方：${VIS[my[0].vis || "show"]}</button>` : `<span>・${VIS.lock}</span>`}</div>` : ""}</div>
 ${recv ? `<div class="recv">${recv}</div>` : ""}
 ${own}
-<details class="more" data-more="${c.id}" ${OPENED.has(c.id) ? "open" : ""}><summary>くわしく・記録</summary>${special}${LIVE && c.by === me && MEDIA[c.id] && ([...(MEDIA[c.id].parts || []), ...(MEDIA[c.id].pics || [])].some(p => p && p.u)) ? `<p><button type="button" class="link" data-mdiag="${c.id}">置き場を確かめる</button></p>` : ""}${OPENED.has(c.id) ? `<div class="recb">${recBody(c.id)}</div>` : ""}</details>
+<details class="more" data-more="${c.id}" ${OPENED.has(c.id) ? "open" : ""}><summary>くわしく・記録</summary>${special}${OPENED.has(c.id) ? `<div class="recb">${recBody(c.id)}</div>` : ""}</details>
 </section>`;
 }
 const OPENED = new Set(); let RETIRE = null;
@@ -1744,7 +1763,7 @@ feedIds = visibleCards().map(c => c.id); if (!feedIds.includes(id)) feedIds.unsh
 openSheet(`<div class="ftop"><button type="button" class="back" data-close>${icon("back")}一覧へ</button><button type="button" class="link imm-b" data-imm aria-pressed="false">全画面</button></div>
 ${feedIds.map(x => pageHtml(S.cards[x])).join("")}`);
 $("sheet").classList.add("feed");
-const el = $("pg-" + id); if (el) $("sheet").scrollTop = el.offsetTop - 0;
+const el = $("pg-" + id), top = document.querySelector("#sheet .ftop"); if (el) $("sheet").scrollTop = el.offsetTop - (top ? top.offsetHeight : 0);
 sel = id;
 }
 function refreshPage(id, justHeld = false) {
@@ -1761,28 +1780,12 @@ const KEPT = Object.create(null);   // カード → 見回った時刻（10分�
 async function mediaKeep(id) {
 const c = S.cards[id], m = MEDIA[id]; if (!LIVE || !c || c.by !== me || !m || Date.now() - (KEPT[id] || 0) < 600000) return; KEPT[id] = Date.now();
 const ps = [...(m.parts || []), ...(m.pics || [])].filter(p => p && p.x); if (!ps.length) return;
-let lost = 0, fixed = 0; KDIAG[id] = [];
-for (const p of ps) { try { const r = await JeniMedia.keep(p, LV.sign); if (r.alive === 0) lost++; fixed += r.fixed; KDIAG[id].push(...(r.seen || [])); } catch (e) {} }
+let lost = 0, fixed = 0;
+for (const p of ps) { try { const r = await JeniMedia.keep(p, LV.sign); if (r.alive === 0) lost++; fixed += r.fixed; } catch (e) {} }
 if (fixed && !lost) toast("置き場の写しを直しました");
-if (lost) { const pg = $("pg-" + id); if (pg && !pg.querySelector(".mlost")) pg.querySelector(".jc2").insertAdjacentHTML("afterend", `<p class="sub warnc mlost" style="margin:8px 0 0">写真・音・動画の一部が置き場から消えています。手元に残した元のファイルを選んで置き直してください。 <button type="button" class="pill" data-edit="${id}">置き直す</button> <button type="button" class="link" data-mdiag="${id}">くわしく</button></p>`); }
+if (lost) { const pg = $("pg-" + id); if (pg && !pg.querySelector(".mlost")) pg.querySelector(".jc2").insertAdjacentHTML("afterend", `<p class="sub warnc mlost" style="margin:8px 0 0">写真・音・動画の一部が置き場から消えています。手元に残した元のファイルを選んで置き直してください。 <button type="button" class="pill" data-edit="${id}">置き直す</button></p>`); }
 }
-const KDIAG = Object.create(null), VDIAG = Object.create(null);
-async function mediaDiag(id) {
-const m = MEDIA[id] || {}, ps = [...(m.parts || []), ...(m.pics || [])].filter(p => p && p.u);
-openOver(`<h2 class="rh">置き場の様子</h2><p class="sub">確かめています…</p>`);
-const rows = [];
-for (const [i, p] of ps.entries()) for (const u of JeniMedia.urlsOf(p)) { const o = await JeniMedia.probe(u);
-try { const r = await fetch(u, {headers: {Range: "bytes=0-1"}, cache: "no-store"}); o.rg = r.status === 206 ? "途中から取る：できる" : "途中から取る：できない（" + r.status + "）"; } catch (e) { o.rg = "途中から取る：確かめられない"; }
-if (p.x && [o.st, o.st2].some(x => x === 200 || x === 206) && (!o.len || o.len < 40 * 1048576)) { try { const r = await fetch(u); if (r.ok) { const h = hexOfBuf(await crypto.subtle.digest("SHA-256", await r.arrayBuffer())); o.fp = JeniMedia.hashOk(p, h) ? "指紋：合う" : "指紋：ちがう（" + h.slice(0, 8) + "）"; } } catch (e) { o.fp = "指紋：確かめられない"; } }
-rows.push({i, o, x: p.x}); }
-const st = o => [o.st, o.st2].filter(x => x !== undefined).join(" → ");
-const mb = n => n ? (n / 1048576).toFixed(1) + "MB" : "";
-const v = VDIAG[id];
-if (!$("over").hidden) openOver(`<h2 class="rh">置き場の様子</h2>
-<div class="dg">${rows.map(r => `<div><b>${r.i + 1}</b> ${esc(r.o.host)}：${esc(st(r.o))} ${mb(r.o.len)} <small>${esc(r.o.type)}</small>${r.o.fp ? `<br><small>${esc(r.o.fp)}</small>` : ""}${r.o.rg ? `<br><small>${esc(r.o.rg)}</small>` : ""}<br><small class="mono">${esc(String(r.o.u).slice(-24))}</small></div>`).join("") || "<div>置き場のファイルはありません</div>"}</div>
-${v ? `<p class="sub warnc">再生：${esc(v)}</p>` : ""}
-<p class="sub">200・206 は「ある」、404 は「無い」です。この画面を写して送ってもらえると、原因を確かめられます。</p>`);
-}
+const VDIAG = Object.create(null);
 function doHold(id) {
 const c = S.cards[id], before = mine(c).length;
 if (c.price > U().bal) return toast("jeni が足りません");
@@ -1790,6 +1793,8 @@ holdEmit(c).then(() => {
 if (mine(S.cards[id]).length === before) return toast("持てませんでした（きまりに合いません）");
 refreshPage(id); toast(`${c.price ? `${c.price} jeni → ${nameOf(c.by)} さんへ` : "持ちました"}${prefVis(c) === "lock" ? "（鍵つき）" : ""}`); });
 }
+const tsAt = at => LIVE ? at : Date.now() / 1000 - (clock - at) * 60;
+const dateOf = at => { const x = new Date(tsAt(at) * 1000); return window.JeniI18n && JeniI18n.lang !== "ja" ? x.toLocaleDateString("en-US", {year: "numeric", month: "short", day: "numeric"}) : `${x.getFullYear()}年${x.getMonth() + 1}月${x.getDate()}日`; };
 const TIP_STEPS = () => [0.001, 0.005, 0.01, 0.02].map(r => Math.max(1, Math.round(RULE.start * r)));
 const TIPS = {}; const tipAmt = id => TIPS[id] || TIP_STEPS()[0];
 function holdersHtml(c) {
@@ -1803,19 +1808,19 @@ return rows || extra ? rows + extra : `<div class="who-row"><span>まだいま�
 }
 function recBody(id) {
 const c = S.cards[id], m = MEDIA[id] || {}, my = mine(c);
-const rec = [["作った人", whoTag(c.by)], ["持っている人", c.holders + "人"], ["投げ銭", `${c.tipped}回・${c.tips} jeni`]];
+const rec = [["作った人", whoTag(c.by)], ["作った日", dateOf(c.at)]];
+rec.push(["持っている人", c.holders + "人"]);
 if (c.supply != null) rec.push(["残り", `${c.left} / ${c.supply}`]);
 if (m.where) rec.push(["受け取り", esc(m.where)]);
 if (c.circle) rec.push(["見える人", `${esc(S.circles[c.circle].name)}（${S.circles[c.circle].members.length}人）`]);
-if (c.refunds) rec.push(["返した", c.refunds + "回"]);
-if (c.history && c.history.length) rec.push(["直す前", c.circle ? `${c.history.length}回直しました（前の中身は輪の封の中）` : c.history.map(h => `「${esc(h.title)}」`).join("→") + ` → 「${esc(c.title)}」`]);
-if (LIVE) { const d = liveProof(c.id); rec.push(["刻んだ記録", d ? `${d} の指紋に入っています（${d} にはもうあった、とビットコインで確かめられます。証明：github.com/nndahedeyo/jeni の stamps/${d}.txt.ots）` : "次の刻み（1日1回）で刻まれます"]); }
-else { const pf = proofOfEvent(c.id);
-rec.push(["刻んだ記録", pf && pf.ok ? `${pf.a.day}日目の指紋に入っています（その日にはもうあった、と確かめられます・証明 ${pf.n}段）` : "次の要約で刻まれます"]); }
+if (c.history && c.history.length) rec.push(["直した日", c.history.map(h => dateOf(h.at)).join("・") + (c.circle ? "" : `<small class="hist">直す前の題：${c.history.map(h => `「${esc(h.title)}」`).join("→")}</small>`)]);
+const pf = LIVE ? liveProof(c.id) : proofOfEvent(c.id);
+if (LIVE && pf) { const [y, mo, d] = pf.split("-").map(Number); rec.push(["刻んだ記録", `${y}年${mo}月${d}日にはあった<small class="hist">証明：github.com/nndahedeyo/jeni の stamps/${pf}.txt.ots</small>`]); }
+if (!LIVE && pf && pf.ok) rec.push(["刻んだ記録", `${pf.a.day}日目にはあった`]);
 const acts = my.length && !KEEP[c.kind] ? `<div class="acts2">${c.supply != null && c.queue.length ? `<button type="button" class="pill" data-passask="${id}">譲る（${c.queue.length}人待ち）</button>` : ""}<button type="button" class="pill" data-giftask="${id}">贈る</button></div>` : "";
 const u2 = S.users[me] || {}, canFlag = u2.member && u2.deals >= 1 && c.by !== me && !c.flags.includes(me);
 return `${acts}
-<section class="box"><h3>${KEEP[c.kind] ? KEEP[c.kind][0] + "の人" : "持っている人"}</h3>${holdersHtml(c)}</section>
+${c.by === me ? `<section class="box"><h3>${KEEP[c.kind] ? KEEP[c.kind][0] + "の人" : "持っている人"}<small class="sub">（作ったあなたにだけ見えます）</small></h3>${holdersHtml(c)}</section>` : ""}
 <section class="box"><h3>このカードの記録</h3><dl class="kv">${rec.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl></section>
 ${canFlag ? `<button type="button" class="link warnc" data-flagcard="${id}">危ないカードとして知らせる</button><p class="sub" style="font-size:11px">実績のある別々の人${RULE.flagsToHide}人から知らせが届くと、カードが隠れます。</p>` : c.flags.includes(me) ? `<p class="sub">知らせました（${c.flags.length}/${RULE.flagsToHide}）</p>` : ""}`;
 }
@@ -1837,6 +1842,8 @@ if (pk === me) return meCard();
 const u = S.users[pk] || {}, mu = S.users[me] || {}, p = byPk[pk] || {};
 const iFriend = (mu.friends || []).includes(pk), theyFriend = (u.friends || []).includes(me), mutual = iFriend && theyFriend;
 const theirs = Object.values(S.cards).filter(c => c.by === pk && canSee(c) && !c.hidden && !c.lock).sort((a, b) => b.at - a.at);
+const held = Object.values(S.cards).filter(c => c.by !== pk && canSee(c) && !c.hidden && !c.gone && c.copies.some(x => x.owner === pk && (x.vis || "show") === "show" && (!x.used || c.handover))).sort((a, b) => b.at - a.at);
+const miniOf = c => `<button type="button" class="mini" data-detail="${c.id}">${icon(kindIcon(c.kind))}<span>${esc(c.title)}</span><small>${c.price ? c.price + " jeni" : "無料"}</small></button>`;
 const av = pavOf(pk);
 openSheet(`<button type="button" class="back" data-close>${icon("back")}一覧へ</button>
 <div class="jc2"><div class="in"><div class="face" data-ink="${BGS[pk] ? "l" : "d"}">${pbg(pk)}${gfield(.7)}<div class="shade"></div>
@@ -1846,7 +1853,8 @@ ${mu.member && u.member ? `<div class="pcomm">${mutual ? `<button type="button" 
 </div></div></div>
 ${mu.member && u.member && !iFriend ? `<div class="acts2"><button type="button" class="pill go" data-friend="${pk}">友達になる</button></div>` : ""}
 <p class="fline">${mutual ? "カードの右下から、2人だけで電話・ビデオ通話・会話（鍵つき）と、贈り物。" : iFriend ? "相手もあなたを友達にすると、2人で話せる・通話できるようになります。" : "お互いに友達になると、2人で話せる・通話できるようになります。知らない人からいきなり話しかけられないように。"}</p>
-<section class="box"><h3>${esc(nameOf(pk))} さんのカード ${theirs.length}</h3>${theirs.map(c => `<button type="button" class="mini" data-detail="${c.id}">${icon(kindIcon(c.kind))}<span>${esc(c.title)}</span><small>${c.price ? c.price + " jeni" : "無料"}</small></button>`).join("") || `<p class="sub">まだありません</p>`}</section>
+<section class="box"><h3>作ったカード ${theirs.length}</h3>${theirs.map(miniOf).join("") || `<p class="sub">まだありません</p>`}</section>
+${held.length ? `<section class="box"><h3>持っているカード ${held.length}</h3>${held.map(miniOf).join("")}</section>` : ""}
 ${iFriend ? `<button type="button" class="link" data-unfriend="${pk}" style="justify-self:start;color:var(--mute);font-size:12px">友達をやめる</button>` : ""}`);
 }
 const FX = [
@@ -2014,11 +2022,35 @@ clearTimeout(callT); callT = setTimeout(() => { const el = $("call-s"); if (el) 
 void start;
 }
 let RD = null;
+const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const b64e = u => { let r = ""; for (let i = 0; i < u.length; i += 3) { const n = (u[i] << 16) | ((u[i + 1] || 0) << 8) | (u[i + 2] || 0); r += B64[n >> 18 & 63] + B64[n >> 12 & 63] + (i + 1 < u.length ? B64[n >> 6 & 63] : "") + (i + 2 < u.length ? B64[n & 63] : ""); } return r; };
+const b64d = t => { const o = []; let n = 0, b = 0; for (const ch of t) { const v = B64.indexOf(ch); if (v < 0) return null; n = (n << 6) | v; b += 6; if (b >= 8) { b -= 8; o.push((n >> b) & 255); } } return new Uint8Array(o); };
+const hexB = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16)), bHex = u => Array.from(u, x => x.toString(16).padStart(2, "0")).join("");
+const u32 = n => [n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255], r32 = (u, i) => ((u[i] << 24) | (u[i + 1] << 16) | (u[i + 2] << 8) | u[i + 3]) >>> 0;
+function packHand(type, ev, code) {
+try { const c = JSON.parse(ev.content), head = [type, c.v, ...hexB(ev.pubkey), ...u32(ev.created_at), ...u32(c.until), ...hexB(code), ...hexB(ev.sig)];
+if (type === 1) return b64e(Uint8Array.from([...head, ...hexB(c.card)]));
+if (type === 2) return b64e(Uint8Array.from([...head, ...u32(c.price), ...new TextEncoder().encode(c.title || "")]));
+} catch (x) {} return ""; }
+function unpackHand(t) {
+const u = b64d(t || ""); if (!u || u.length < 118) return null;
+const type = u[0], v = u[1], pk = bHex(u.slice(2, 34)), at = r32(u, 34), until = r32(u, 38), code = bHex(u.slice(42, 50)), sig = bHex(u.slice(50, 114)), rest = u.slice(114);
+let c;
+if (type === 1 && rest.length === 32) c = {v, t: "redeem", card: bHex(rest), lock: sha256hex(code), until};
+else if (type === 2 && rest.length >= 4) { let title; try { title = new TextDecoder("utf-8", {fatal: true}).decode(rest.slice(4)); } catch (x) { return null; }
+c = {v, t: "card", kind: "rwa", title, price: r32(rest, 0), supply: 1, lock: sha256hex(code), until}; }
+else return null;
+const ev = {kind: LV.K.rule, created_at: at, tags: [["t", LV.TAG]], content: JSON.stringify(c), pubkey: pk};
+ev.id = sha256hex(JSON.stringify([0, ev.pubkey, ev.created_at, ev.kind, ev.tags, ev.content])); ev.sig = sig;
+return {type, ev, code, card: type === 1 ? c.card : ev.id};
+}
+const qrOr = (long, short, cls) => { if (long && long.length <= 340) try { return qrSvg(long, cls); } catch (x) {} return qrSvg(short, cls); };   // 長すぎる題などで読みにくくなる大きさは使わない
 function redeemSheet(id) {
 const c = S.cards[id];
 const code = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join("");
-emit(me, {t: "redeem", card: id, lock: sha256hex(code), until: clock + 300});
+const rev = emit(me, {t: "redeem", card: id, lock: sha256hex(code), until: clock + 300});
 RD = {id, code, holder: me};
+if (LIVE && rev && rev.id) LV.signed(rev).then(ok => { const w = document.querySelector("#over .qrwrap"); if (ok && w && RD.code === code) w.innerHTML = qrOr(`${BASE}#used=${packHand(1, rev, code)}`, `${BASE}#used=${id}.${code}`, "q"); });
 const evt = c.kind === "event" || c.kind === "service";
 openOver(`<h2 class="rh">QRで${c.kind === "event" ? "入る" : c.kind === "service" ? "受ける" : "引き換える"}</h2><p class="sub">${evt ? "受付" : "お店"}に読んでもらいます（一度きり）</p>
 <div class="qrbox"><div class="qrwrap">${qrSvg(`${BASE}#used=${id}.${code}`, "q")}</div><b>${esc(c.title)}</b></div>
@@ -2277,7 +2309,8 @@ ${bundle ? "" : `<div class="row2"><label class="fl">値段（jeni）<input id="
 ${thing ? `<label class="fl">${{rwa: "数", event: "定員", service: "枠"}[k]}<input id="m-supply" type="number" inputmode="numeric" min="1" max="9999" value="${MK.supply}"></label>` : ""}</div>`}
 ${!sale && circles.length && !MEDIA_KINDS.includes(k) ? `<label class="fl">見せる相手<select id="m-circle"><option value="">みんな</option>${circles.map(ci => `<option value="${ci.id}" ${MK.circle === ci.id ? "selected" : ""}>${esc(ci.name)}（輪の人だけ）</option>`).join("")}</select></label>` : ""}
 ${!sale ? `<button type="button" class="link" data-newcircle style="justify-self:start">仲間の輪をつくる</button>` : ""}
-<button type="button" class="big" data-create ${JOB.on || (needImg && !MK.img) || (media && !MK.media && !MK.src) ? "disabled" : ""}>${sale ? "QRで売る" : "カードを出す"}</button>`);
+<button type="button" class="big" data-create ${JOB.on || (needImg && !MK.img) || (media && !MK.media && !MK.src) ? "disabled" : ""}>${sale ? "QRで売る" : "カードを出す"}</button>
+${!LIVE && MEDIA_KINDS.includes(k) ? `<button type="button" class="link perm" data-perm>${icon("inf")}永久サーバーに置く<small>開発中</small></button>` : ""}`);
 }
 function create() {
 readMK();
@@ -2288,7 +2321,8 @@ const code = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toStri
 const e = emit(me, {t: "card", kind: "rwa", title: MK.title, price: MK.price || 80, supply: 1, lock: sha256hex(code), until: clock + 300});
 MEDIA[e.id] = {img: MK.img, where: "その場で手渡し", note: "その場で売って、その場で渡したもの。このカードがレシートになります。"};
 if (LIVE) shrink(MK.img, 640).then(img => publishMedia(e.id, {img, where: "その場で手渡し", note: "その場で売って、その場で渡したもの。このカードがレシートになります。"}));
-MK.sale = {id: e.id, code, until: clock + 300, start: Date.now()};
+MK.sale = {id: e.id, code, until: clock + 300, start: Date.now(), ev: e};
+if (LIVE) LV.signed(e).then(ok => { const w = document.querySelector("#sheet .qrwrap"), s = MK.sale; if (ok && w && s && s.id === e.id) { const ring = w.querySelector(".ring"); w.innerHTML = qrOr(`${BASE}#pay=${packHand(2, e, code)}`, `${BASE}#pay=${e.id}.${code}`, "q"); if (ring) w.appendChild(ring); } });
 return saleQR();
 }
 const k = MK.mode;
@@ -2335,7 +2369,7 @@ function saleQR() {
 const s = MK.sale, c = S.cards[s.id], L = 4 * 1000;   // 見本の画面では、残り時間を輪の長さで見せる（数字は出さない）
 openSheet(`<button type="button" class="back" data-close>${icon("back")}やめる</button>
 <h2 class="rh">買う人に読んでもらう</h2>
-<div class="qrbox"><div class="qrwrap">${qrSvg(`${BASE}#pay=${s.id}.${s.code}`, "q")}
+<div class="qrbox"><div class="qrwrap">${LIVE && s.ev && s.ev.sig ? qrOr(`${BASE}#pay=${packHand(2, s.ev, s.code)}`, `${BASE}#pay=${s.id}.${s.code}`, "q") : qrSvg(`${BASE}#pay=${s.id}.${s.code}`, "q")}
 <svg class="ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x="1.5" y="1.5" width="97" height="97" rx="6" pathLength="1" stroke-dasharray="1" stroke-dashoffset="0" id="ring"/></svg></div>
 <div style="text-align:center"><b>${esc(c.title || "その場のカード")}</b><div style="color:var(--gold);font-weight:700">${coin()} ${c.price} jeni</div></div></div>
 <p class="sub" style="font-size:12px">一度きり。金の線が消えると使えません</p>
@@ -2797,8 +2831,18 @@ if ((b = q("[data-vouchby]"))) { const before = U().member; emit(b.dataset.vouch
 if (!LIVE && QRBACK && q("[data-overclose]") && $("over").querySelector(".qdone")) {   // 見本：QRを出していた人の画面に戻ると、同じ動きで届いたことが分かる
 const k = QRBACK; QRBACK = null; me = k.me; closeOver(); home(); detail(k.id); qrShowSheet(k.id, k); return setTimeout(qrSync, 300); }
 if (q("[data-overclose]") || e.target.id === "scrim") { QRBACK = null; closeOver(); if ($("sheet").querySelector('h2[data-view="chats"]')) chatList(); return; }
+if (q("[data-perm]")) return openOver(`<h2 class="rh">${icon("inf")} 永久サーバー（開発中）</h2>
+<p class="sub" style="line-height:1.8">写真・音・動画を、いつまでも消えない置き場（Arweave など）に置けるようにする予定です。一度払えば、置いた人がいなくなっても残り続けます。</p>
+<p class="sub" style="line-height:1.8">費用は暗号資産で、プロフィールカードの裏のウォレットから払います。jeni（貝）では払えません。</p>
+<p class="sub" style="line-height:1.8">いまは選べません。ふつうの置き場（無料・いつか消えることがあります）に置き、元のファイルは作った人の端末に控えておきます。</p>
+<button type="button" class="big ghost" data-overclose>わかりました</button>`);
 if (q("[data-wallet]")) return openOver(`<h2 class="rh">${icon("wallet")} ウォレット（開発中）</h2>
-<p class="sub" style="line-height:1.8">ここでは、いずれ暗号資産を受け取るQRを出したり、相手に送ったりできるようにする予定です。ウォレットで扱うのは暗号資産で、jeni は扱いません（jeni はお金や暗号資産とは交換できません）。安全を最優先に作るため、いまは使えません。<br>一緒に作ってくれる開発者を募集しています：<b>github.com/nndahedeyo/jeni</b></p>
+<p class="sub" style="line-height:1.8">ここでは、いずれ暗号資産を受け取るQRを出したり、相手に送ったりできるようにする予定です。ウォレットで扱うのは暗号資産で、jeni は扱いません（jeni はお金や暗号資産とは交換できません）。${LIVE ? "" : `</p>
+<div class="wuse"><b>暗号資産を使う場面</b>
+<p>${icon("inf")}<span><b>永久サーバーの費用</b>写真・音・動画を、いつまでも消えない置き場に置く（作るときに選ぶ）</span></p>
+<p>${icon("rwa")}<span><b>現物の送料</b>現物のカードの品を、遠くの相手に送ってもらう</span></p>
+<small>jeni の外にかかる費用だけを払います。jeni（貝）で払うことはできません。</small></div>
+<p class="sub" style="line-height:1.8">`}安全を最優先に作るため、いまは使えません。<br>一緒に作ってくれる開発者を募集しています：<b>github.com/nndahedeyo/jeni</b></p>
 <p class="sub" style="font-size:12px">${icon("lock")} jeni がシードフレーズや秘密の鍵をたずねることはありません。たずねてくる人や画面は、にせものです。</p>`);
 if (q("[data-flip]")) { const d = q(".jc2") || $("dcard"); if (d) d.classList.toggle("on"); return; }
 if ((b = q(".jc2.on")) && !q(".mark")) { b.classList.remove("on"); return; }
@@ -2872,7 +2916,6 @@ if ((b = q("[data-attachask]"))) return attachAsk(b.dataset.attachask);
 if ((b = q("[data-attach]"))) { const pid = sel; emit(me, {t: "attach", project: pid, card: b.dataset.attach}); closeOver(); refreshPage(pid); return toast("つなぎました"); }
 if ((b = q("[data-vis]"))) { const c = S.cards[b.dataset.vis], v = mine(c)[0].vis === "hide" ? "show" : "hide"; emit(me, {t: "vis", card: c.id, vis: v}); refreshPage(c.id); return toast(`見せ方：${VIS[v]}`); }
 if (q("[data-imm]")) return immToggle();
-if ((b = q("[data-mdiag]"))) return mediaDiag(b.dataset.mdiag);
 if (q("[data-editme]")) return meCard(true);
 if (q("[data-invite]")) return inviteSheet();
 if ((b = q("[data-qas]"))) { const id = b.dataset.qid, c = S.cards[id]; QRBACK = {me, id, n: qCount(c), t: c.tipped}; me = b.dataset.qas; closeOver(); closeSheet(); return quickSheet(id); }
@@ -3301,29 +3344,48 @@ scanLoop = setInterval(async () => { try { const r = await det.detect(v); if (r[
 }
 function scanStop() { clearInterval(scanLoop); scanLoop = null; try { scanStream && scanStream.getTracks().forEach(t => t.stop()); } catch (x) {} scanStream = null; }
 function onScan(text) {
-const m = String(text || "").match(/#(me|card|pay|used|join|genesis|tip|hold)=([0-9a-zA-Z.]+)/); if (!m) return toast("jeni のQRではありません");
+const m = String(text || "").match(/#(me|card|pay|used|join|genesis|tip|hold)=([0-9a-zA-Z._-]+)/); if (!m) return toast("jeni のQRではありません");
 return handleLink(m[1], m[2]);
 }
 function handleLink(kind, val) {
 if (!LV.me) { PENDING = [kind, val]; return startSheet(); }
 const [a, b2, c3] = val.split(".");
-if (kind === "card") { if (S.cards[a]) return detail(a); return toast("カードを探しています…（まだ届いていません）"); }
+if (kind === "pay" && !b2 && LIVE && a.length > 120) { const h = unpackHand(a); if (!h || h.type !== 2) return toast("このQRは読めません（もう一度出してもらってください）");
+return void LV.ingest(h.ev).then(ok => { if (!ok) return toast("このQRは本物ではありません"); liveRecompute(); handleLink("pay", `${h.card}.${h.code}`); }); }
+const later = (msg, fail) => { const first = !LINKT[val]; if (first) LINKT[val] = Date.now();
+if (LIVE && Date.now() - LINKT[val] < 15000) { if (first) toast(msg); return void setTimeout(() => handleLink(kind, val), 300); }
+delete LINKT[val]; return toast(fail); };
+if (kind === "card") { if (S.cards[a]) { delete LINKT[val]; return detail(a); } return later("カードを探しています…", "カードが見つかりません（つながりを確かめて、もう一度開いてください）"); }
 if (kind === "tip" || kind === "hold" || (kind === "pay" && !b2)) { if (!S.cards[a]) { PENDING = [kind, val]; return toast("カードを探しています…（まだ届いていません）"); } return quickSheet(a); }
 if (kind === "me") {
 if (a === me) return meCard();
+if (LIVE && !LV.synced() && !(S.users[a] && S.users[a].member)) return later("相手を確かめています…", "相手の記録が届きません（つながりを確かめて、もう一度開いてください）");   // 届く前に「認める」を出さない
+delete LINKT[val];
 const u = S.users[a];
 if (U().member && (!u || !u.member)) return confirmVouch(a);
 return personCard(a);
 }
 if (kind === "pay") { const c = S.cards[a]; if (!c) { PENDING = [kind, val]; return toast("カードを探しています…"); } return buySheet(a, b2); }
-if (kind === "used") { const c = S.cards[a]; if (!c || c.by !== me) return toast("自分のカードの受け取りだけ読めます"); return useCode(a, b2); }
+if (kind === "used" && !b2 && LIVE) { const h = unpackHand(a); if (!h || h.type !== 1) return toast("このQRは読めません（もう一度出してもらってください）");
+return void LV.ingest(h.ev).then(ok => { if (!ok) return toast("このQRは本物ではありません"); liveRecompute(); useWhenReady(h.card, h.code); }); }
+if (kind === "used") return useWhenReady(a, b2);
 if (kind === "join") return joinWith(a, c3);
 if (kind === "genesis") { emit(me, {t: "genesis", code: a}); if (U().member) { home(); return joined(); } return toast("はじまりの番号が合いません（もう始まっています）"); }
 }
-let PENDING = null;
+let PENDING = null; const LINKT = Object.create(null);
 function confirmVouch(pk) {
 openOver(`<h2 class="rh">この人を認める</h2><p class="sub">${esc(nameOf(pk))} さん（${pk.slice(0, 8)}…）を認めて参加してもらいます。${RULE.start.toLocaleString("ja-JP")} jeni が届きます。あなたが認められるのは${RULE.vmax(U())}人まで（あと${Math.max(0, RULE.vmax(U()) - U().vouched.length)}人）。会ったことのある人だけにしてください。</p>
 <button type="button" class="big" data-vouch="${pk}">認める</button>`);
+}
+function useWhenReady(id, code, t0 = 0) {
+const c = S.cards[id], lock = sha256hex(code), ready = c && c.by === me && c.copies.some(y => !y.used && y.redeem && y.redeem.lock === lock);
+if (ready) return useCode(id, code);
+if (c && c.by !== me && (!LIVE || LV.synced())) return toast("自分のカードの受け取りだけ読めます");
+if (!t0) { t0 = Date.now(); if (LIVE) toast("受け取りを確かめています…"); }
+if (LIVE && Date.now() - t0 < 15000) return setTimeout(() => useWhenReady(id, code, t0), 300);
+if (!c) return toast("カードが見つかりません（つながりを確かめて、もう一度読んでください）");
+if (c.by !== me) return toast("自分のカードの受け取りだけ読めます");
+return toast("受け取りの番号が届いていません（持っている人の画面がつながっているか確かめて、もう一度読んでください。期限切れ・使い終わりのときも読めません）");
 }
 function useCode(id, code) {
 const c = S.cards[id], x = c.copies.find(y => !y.used && y.redeem && y.redeem.lock === sha256hex(code));
@@ -3400,11 +3462,11 @@ $("guide").hidden = true; document.title = "jeni 試験運用";
 document.addEventListener("click", () => setTimeout(liveSaveLocal, 0));
 LV.start(() => { liveRecompute(); if (PENDING && LV.me) { const [k, v] = PENDING; if (["join", "pay", "card", "tip", "hold"].includes(k)) { PENDING = null; handleLink(k, v); } } liveRefresh(); });
 liveRecompute(); home(); netBadge(); loadStamps(); setInterval(netBadge, 3000); setInterval(() => LV.backupKeep(), 60000); setInterval(() => { if (LV.me) liveRefresh(); }, 30000);
-const h = location.hash.match(/#(me|card|pay|used|join|genesis|tip|hold)=([0-9a-zA-Z.]+)/);
+const h = location.hash.match(/#(me|card|pay|used|join|genesis|tip|hold)=([0-9a-zA-Z._-]+)/);
 if (h) { history.replaceState(null, "", location.pathname); if (!LV.me) { PENDING = [h[1], h[2]]; return startSheet(); } setTimeout(() => handleLink(h[1], h[2]), 600); }
 else if (!LV.me) startSheet();
 }
 if (LIVE) liveBoot(); else { seed(); home(); }
-window.__jt = {MEDIA, PICS, PREF, VDIAG, VCH, startSheet: () => startSheet(), get S() { return S; }, get EV() { return EV; }, get CHAT() { return CHAT; }, get me() { return me; }, set me(v) { me = v; home(); }, P, emit, detail, home, closeSheet, MK, person: pk => personCard(pk), chatSheet: pk => chatSheet(pk), CALLS, KEPT, get clock() { return clock; }};</script>
+window.__jt = {MEDIA, PICS, PREF, packHand, unpackHand, link: handleLink, VDIAG, VCH, startSheet: () => startSheet(), get S() { return S; }, get EV() { return EV; }, get CHAT() { return CHAT; }, get me() { return me; }, set me(v) { me = v; home(); }, P, emit, detail, home, closeSheet, MK, person: pk => personCard(pk), chatSheet: pk => chatSheet(pk), CALLS, KEPT, get clock() { return clock; }};</script>
 
 </body></html>
