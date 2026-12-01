@@ -189,9 +189,11 @@ async function relay(page) {
     await a.click("[data-make]"); await a.click('.mk-g button:nth-child(4)'); await wait(200);
     await a.setInputFiles("#m-photo", path.resolve(__dirname, "..", "app", "media", "bread.jpg")); await wait(500);
     await a.fill("#m-title", "焼きたてのパン"); await a.fill("#m-price", "30"); await a.click("[data-create]"); await wait(800);
-    const payLink = await a.evaluate(() => __jt.MK.sale && `${__jt.MK.sale.id}.${__jt.MK.sale.code}`);
-    check("その場で売る QR はこのページの #pay= ", !!payLink);
-    const bp2 = await open(B, "#pay=" + payLink); await wait(800);
+    await until(a, () => !!(__jt.MK.sale && __jt.MK.sale.ev && __jt.MK.sale.ev.sig), 3000);
+    const payLink = await a.evaluate(() => __jt.MK.sale && __jt.packHand(2, __jt.MK.sale.ev, __jt.MK.sale.code));
+    check("その場で売る QR はこのページの #pay=（売る人の署名つきのカードを入れた形）", !!payLink && payLink.length > 120 && !payLink.includes("."));
+    HOLDREQ = 6000; const bp2 = await open(B, "#pay=" + payLink); await wait(800);   // 中継の返事がまだでも、QRだけでカードが分かる
+    HOLDREQ = 0;
     check("買う人の画面に、カードと「長押しで払う」", !!(await bp2.$('[data-lp="buy"]')));
     await bp2.evaluate(() => document.querySelector('[data-lp="buy"]').dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}))); await wait(1500);
     check("払うと、払い終わりの画面", /払い終わりました/.test(await bp2.textContent("#sheet")));
@@ -338,6 +340,28 @@ async function relay(page) {
     check("作った人が読むと「使った」になる（開いた直後で記録が届く前に読んでも、届くのを待って記録する）", await until(a4, id => !!__jt.S.cards[id] && __jt.S.cards[id].copies.some(x => x.used), 15000, rwa));
     check("持っている人の側でも「使った」", await until(bp, id => __jt.S.cards[id].copies.some(x => x.used), 8000, rwa));
     await a4.close();
+    // ---- 受け取りのQRに、持っている人の署名つきの番号そのものを入れる：お店の端末が電波なしでも、読んだその場で記録できる ----
+    { await bp.click("#over [data-overclose]").catch(() => {}); await bp.evaluate(id => __jt.detail(id), rwa); await wait(300);
+      await bp.evaluate(id => document.querySelector(`#pg-${id} [data-lp="hold"]`).dispatchEvent(new PointerEvent("pointerdown", {bubbles: true})), rwa); await wait(1400);
+      MUTED.set(a, []);
+      await bp.click(`#pg-${rwa} [data-redeem]`); await wait(900);
+      const packed = await bp.evaluate(() => { const code = (document.getElementById("over").textContent.match(/番号：([0-9a-f]{16})/) || [])[1];
+        const ev = [...JeniLive.events].reverse().find(e => e.pubkey === JeniLive.me.pk && /"t":"redeem"/.test(e.content)); return ev && ev.sig && code ? __jt.packHand(1, ev, code) : ""; });
+      const shown = await bp.evaluate(() => document.querySelector("#over .qrwrap svg").getAttribute("viewBox"));
+      check("受け取りのQRは、署名つきの番号を入れた形（大きめのQR）", packed.length > 150 && !packed.includes(".") && +shown.split(" ")[2] > 50);
+      const rt = await bp.evaluate(t => { const h = __jt.unpackHand(t); const ev = [...JeniLive.events].reverse().find(e => e.pubkey === JeniLive.me.pk && /"t":"redeem"/.test(e.content)); return !!h && h.ev.id === ev.id && h.ev.content === ev.content; }, packed);
+      check("QRから組み立て直した出来事は、持っている人が出したものと同じ（番号も署名も一致）", rt);
+      down = true; const a5 = await open(A, "#used=" + packed); await wait(400);
+      check("お店の端末が電波なしでも、読んだその場で「使った」になる", await until(a5, id => !!__jt.S.cards[id] && __jt.S.cards[id].copies.filter(x => x.used).length >= 2, 4000, rwa));
+      await a5.evaluate(t => __jt.link("used", t), packed); await wait(300);
+      check("同じQRをもう一度読むと、すぐ「もう記録しました」（二重には動かない）", /もう記録しました/.test(await a5.textContent("#toast")) && await a5.evaluate(id => __jt.S.cards[id].copies.filter(x => x.used).length, rwa) >= 2);
+      const fake = packed.slice(0, -6) + (packed.slice(-6, -5) === "A" ? "B" : "A") + packed.slice(-5);
+      const before = await a5.evaluate(id => __jt.S.cards[id].copies.filter(x => x.used).length, rwa);
+      await a5.evaluate(t => __jt.link("used", t), fake).catch(() => {}); await wait(800);
+      check("1文字でも変えたQRは「本物ではありません」で、何も動かない", await a5.evaluate(([id, n]) => __jt.S.cards[id].copies.filter(x => x.used).length === n, [rwa, before]));
+      down = false; { const q = MUTED.get(a) || []; MUTED.delete(a); for (const f of q) try { f(); } catch (x) {} }
+      check("つながると、持っている人の側でも「使った」", await until(bp, id => __jt.S.cards[id].copies.filter(x => x.used).length >= 2, 20000, rwa));
+      await a5.close(); }
     // ---- 仲間の輪：中身は輪の人だけが読める（中継には封のまま） ----
     await a.evaluate(() => __jt.closeSheet()).catch(() => {});
     await a.click("[data-make]"); await a.click('.mk-g button:nth-child(2)'); await a.click('.mk-k [data-mk="text"]'); await a.click("[data-newcircle]"); await wait(200);
@@ -390,7 +414,6 @@ async function relay(page) {
       check("輪の動画：封をして置き、輪の人の画面では開いて流れる", await until(bp, id => [...document.querySelectorAll(`#pg-${id} video.inplay`)].some(v => /^blob:/.test(v.src) && !v.paused && v.currentTime > .3), 15000, cvId));
       await bp.click(`#pg-${cvId} [data-cplay]`).catch(() => {});
     }
-    if (process.env.DBG) console.log("DBG", await bp.evaluate(id => ({img: (document.querySelector("#over .album img") || {}).src, over: document.getElementById("over").innerHTML.slice(0, 300), pics: __jt.MEDIA[id].pics}), calId), await bp.evaluate(async id => { try { await JeniMedia.openPart(__jt.MEDIA[id].pics[0]); return "ok"; } catch (e) { return String(e); } }, calId));
     await bp.click("[data-overclose]").catch(() => {});
     // 輪から外すと、作った人の端末が新しいかぎを残りの人にだけ配る：外された人は、そのあとの中身を読めない（前の中身は読める）
     { const cid = await a.evaluate(() => Object.values(__jt.S.circles).find(c => c.name === "身内").id);

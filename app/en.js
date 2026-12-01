@@ -150,6 +150,8 @@ root.JENI_EN = [
   ["受け取りの番号が届いていません（持っている人の画面がつながっているか確かめて、もう一度読んでください。期限切れ・使い終わりのときも読めません）", "The receipt code hasn't arrived (check the holder's screen is online and scan again; expired or used codes can't be read)"],
   ["カードを探しています…", "Looking for the card…"], ["カードが見つかりません（つながりを確かめて、もう一度開いてください）", "Card not found (check your connection and open again)"],
   ["相手を確かめています…", "Checking this person…"], ["相手の記録が届きません（つながりを確かめて、もう一度開いてください）", "This person's record hasn't arrived (check your connection and open again)"],
+  ["この受け取りは、もう記録しました", "This receipt is already recorded"], ["このQRは期限が切れています（5分）。もう一度出してもらってください", "This QR has expired (5 min). Ask them to show it again"],
+  ["このQRは読めません（もう一度出してもらってください）", "This QR can't be read (ask them to show it again)"], ["このQRは本物ではありません", "This QR isn't genuine"],
   ["関わった人", "People involved"], ["刻んだ記録", "Stamped record"], ["次の刻み（{#}日{#}回）で刻まれます", "Will be stamped in the next daily stamp"], ["次の要約で刻まれます", "Will be stamped in the next summary"],
   ["{#}日目の指紋に入っています（その日にはもうあった、と確かめられます・証明 {#}段）", "In day $1's fingerprint (verifiably existed that day · proof $2 steps)"], ["{*} の指紋に入っています（{*} にはもうあった、とビットコインで確かめられます。証明：github.com/nndahedeyo/jeni の stamps/{*}.txt.ots）", "In the $1 fingerprint (verifiable on Bitcoin that it existed by $2 · proof: github.com/nndahedeyo/jeni stamps/$3.txt.ots)"],
   ["直した {#}回", "Edited $1×"], ["直す前", "Before edit"], ["書いた人が消しました", "Deleted by the writer"], ["会話を消しました", "Message deleted"],
