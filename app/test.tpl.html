@@ -117,8 +117,6 @@ body.lite .mods,body.lite .menu [data-f]:not([data-f="all"]):not([data-f="people
 .sub{margin:0 2px;font-size:13px;color:var(--mute)}
 .acts2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .acts2 .mine{margin-right:auto;font-size:12px;color:var(--mute)}
-.perm{justify-self:start;color:var(--mute);font-weight:600;font-size:13px;min-height:36px}.perm small{font-size:10px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:0 6px;margin-left:2px}
-.wuse{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:14px;margin:0 0 10px}.wuse>b{font-size:13px}.wuse p{display:flex;gap:8px;align-items:flex-start;margin:0;font-size:13px;line-height:1.6}.wuse p svg.i{flex:none;width:18px;height:18px;margin-top:2px;color:var(--leaf)}.wuse p b{display:block;font-size:13px}.wuse small{font-size:11px;color:var(--mute);line-height:1.6}
 .pill{white-space:nowrap;flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;min-height:40px;padding:0 14px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px}
 .pill.go{background:var(--leaf);border-color:var(--leaf);color:var(--bg)}
 .pill.warn{color:var(--warn)}
@@ -444,7 +442,7 @@ button.link{border:0;background:none;color:var(--leaf);text-decoration:underline
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5Z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4.5h4.5v15H6ZM13.5 4.5H18v15h-4.5Z"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
-  <symbol id="i-inf" viewBox="0 0 24 24"><path d="M12 12c-2-2.7-3.6-4-5.5-4a4 4 0 0 0 0 8c1.9 0 3.5-1.3 5.5-4zm0 0c2 2.7 3.6 4 5.5 4a4 4 0 0 0 0-8c-1.9 0-3.5 1.3-5.5 4z"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
 </svg>
 
 <div class="wrap" id="home"></div>
@@ -1510,7 +1508,6 @@ function make() {
       ${LIVE ? "" : `<div class="chips"><span class="sub">見本：</span><button type="button" data-msample="${k === "music" ? "media/rain.mp3" : "media/field.mp4"}">${k === "music" ? "雨の音" : "畑の動画"}</button></div>`}
       <label class="fl">またはリンク（${LIVE ? "YouTube・Vimeo" : `YouTube・${k === "music" ? "音" : "動画"}のファイルの https`}）<input id="m-src" type="url" maxlength="300" value="${esc(/^https:/.test(MK.src || "") ? MK.src : "")}" placeholder="https://…" ${MK.media ? "disabled" : ""}></label>
       <p class="sub" style="font-size:11px;margin:-4px 0 0">${k === "music" ? "音はよい音質にそろえて置きます" : "動画は軽くして置きます（長いほど時間がかかるので、開いたままに）"}。${MK.circle ? "" : "リンクを知る人はだれでも見られます。"}自分で作ったか、権利のあるものだけに。元のファイルは手元に残してください。</p>` : ""}
-    ${!LIVE && MEDIA_KINDS.includes(k) ? `<button type="button" class="pill perm" data-perm>${icon("inf")}永久サーバーに置く<small>開発中</small></button>` : ""}
     <label class="fl">題${sale ? "（なくてもよい）" : ""}<input id="m-title" maxlength="80" value="${esc(MK.title)}"></label>
     ${bodyL ? `<label class="fl">${bodyL}<textarea id="m-body" maxlength="2000">${esc(MK.body)}</textarea></label>` : ""}
     ${k === "project" ? `<label class="fl">求めているもの<input id="m-want" maxlength="200" value="${esc(MK.want || "")}" placeholder="例：在来種の写真、畑の場所"></label>` : ""}
@@ -2075,18 +2072,8 @@ document.addEventListener("click", e => {
     const k = QRBACK; QRBACK = null; me = k.me; closeOver(); home(); detail(k.id); qrShowSheet(k.id, k); return setTimeout(qrSync, 300); }
   if (q("[data-overclose]") || e.target.id === "scrim") { QRBACK = null; closeOver(); if ($("sheet").querySelector('h2[data-view="chats"]')) chatList(); return; }
   // 裏のウォレット：押したときだけ説明（裏を押すと表に戻る、より先に）
-  if (q("[data-perm]")) return openOver(`<h2 class="rh">${icon("inf")} 永久サーバー（開発中）</h2>
-    <p class="sub" style="line-height:1.8">写真・音・動画を、いつまでも消えない置き場（Arweave など）に置けるようにする予定です。一度払えば、置いた人がいなくなっても残り続けます。</p>
-    <p class="sub" style="line-height:1.8">費用は暗号資産で、プロフィールカードの裏のウォレットから払います。jeni（貝）では払えません。</p>
-    <p class="sub" style="line-height:1.8">いまは選べません。ふつうの置き場（無料・いつか消えることがあります）に置き、元のファイルは作った人の端末に控えておきます。</p>
-    <button type="button" class="big ghost" data-overclose>わかりました</button>`);
   if (q("[data-wallet]")) return openOver(`<h2 class="rh">${icon("wallet")} ウォレット（開発中）</h2>
-    <p class="sub" style="line-height:1.8">ここでは、いずれ暗号資産を受け取るQRを出したり、相手に送ったりできるようにする予定です。ウォレットで扱うのは暗号資産で、jeni は扱いません（jeni はお金や暗号資産とは交換できません）。${LIVE ? "" : `</p>
-    <div class="wuse"><b>暗号資産を使う場面</b>
-      <p>${icon("inf")}<span><b>永久サーバーの費用</b>写真・音・動画を、いつまでも消えない置き場に置く（作るときに選ぶ）</span></p>
-      <p>${icon("rwa")}<span><b>現物の送料</b>現物のカードの品を、遠くの相手に送ってもらう</span></p>
-      <small>jeni の外にかかる費用だけを払います。jeni（貝）で払うことはできません。</small></div>
-    <p class="sub" style="line-height:1.8">`}安全を最優先に作るため、いまは使えません。<br>一緒に作ってくれる開発者を募集しています：<b>github.com/nndahedeyo/jeni</b></p>
+    <p class="sub" style="line-height:1.8">ここでは、いずれ暗号資産を受け取るQRを出したり、相手に送ったりできるようにする予定です。ウォレットで扱うのは暗号資産で、jeni は扱いません（jeni はお金や暗号資産とは交換できません）。安全を最優先に作るため、いまは使えません。<br>一緒に作ってくれる開発者を募集しています：<b>github.com/nndahedeyo/jeni</b></p>
     <p class="sub" style="font-size:12px">${icon("lock")} jeni がシードフレーズや秘密の鍵をたずねることはありません。たずねてくる人や画面は、にせものです。</p>`);
   if (q("[data-flip]")) { const d = q(".jc2") || $("dcard"); if (d) d.classList.toggle("on"); return; }
   if ((b = q(".jc2.on")) && !q(".mark")) { b.classList.remove("on"); return; }
