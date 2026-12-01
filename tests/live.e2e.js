@@ -422,10 +422,17 @@ async function relay(page) {
       const sid = await a.evaluate(() => Object.values(__jt.S.cards).find(c => c.kind === "series" && c.title === "身内の旅").id);
       await bp.evaluate(id => __jt.detail(id), sid).catch(() => {}); await wait(300);
       await bp.evaluate(id => document.querySelector(`#pg-${id} [data-lp="hold"]`) && document.querySelector(`#pg-${id} [data-lp="hold"]`).dispatchEvent(new PointerEvent("pointerdown", {bubbles: true})), sid); await wait(1500);
-      await a.evaluate(id => __jt.detail(id), sid); await wait(300); await a.click(`#pg-${sid} [data-epadd]`); await a.fill("#ep-title", "湖についた"); await a.fill("#ep-body", "水がとても澄んでいた"); await a.click("[data-epgo]"); await wait(1500);
+      await a.evaluate(id => __jt.detail(id), sid); await wait(300); await a.click(`#pg-${sid} [data-epadd]`); await a.fill("#ep-title", "湖についた"); await a.fill("#ep-body", "水がとても澄んでいた");
+      await a.setInputFiles("#ep-pics", path.resolve(__dirname, "..", "app", "media", "bread.jpg")); await until(a, () => !!document.querySelector("#over .alb .ali:not(.add)") && !document.querySelector("[data-epgo]").disabled, 15000);
+      await a.click("[data-epgo]"); await wait(1500);
       check("つづく（輪）：回は封をして中継へ（中継からは読めない）", store.some(e => e.content.includes('"t":"ep"')) && !store.some(e => e.content.includes("湖についた")));
       check("つづく（輪）：輪の人には第1回が読め、印は旅の記録", await until(bp, id => { const c = __jt.S.cards[id]; return !!c && c.mark === "travel" && /湖についた/.test((document.getElementById("pg-" + id) || document.body).textContent + JSON.stringify(c.eps)) || (c && c.eps.length === 1 && __jt.news().some(n => n.ep && n.ep.title === "湖についた")); }, 10000, sid));
-      check("つづく（輪）：持っている人に、新しい回のお知らせ", await until(bp, () => __jt.news().some(n => n.ep && n.ep.n === 1 && n.ep.title === "湖についた"), 10000)); }
+      check("つづく（輪）：持っている人に、新しい回のお知らせ", await until(bp, () => __jt.news().some(n => n.ep && n.ep.n === 1 && n.ep.title === "湖についた"), 10000));
+      check("つづく（輪）：回の写真も封をして置き、輪の人は開いて見られる", !store.some(e => e.kind === 7741 && e.content.includes('"ep"') && e.content.includes('"pics"')) && await (async () => {
+        await bp.evaluate(id => { __jt.closeSheet(); __jt.detail(id); }, sid); await wait(500);
+        await bp.evaluate(id => document.querySelector(`[data-epread="${id}:1"]`).click(), sid);
+        return until(bp, () => { const im = document.querySelector(".rdr .rdp img"); return !!im && /^blob:/.test(im.src) && im.complete && im.naturalWidth > 0; }, 15000); })());
+      await bp.evaluate(() => { const x = document.querySelector(".rdr [data-rdclose]"); if (x) x.click(); }); }
     // 輪から外すと、作った人の端末が新しいかぎを残りの人にだけ配る：外された人は、そのあとの中身を読めない（前の中身は読める）
     { const cid = await a.evaluate(() => Object.values(__jt.S.circles).find(c => c.name === "身内").id);
       await a.evaluate(([ci, who]) => __jt.emit(__jt.me, {t: "circle-remove", circle: ci, who}), [cid, bpk]);
