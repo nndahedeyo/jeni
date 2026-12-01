@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-D3ysCesA8dOlEFRWM98Bx8nb1QorBP5b3te0WBtY8Vk=' 'sha256-GGnYHpEQEaPzPTdWI6Xdmvoo1Q/3xDlaPLCI+c/3g0E=' 'sha256-LG8Egqnl886/wggXdezRCRdhwEn+JLWpneNj13oEn24=' 'sha256-S5P/DYDeAZmtGMgwJDxbs+xGwNR4+60usokvhurDI6g=' 'sha256-UuFTYZAinR0S+SBQop6OZlLjAAckwALwhyrac57rohc=' 'sha256-oz4FX6H+I8fdcJOKQS2K3BpGZAW7aVg3sU9xQim3bQY=' 'sha256-sfz+qLMa7iIgWthDi3JWMDDU4ANyTXwRcFPJ1X7QsV0=' 'sha256-vCWeAvj5mNUsGAJB7TBXiTp5AoqG644QS/p1PGQs4Wc=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: wss:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>jeni 試験運用</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#efe9dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="jeni"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style><script>window.JENI_LIVE = true; if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} throw new Error("framed"); }</script><script>"use strict";
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-D3ysCesA8dOlEFRWM98Bx8nb1QorBP5b3te0WBtY8Vk=' 'sha256-LG8Egqnl886/wggXdezRCRdhwEn+JLWpneNj13oEn24=' 'sha256-M9IrMMb5IdgQm/G/K5MnYDQzwNeajVxePR3lq8Y7MSQ=' 'sha256-UuFTYZAinR0S+SBQop6OZlLjAAckwALwhyrac57rohc=' 'sha256-sfz+qLMa7iIgWthDi3JWMDDU4ANyTXwRcFPJ1X7QsV0=' 'sha256-vCWeAvj5mNUsGAJB7TBXiTp5AoqG644QS/p1PGQs4Wc=' 'sha256-yxLWG7a3DvYOyHGj7Q6Y2jXgbtbHFwMjlQO7GRcUnNA=' 'sha256-zp0+d3tHBanmbxzS5z3tJOSUvLT7y3lSlZxGRTGXtiA=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: wss:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>jeni 試験運用</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#efe9dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="jeni"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style><script>window.JENI_LIVE = true; if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} throw new Error("framed"); }</script><script>"use strict";
 (function (root) {
 const P = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn;
 const N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
@@ -155,6 +155,14 @@ if (outsider && ((stranger[ev.pubkey] || 0) >= 40 || strangers >= 3000)) return;
 if (!(await Sig.verifyEvent(ev))) return;
 if (add(ev)) { if (outsider) { stranger[ev.pubkey] = (stranger[ev.pubkey] || 0) + 1; strangers++; } changed(); }
 }
+async function ingest(ev) {
+if (!ours(ev)) return false;
+if (known.has(ev.id)) return true;
+if (!(await Sig.verifyEvent(ev))) return false;
+if (add(ev)) { changed(); outbox.push(ev); store.set("jeni.outbox", outbox); flush(); }
+return true;
+}
+async function signed(ev) { for (let i = 0; i < 150 && ev && !ev.sig; i++) await new Promise(r => setTimeout(r, 20)); return !!(ev && ev.sig); }
 const pkOf = sk => Sig.hex(Sig.pubkey(Sig.unhex(sk)));
 function newMe() { const sk = Sig.newKey(); me = {sk, pk: pkOf(sk)}; store.set("jeni.me", me); return me; }
 function importKey(sk) {
@@ -265,7 +273,7 @@ me = {sk, pk}; store.set("jeni.me", me); store.set("jeni.kbak", b); return me;
 root.JeniLive = {
 K, TAG, RELAYS, store, now,
 get me() { return me; }, newMe, importKey,
-get events() { return events; }, get pending() { return outbox.length; }, publish, sign, start, online, synced, flush, setMembers,
+get events() { return events; }, get pending() { return outbox.length; }, publish, sign, start, online, synced, flush, setMembers, ingest, signed,
 passkeyOK, passkeySave, passkeyRestore, backupKeep,
 sealTo, openFrom, pairTag, sealWith, openWith, randHex: n => Sig.hex(crypto.getRandomValues(new Uint8Array(n))),
 };
@@ -994,13 +1002,19 @@ const api = {R, merkleRoot, merkleProof, merkleCheck, KINDS, BUNDLE, COUNTED, AT
 if (typeof module !== "undefined" && module.exports) module.exports = api; else root.JeniRules = api;
 })(typeof self !== "undefined" ? self : this);</script>
 <script>function makeQR(text, forceMask) {
-const ECC = [-1, 17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22], BLK = [-1, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16];
+const T = {   // 誤り訂正の語数（1ブロックあたり）とブロック数（決まりどおりの表・版 1〜20）
+H: [[-1, 17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22, 24, 24, 30, 28, 28, 26, 28], [-1, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25], 2],
+Q: [[-1, 13, 22, 18, 26, 18, 24, 18, 22, 20, 24, 28, 26, 24, 20, 30, 24, 28, 28, 26, 30], [-1, 1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20], 3],
+M: [[-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26], [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16], 0]};
 const bytes = Array.from(new TextEncoder().encode(text));
 const raw = v => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; };
-const dataCW = v => Math.floor(raw(v) / 8) - ECC[v] * BLK[v];
 const cc = v => v < 10 ? 8 : 16;   // 文字数を書く長さ（版 10 からは 16）
-let ver = 1; while (ver <= 12 && 4 + cc(ver) + bytes.length * 8 > dataCW(ver) * 8) ver++;
-if (ver > 12) throw new Error("too long");
+let ECC, BLK, LV, ver = 0;
+for (const [lv, maxV] of [["H", 12], ["Q", 20], ["M", 20]]) { [ECC, BLK, LV] = T[lv];
+for (let v = 1; v <= maxV; v++) if (4 + cc(v) + bytes.length * 8 <= (Math.floor(raw(v) / 8) - ECC[v] * BLK[v]) * 8) { ver = v; break; }
+if (ver) break; }
+if (!ver) throw new Error("too long");
+const dataCW = v => Math.floor(raw(v) / 8) - ECC[v] * BLK[v];
 const size = ver * 4 + 17, cap = dataCW(ver) * 8;
 const bits = [];
 const put = (v, n) => { for (let i = n - 1; i >= 0; i--) bits.push((v >>> i) & 1); };
@@ -1023,7 +1037,7 @@ if (ver >= 2) {
 const na = Math.floor(ver / 7) + 2, step = Math.ceil((ver * 4 + 4) / (na * 2 - 2)) * 2, p = [6];
 for (let pos = size - 7; p.length < na; pos -= step) p.splice(1, 0, pos);
 p.forEach(ax => p.forEach(ay => { if ((ax === 6 && ay === 6) || (ax === 6 && ay === size - 7) || (ax === size - 7 && ay === 6)) return; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) fn(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); })); }
-const fmt = mask => { const d = (2 << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); const b = ((d << 10) | r) ^ 0x5412, g = i => ((b >>> i) & 1) === 1;
+const fmt = mask => { const d = (LV << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537); const b = ((d << 10) | r) ^ 0x5412, g = i => ((b >>> i) & 1) === 1;
 for (let i = 0; i <= 5; i++) fn(8, i, g(i)); fn(8, 7, g(6)); fn(8, 8, g(7)); fn(7, 8, g(8)); for (let i = 9; i < 15; i++) fn(14 - i, 8, g(i));
 for (let i = 0; i < 8; i++) fn(size - 1 - i, 8, g(i)); for (let i = 8; i < 15; i++) fn(8, size - 15 + i, g(i)); fn(8, size - 8, true); };
 if (ver >= 7) {   // 版の情報（7以上）
@@ -2002,11 +2016,35 @@ clearTimeout(callT); callT = setTimeout(() => { const el = $("call-s"); if (el) 
 void start;
 }
 let RD = null;
+const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const b64e = u => { let r = ""; for (let i = 0; i < u.length; i += 3) { const n = (u[i] << 16) | ((u[i + 1] || 0) << 8) | (u[i + 2] || 0); r += B64[n >> 18 & 63] + B64[n >> 12 & 63] + (i + 1 < u.length ? B64[n >> 6 & 63] : "") + (i + 2 < u.length ? B64[n & 63] : ""); } return r; };
+const b64d = t => { const o = []; let n = 0, b = 0; for (const ch of t) { const v = B64.indexOf(ch); if (v < 0) return null; n = (n << 6) | v; b += 6; if (b >= 8) { b -= 8; o.push((n >> b) & 255); } } return new Uint8Array(o); };
+const hexB = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16)), bHex = u => Array.from(u, x => x.toString(16).padStart(2, "0")).join("");
+const u32 = n => [n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255], r32 = (u, i) => ((u[i] << 24) | (u[i + 1] << 16) | (u[i + 2] << 8) | u[i + 3]) >>> 0;
+function packHand(type, ev, code) {
+try { const c = JSON.parse(ev.content), head = [type, c.v, ...hexB(ev.pubkey), ...u32(ev.created_at), ...u32(c.until), ...hexB(code), ...hexB(ev.sig)];
+if (type === 1) return b64e(Uint8Array.from([...head, ...hexB(c.card)]));
+if (type === 2) return b64e(Uint8Array.from([...head, ...u32(c.price), ...new TextEncoder().encode(c.title || "")]));
+} catch (x) {} return ""; }
+function unpackHand(t) {
+const u = b64d(t || ""); if (!u || u.length < 118) return null;
+const type = u[0], v = u[1], pk = bHex(u.slice(2, 34)), at = r32(u, 34), until = r32(u, 38), code = bHex(u.slice(42, 50)), sig = bHex(u.slice(50, 114)), rest = u.slice(114);
+let c;
+if (type === 1 && rest.length === 32) c = {v, t: "redeem", card: bHex(rest), lock: sha256hex(code), until};
+else if (type === 2 && rest.length >= 4) { let title; try { title = new TextDecoder("utf-8", {fatal: true}).decode(rest.slice(4)); } catch (x) { return null; }
+c = {v, t: "card", kind: "rwa", title, price: r32(rest, 0), supply: 1, lock: sha256hex(code), until}; }
+else return null;
+const ev = {kind: LV.K.rule, created_at: at, tags: [["t", LV.TAG]], content: JSON.stringify(c), pubkey: pk};
+ev.id = sha256hex(JSON.stringify([0, ev.pubkey, ev.created_at, ev.kind, ev.tags, ev.content])); ev.sig = sig;
+return {type, ev, code, card: type === 1 ? c.card : ev.id};
+}
+const qrOr = (long, short, cls) => { if (long && long.length <= 340) try { return qrSvg(long, cls); } catch (x) {} return qrSvg(short, cls); };   // 長すぎる題などで読みにくくなる大きさは使わない
 function redeemSheet(id) {
 const c = S.cards[id];
 const code = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join("");
-emit(me, {t: "redeem", card: id, lock: sha256hex(code), until: clock + 300});
+const rev = emit(me, {t: "redeem", card: id, lock: sha256hex(code), until: clock + 300});
 RD = {id, code, holder: me};
+if (LIVE && rev && rev.id) LV.signed(rev).then(ok => { const w = document.querySelector("#over .qrwrap"); if (ok && w && RD.code === code) w.innerHTML = qrOr(`${BASE}#used=${packHand(1, rev, code)}`, `${BASE}#used=${id}.${code}`, "q"); });
 const evt = c.kind === "event" || c.kind === "service";
 openOver(`<h2 class="rh">QRで${c.kind === "event" ? "入る" : c.kind === "service" ? "受ける" : "引き換える"}</h2><p class="sub">${evt ? "受付" : "お店"}に読んでもらいます（一度きり）</p>
 <div class="qrbox"><div class="qrwrap">${qrSvg(`${BASE}#used=${id}.${code}`, "q")}</div><b>${esc(c.title)}</b></div>
@@ -2277,7 +2315,8 @@ const code = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toStri
 const e = emit(me, {t: "card", kind: "rwa", title: MK.title, price: MK.price || 80, supply: 1, lock: sha256hex(code), until: clock + 300});
 MEDIA[e.id] = {img: MK.img, where: "その場で手渡し", note: "その場で売って、その場で渡したもの。このカードがレシートになります。"};
 if (LIVE) shrink(MK.img, 640).then(img => publishMedia(e.id, {img, where: "その場で手渡し", note: "その場で売って、その場で渡したもの。このカードがレシートになります。"}));
-MK.sale = {id: e.id, code, until: clock + 300, start: Date.now()};
+MK.sale = {id: e.id, code, until: clock + 300, start: Date.now(), ev: e};
+if (LIVE) LV.signed(e).then(ok => { const w = document.querySelector("#sheet .qrwrap"), s = MK.sale; if (ok && w && s && s.id === e.id) { const ring = w.querySelector(".ring"); w.innerHTML = qrOr(`${BASE}#pay=${packHand(2, e, code)}`, `${BASE}#pay=${e.id}.${code}`, "q"); if (ring) w.appendChild(ring); } });
 return saleQR();
 }
 const k = MK.mode;
@@ -2324,7 +2363,7 @@ function saleQR() {
 const s = MK.sale, c = S.cards[s.id], L = 4 * 1000;   // 見本の画面では、残り時間を輪の長さで見せる（数字は出さない）
 openSheet(`<button type="button" class="back" data-close>${icon("back")}やめる</button>
 <h2 class="rh">買う人に読んでもらう</h2>
-<div class="qrbox"><div class="qrwrap">${qrSvg(`${BASE}#pay=${s.id}.${s.code}`, "q")}
+<div class="qrbox"><div class="qrwrap">${LIVE && s.ev && s.ev.sig ? qrOr(`${BASE}#pay=${packHand(2, s.ev, s.code)}`, `${BASE}#pay=${s.id}.${s.code}`, "q") : qrSvg(`${BASE}#pay=${s.id}.${s.code}`, "q")}
 <svg class="ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><rect x="1.5" y="1.5" width="97" height="97" rx="6" pathLength="1" stroke-dasharray="1" stroke-dashoffset="0" id="ring"/></svg></div>
 <div style="text-align:center"><b>${esc(c.title || "その場のカード")}</b><div style="color:var(--gold);font-weight:700">${coin()} ${c.price} jeni</div></div></div>
 <p class="sub" style="font-size:12px">一度きり。金の線が消えると使えません</p>
@@ -3299,12 +3338,14 @@ scanLoop = setInterval(async () => { try { const r = await det.detect(v); if (r[
 }
 function scanStop() { clearInterval(scanLoop); scanLoop = null; try { scanStream && scanStream.getTracks().forEach(t => t.stop()); } catch (x) {} scanStream = null; }
 function onScan(text) {
-const m = String(text || "").match(/#(me|card|pay|used|join|genesis|tip|hold)=([0-9a-zA-Z.]+)/); if (!m) return toast("jeni のQRではありません");
+const m = String(text || "").match(/#(me|card|pay|used|join|genesis|tip|hold)=([0-9a-zA-Z._-]+)/); if (!m) return toast("jeni のQRではありません");
 return handleLink(m[1], m[2]);
 }
 function handleLink(kind, val) {
 if (!LV.me) { PENDING = [kind, val]; return startSheet(); }
 const [a, b2, c3] = val.split(".");
+if (kind === "pay" && !b2 && LIVE && a.length > 120) { const h = unpackHand(a); if (!h || h.type !== 2) return toast("このQRは読めません（もう一度出してもらってください）");
+return void LV.ingest(h.ev).then(ok => { if (!ok) return toast("このQRは本物ではありません"); liveRecompute(); handleLink("pay", `${h.card}.${h.code}`); }); }
 const later = (msg, fail) => { const first = !LINKT[val]; if (first) LINKT[val] = Date.now();
 if (LIVE && Date.now() - LINKT[val] < 15000) { if (first) toast(msg); return void setTimeout(() => handleLink(kind, val), 300); }
 delete LINKT[val]; return toast(fail); };
@@ -3319,6 +3360,8 @@ if (U().member && (!u || !u.member)) return confirmVouch(a);
 return personCard(a);
 }
 if (kind === "pay") { const c = S.cards[a]; if (!c) { PENDING = [kind, val]; return toast("カードを探しています…"); } return buySheet(a, b2); }
+if (kind === "used" && !b2 && LIVE) { const h = unpackHand(a); if (!h || h.type !== 1) return toast("このQRは読めません（もう一度出してもらってください）");
+return void LV.ingest(h.ev).then(ok => { if (!ok) return toast("このQRは本物ではありません"); liveRecompute(); useWhenReady(h.card, h.code); }); }
 if (kind === "used") return useWhenReady(a, b2);
 if (kind === "join") return joinWith(a, c3);
 if (kind === "genesis") { emit(me, {t: "genesis", code: a}); if (U().member) { home(); return joined(); } return toast("はじまりの番号が合いません（もう始まっています）"); }
@@ -3328,9 +3371,13 @@ function confirmVouch(pk) {
 openOver(`<h2 class="rh">この人を認める</h2><p class="sub">${esc(nameOf(pk))} さん（${pk.slice(0, 8)}…）を認めて参加してもらいます。${RULE.start.toLocaleString("ja-JP")} jeni が届きます。あなたが認められるのは${RULE.vmax(U())}人まで（あと${Math.max(0, RULE.vmax(U()) - U().vouched.length)}人）。会ったことのある人だけにしてください。</p>
 <button type="button" class="big" data-vouch="${pk}">認める</button>`);
 }
+const DONELOCK = new Set();   // この端末で記録し終えた受け取り（同じQRを2回読んだとき、すぐ知らせる）
 function useWhenReady(id, code, t0 = 0) {
-const c = S.cards[id], lock = sha256hex(code), ready = c && c.by === me && c.copies.some(y => !y.used && y.redeem && y.redeem.lock === lock);
-if (ready) return useCode(id, code);
+const c = S.cards[id], lock = sha256hex(code), now = LIVE ? LV.now() : clock;
+if (DONELOCK.has(lock)) return toast("この受け取りは、もう記録しました");
+const hit = c && c.by === me && c.copies.find(y => !y.used && y.redeem && y.redeem.lock === lock);
+if (hit && now > hit.redeem.until) return toast("このQRは期限が切れています（5分）。もう一度出してもらってください");
+if (hit) return useCode(id, code);
 if (c && c.by !== me && (!LIVE || LV.synced())) return toast("自分のカードの受け取りだけ読めます");
 if (!t0) { t0 = Date.now(); if (LIVE) toast("受け取りを確かめています…"); }
 if (LIVE && Date.now() - t0 < 15000) return setTimeout(() => useWhenReady(id, code, t0), 300);
@@ -3342,7 +3389,7 @@ function useCode(id, code) {
 const c = S.cards[id], x = c.copies.find(y => !y.used && y.redeem && y.redeem.lock === sha256hex(code));
 if (!x) return toast("受け取りの番号が合いません（期限切れか、使い終わり）");
 emit(me, {t: "used", card: id, holder: x.owner, code});
-const ok = S.cards[id].copies.some(y => y.owner === x.owner && y.used); refreshPageSafe(id);
+const ok = S.cards[id].copies.some(y => y.owner === x.owner && y.used); if (ok) DONELOCK.add(sha256hex(code)); refreshPageSafe(id);
 return toast(ok ? `${nameOf(x.owner)} さんの受け取りを記録しました` : "記録できませんでした");
 }
 function refreshPageSafe(id) { if ($("pg-" + id)) refreshPage(id); else detail(id); }
@@ -3413,11 +3460,11 @@ $("guide").hidden = true; document.title = "jeni 試験運用";
 document.addEventListener("click", () => setTimeout(liveSaveLocal, 0));
 LV.start(() => { liveRecompute(); if (PENDING && LV.me) { const [k, v] = PENDING; if (["join", "pay", "card", "tip", "hold"].includes(k)) { PENDING = null; handleLink(k, v); } } liveRefresh(); });
 liveRecompute(); home(); netBadge(); loadStamps(); setInterval(netBadge, 3000); setInterval(() => LV.backupKeep(), 60000); setInterval(() => { if (LV.me) liveRefresh(); }, 30000);
-const h = location.hash.match(/#(me|card|pay|used|join|genesis|tip|hold)=([0-9a-zA-Z.]+)/);
+const h = location.hash.match(/#(me|card|pay|used|join|genesis|tip|hold)=([0-9a-zA-Z._-]+)/);
 if (h) { history.replaceState(null, "", location.pathname); if (!LV.me) { PENDING = [h[1], h[2]]; return startSheet(); } setTimeout(() => handleLink(h[1], h[2]), 600); }
 else if (!LV.me) startSheet();
 }
 if (LIVE) liveBoot(); else { seed(); home(); }
-window.__jt = {MEDIA, PICS, PREF, VDIAG, VCH, startSheet: () => startSheet(), get S() { return S; }, get EV() { return EV; }, get CHAT() { return CHAT; }, get me() { return me; }, set me(v) { me = v; home(); }, P, emit, detail, home, closeSheet, MK, person: pk => personCard(pk), chatSheet: pk => chatSheet(pk), CALLS, KEPT, get clock() { return clock; }};</script>
+window.__jt = {MEDIA, PICS, PREF, packHand, unpackHand, link: handleLink, VDIAG, VCH, startSheet: () => startSheet(), get S() { return S; }, get EV() { return EV; }, get CHAT() { return CHAT; }, get me() { return me; }, set me(v) { me = v; home(); }, P, emit, detail, home, closeSheet, MK, person: pk => personCard(pk), chatSheet: pk => chatSheet(pk), CALLS, KEPT, get clock() { return clock; }};</script>
 
 </body></html>
