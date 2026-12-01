@@ -436,7 +436,7 @@ async function routeMB(p) {
     check(tag + " 招待のリンクから参加すると 1,000 jeni", /1,000 jeni が届きました/.test(await p.textContent("#sheet")) && await p.evaluate(() => __jt.S.users["e".repeat(64)].member));
     await p.click("#sheet [data-close]"); await p.selectOption("#who", K("a")); await p.waitForTimeout(150);
     // きまりの版・記録の控え（書き出し・要約を刻む）・ウォレットの場所
-    check(tag + " 出来事にきまりの版が付く", await p.evaluate(() => __jt.EV.every(e => JSON.parse(e.content).v === 5)));
+    check(tag + " 出来事にきまりの版が付く", await p.evaluate(() => __jt.EV.every(e => JSON.parse(e.content).v === 4)));
     await p.click(".me [data-me]"); await p.waitForTimeout(150);
     check(tag + " わたしのカード：記録の控え（書き出す・刻む）", !!(await p.$("[data-export]")) && /刻んだ要約 1日分/.test(await p.textContent("#sheet")));
     await p.click("[data-anchor]"); await p.waitForTimeout(150);
@@ -542,15 +542,6 @@ async function routeMB(p) {
     check(tag + " 長押しでまた常連になる", !!(await p.$(`#pg-${shop} [data-leave]`)) && await bal() === kb1);
     await rec(shop);
     check(tag + " 常連の人の名前は出さない・譲る・贈るは出ない", !/常連の人/.test(await p.textContent(`#pg-${shop} .more`)) && !(await p.$(`#pg-${shop} [data-giftask]`)));
-    { // 有効期限：過ぎると新しく持てない（作るときだけ決める）
-      const r = await p.evaluate(() => { const who = __jt.me, ok = e => !!__jt.S.cards[e.id]; const t = __jt.clock;
-        const bad = __jt.emit(who, {t: "card", kind: "text", title: "期限が近すぎ", price: 0, body: "", exp: t + 10});
-        const c = __jt.emit(who, {t: "card", kind: "text", title: "期限つき", price: 0, body: "", exp: __jt.clock + 3700});
-        const other = Object.values(__jt.P).map(u => u.pk).find(pk => pk !== who && __jt.S.users[pk] && __jt.S.users[pk].member);
-        for (let i = 0; i < 130; i++) __jt.emit(who, {t: "vis", card: "none", vis: "show"});   // 時を進める
-        __jt.emit(other, {t: "hold", card: c.id}); const late = __jt.S.cards[c.id].copies.length === 0;
-        return !ok(bad) && ok(c) && late; });
-      check(tag + " 有効期限：近すぎる期限は受けつけず、過ぎると新しく持てない", r); }
     await p.click("#sheet [data-close]");
     await p.click('[data-f="shop"]');
     check(tag + " お店の項目", /Bakery_Haru/.test(await p.textContent("#home .list")) && !/在来種/.test(await p.textContent("#home .list")));

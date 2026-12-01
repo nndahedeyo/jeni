@@ -12,7 +12,7 @@
 "use strict";
 (function (root) {
   const R = {
-    version: 5,         // きまりの版（2：プロジェクトへの投げ銭の半分は、自分のカードをつないだ人へ。3：1人が認められるのは10人まで。5：カードの有効期限）。出来事には {v: 版} を付ける。版のない出来事は 1 とみなす。知らない（新しすぎる）版は読まない
+    version: 4,         // きまりの版（2：プロジェクトへの投げ銭の半分は、自分のカードをつないだ人へ。3：1人が認められるのは10人まで）。出来事には {v: 版} を付ける。版のない出来事は 1 とみなす。知らない（新しすぎる）版は読まない
     start: 1000,        // 参加したときに届く jeni（配る量は使われ方を見て変わることがある。変わるときも全員に同じきまり）
     vouchMax: 10,       // 1人が認められる人数のいちばん多いとき（はじまりの人と、その人が認めた人）
     vouchBy: [10, 10, 10, 5, 3],   // はじまりの人から何段目か（0＝はじまりの人）で、認められる人数（版4から。近い2段は多く、3次は5人、4次から3人）。版3は全員10人、版2までは3人
@@ -27,7 +27,6 @@
     flagsToHide: 2,     // 危ないカード・会話を隠すのに要る知らせの数（実績のある別々の人から）
     redeemMax: 600,     // 現物を引き換える QR が使える長さ（秒）の上限
     commentMax: 500,
-    expMax: 10 * 365 * 86400,   // カードの有効期限は、作ってから10年まで（版5から）
     inviteMax: 7 * 86400,   // 招待のリンク・QR が使える長さ（秒）の上限
   };
   R.vmax = u => R.vouchBy[Math.min((u && u.depth) || 0, R.vouchBy.length - 1)];   // いまの版で、その人が認められる人数
@@ -183,10 +182,6 @@
           if (!isHex(c.lock, 64) || !int(c.until, t, t + R.saleMax) || supply !== 1) continue;
           card.lock = c.lock; card.until = c.until; card.handover = true;
         }
-        if (c.exp !== undefined) {   // 有効期限（版5から・作るときだけ決められ、あとから直せない）：過ぎると、新しく持てない・並べない・引き換えられない・譲れない
-          if ((c.v || 1) < 5 || !int(c.exp, t + 3600, t + R.expMax)) continue;
-          card.exp = c.exp;
-        }
         S.cards[e.id] = card; ok(e, "card"); continue;
       }
 
@@ -222,7 +217,6 @@
       if (!card || card.gone) continue;   // 取り下げたカードには、もう何もできない
       if (card.hidden && ["hold", "want", "tip"].includes(c.t)) continue;   // 隠されたカードは、新しく持てない・投げ銭できない
       if (card.closed && ["hold", "want"].includes(c.t)) continue;           // 受付を終えたカードは、新しく持てない・順番を待てない
-      if (card.exp && t > card.exp && ["hold", "want", "redeem", "used", "pass"].includes(c.t)) continue;   // 有効期限を過ぎたカード
 
       // 直す：作った人だけ。題・説明・日時・場所・地図の点・求めているもの。値段・数・種類は直せない（持った人との約束なので）
       if (c.t === "edit") {
