@@ -293,9 +293,7 @@ async function relay(page) {
       { const host0 = new U2(p0.u).hostname; await a.evaluate(() => __jt.closeSheet()).catch(() => {}); await a.evaluate(id => { delete __jt.KEPT[id]; __jt.detail(id); }, vid);
         check("作った人が開くと、置き場の消えた写しを直す（ほかの置き場から写し直す）", await (async () => { for (let k = 0; k < 40; k++) { if (BLOB[host0][p0.x]) return true; await wait(250); } return false; })()); }
       { await a.evaluate(id => { const d = document.querySelector(`#pg-${id} details.more`); if (d) d.open = true; }, vid); await wait(300);
-        await a.click(`#pg-${vid} [data-mdiag]`);
-        check("作った人は「置き場を確かめる」で、どの置き場にあるかを見られる", await until(a, () => /置き場の様子/.test(document.getElementById("over").textContent) && (document.getElementById("over").textContent.match(/：200|：206/g) || []).length >= 2, 15000));
-        await a.click("#over [data-overclose]").catch(() => {}); }
+        check("試しに置いていた「置き場を確かめる」は、もう出ない", !(await a.$(`#pg-${vid} [data-mdiag]`)) && !/置き場を確かめる/.test(await a.textContent(`#pg-${vid}`))); }
       { // 切れ端で流せない端末（古い iPhone など）・前に置いた動画は、丸ごと取って指紋を確かめてから流す（置き場から直接は流さない）
         await bp.evaluate(() => { __jt.closeSheet(); window.__MS = [window.MediaSource, window.ManagedMediaSource]; window.MediaSource = undefined; window.ManagedMediaSource = undefined; }).catch(() => {}); await bp.evaluate(id => { __jt.detail(id); document.getElementById("pg-" + id).scrollIntoView(); }, vid); await wait(600);
         await bp.click(`#pg-${vid} [data-cplay]`);
