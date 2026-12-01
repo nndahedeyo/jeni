@@ -117,6 +117,7 @@ body.lite .mods,body.lite .menu [data-f]:not([data-f="all"]):not([data-f="people
 .sub{margin:0 2px;font-size:13px;color:var(--mute)}
 .acts2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .acts2 .mine{margin-right:auto;font-size:12px;color:var(--mute)}
+.kv dd small.hist{display:block;font-size:11px;color:var(--mute);margin-top:2px;line-height:1.5;word-break:break-all}
 .pill{white-space:nowrap;flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;min-height:40px;padding:0 14px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px}
 .pill.go{background:var(--leaf);border-color:var(--leaf);color:var(--bg)}
 .pill.warn{color:var(--warn)}
@@ -467,7 +468,7 @@ button.link{border:0;background:none;color:var(--leaf);text-decoration:underline
 "use strict";
 (function (root) {
   const R = {
-    version: 4,         // きまりの版（2：プロジェクトへの投げ銭の半分は、自分のカードをつないだ人へ。3：1人が認められるのは10人まで）。出来事には {v: 版} を付ける。版のない出来事は 1 とみなす。知らない（新しすぎる）版は読まない
+    version: 5,         // きまりの版（2：プロジェクトへの投げ銭の半分は、自分のカードをつないだ人へ。3：1人が認められるのは10人まで。5：カードの有効期限）。出来事には {v: 版} を付ける。版のない出来事は 1 とみなす。知らない（新しすぎる）版は読まない
     start: 1000,        // 参加したときに届く jeni（配る量は使われ方を見て変わることがある。変わるときも全員に同じきまり）
     vouchMax: 10,       // 1人が認められる人数のいちばん多いとき（はじまりの人と、その人が認めた人）
     vouchBy: [10, 10, 10, 5, 3],   // はじまりの人から何段目か（0＝はじまりの人）で、認められる人数（版4から。近い2段は多く、3次は5人、4次から3人）。版3は全員10人、版2までは3人
@@ -482,6 +483,7 @@ button.link{border:0;background:none;color:var(--leaf);text-decoration:underline
     flagsToHide: 2,     // 危ないカード・会話を隠すのに要る知らせの数（実績のある別々の人から）
     redeemMax: 600,     // 現物を引き換える QR が使える長さ（秒）の上限
     commentMax: 500,
+    expMax: 10 * 365 * 86400,   // カードの有効期限は、作ってから10年まで（版5から）
     inviteMax: 7 * 86400,   // 招待のリンク・QR が使える長さ（秒）の上限
   };
   R.vmax = u => R.vouchBy[Math.min((u && u.depth) || 0, R.vouchBy.length - 1)];   // いまの版で、その人が認められる人数
@@ -637,6 +639,10 @@ button.link{border:0;background:none;color:var(--leaf);text-decoration:underline
           if (!isHex(c.lock, 64) || !int(c.until, t, t + R.saleMax) || supply !== 1) continue;
           card.lock = c.lock; card.until = c.until; card.handover = true;
         }
+        if (c.exp !== undefined) {   // 有効期限（版5から・作るときだけ決められ、あとから直せない）：過ぎると、新しく持てない・並べない・引き換えられない・譲れない
+          if ((c.v || 1) < 5 || !int(c.exp, t + 3600, t + R.expMax)) continue;
+          card.exp = c.exp;
+        }
         S.cards[e.id] = card; ok(e, "card"); continue;
       }
 
@@ -672,6 +678,7 @@ button.link{border:0;background:none;color:var(--leaf);text-decoration:underline
       if (!card || card.gone) continue;   // 取り下げたカードには、もう何もできない
       if (card.hidden && ["hold", "want", "tip"].includes(c.t)) continue;   // 隠されたカードは、新しく持てない・投げ銭できない
       if (card.closed && ["hold", "want"].includes(c.t)) continue;           // 受付を終えたカードは、新しく持てない・順番を待てない
+      if (card.exp && t > card.exp && ["hold", "want", "redeem", "used", "pass"].includes(c.t)) continue;   // 有効期限を過ぎたカード
 
       // 直す：作った人だけ。題・説明・日時・場所・地図の点・求めているもの。値段・数・種類は直せない（持った人との約束なので）
       if (c.t === "edit") {
@@ -1305,6 +1312,10 @@ root.JENI_EN = [
   ["仲間になると、新しくつながったカードの知らせが届きます。無料で、いつでもやめられます・投げ銭は半分は {*} さんへ、半分はカードをつないで育てた{#}人へ", "As a member you get news of new cards. Free, leave anytime · tips: half to $1, half to the $2 people who added cards"],
   ["持っている {#}", "Holding $1"], ["持っている（{#}枚まで）", "Holding (max $1)"], ["もう持っています（{#}枚まで）", "Already holding (max $1)"], ["いまは持てません（受付終了・残りなし）", "Not available (closed or sold out)"],
   ["くわしく・記録", "Details & record"], ["このカードの記録", "This card's record"], ["持っている人", "Holders"], ["ほか {#}人（かくす）", "$1 more (hidden)"], ["・かくす", " · hidden"], ["・受け取り済み", " · received"], ["・鍵をかける（分け前なし）", " · locked"],
+  ["作った日", "Made on"], ["有効期限", "Expires"], ["{*}まで", "Until $1"], ["{*}まで（過ぎました）", "Expired $1"], ["直した日", "Edited on"], ["直す前の題：{*}", "Titles before edits: $1"],
+  ["{#}年{#}月{#}日にはあった", "Existed by $1-$2-$3"], ["{#}日目にはあった", "Existed by day $1"], ["証明：github.com/nndahedeyo/jeni の stamps/{*}.txt.ots", "Proof: stamps/$1.txt.ots at github.com/nndahedeyo/jeni"],
+  ["作ったカード {#}", "Cards made $1"], ["持っているカード {#}", "Cards held $1"], ["有効期限（なくてもよい・あとから直せません）", "Expiry date (optional · can't be changed later)"], ["有効期限を過ぎました", "Expired"],
+  ["（作ったあなたにだけ見えます）", "(only you, the maker, see this)"], ["有効期限は、明日以降の日にしてください", "Pick an expiry date from tomorrow on"],
   ["関わった人", "People involved"], ["刻んだ記録", "Stamped record"], ["次の刻み（{#}日{#}回）で刻まれます", "Will be stamped in the next daily stamp"], ["次の要約で刻まれます", "Will be stamped in the next summary"],
   ["{#}日目の指紋に入っています（その日にはもうあった、と確かめられます・証明 {#}段）", "In day $1's fingerprint (verifiably existed that day · proof $2 steps)"], ["{*} の指紋に入っています（{*} にはもうあった、とビットコインで確かめられます。証明：github.com/nndahedeyo/jeni の stamps/{*}.txt.ots）", "In the $1 fingerprint (verifiable on Bitcoin that it existed by $2 · proof: github.com/nndahedeyo/jeni stamps/$3.txt.ots)"],
   ["直した {#}回", "Edited $1×"], ["直す前", "Before edit"], ["書いた人が消しました", "Deleted by the writer"], ["会話を消しました", "Message deleted"],
@@ -1967,8 +1978,9 @@ function pageHtml(c) {
   else if (my.length >= capOf(c)) main = `<span class="sub">持っている（${capOf(c)}枚まで）</span>`;
   else main = lpBtn("hold", c.id, `${coin()}${c.price ? c.price : "無料"}<small>長押しで持つ</small>`, "go");
   if (c.closed && !my.length && !isMe) main = `<span class="sub">受付を終えました</span>`;
+  if (expired(c) && !isMe) main = `<span class="sub">有効期限を過ぎました</span>`;
   if (c.hidden) main = `<span class="sub warnc">知らせが${RULE.flagsToHide}件あり、隠されました</span>`;
-  const canRedeem = lim && !c.handover && my.some(x => !x.used);
+  const canRedeem = lim && !c.handover && !expired(c) && my.some(x => !x.used);
   // 持つ＝受け取れる：デジタルは元のデータ、現物は引き換え（QR）
   const recv = canRedeem ? `<button type="button" class="pill go" data-redeem="${c.id}">${{event: "QRで入る", service: "QRで受ける"}[c.kind] || "QRで引き換える"}</button>`
     : my.length && c.kind === "app" ? `<button type="button" class="pill go" data-openapp="${c.id}">${icon("app")}アプリを開く</button>`
@@ -2135,6 +2147,11 @@ function doHold(id) {
     if (mine(S.cards[id]).length === before) return toast("持てませんでした（きまりに合いません）");
     refreshPage(id); toast(`${c.price ? `${c.price} jeni → ${nameOf(c.by)} さんへ` : "持ちました"}${prefVis(c) === "lock" ? "（鍵つき）" : ""}`); });
 }
+// 日付：記録の時刻を「2026年12月1日」に（見本では、記録の刻みを1分として今日から逆算）
+const tsAt = at => LIVE ? at : Date.now() / 1000 - (clock - at) * 60;
+const dateOf = at => { const x = new Date(tsAt(at) * 1000); return window.JeniI18n && JeniI18n.lang !== "ja" ? x.toLocaleDateString("en-US", {year: "numeric", month: "short", day: "numeric"}) : `${x.getFullYear()}年${x.getMonth() + 1}月${x.getDate()}日`; };
+const ymdIn = n => { const x = new Date(Date.now() + n * 864e5); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+const expired = c => !!c.exp && (LIVE ? Date.now() / 1000 : clock) > c.exp;   // 有効期限を過ぎた（新しく持てない・引き換えられない）
 const TIP_STEPS = () => [0.001, 0.005, 0.01, 0.02].map(r => Math.max(1, Math.round(RULE.start * r)));
 const TIPS = {}; const tipAmt = id => TIPS[id] || TIP_STEPS()[0];
 // 記録（下から出る）：持っている人、この先の操作（譲る・贈る・受け取り・返す）、数
@@ -2149,19 +2166,21 @@ function holdersHtml(c) {
 }
 function recBody(id) {
   const c = S.cards[id], m = MEDIA[id] || {}, my = mine(c);
-  const rec = [["作った人", whoTag(c.by)], ["持っている人", c.holders + "人"], ["投げ銭", `${c.tipped}回・${c.tips} jeni`]];
+  // ほかの人が記録として確かめるもの：作った人と日・有効期限・数・受け取り・見える人・直した日・刻んだ記録
+  const rec = [["作った人", whoTag(c.by)], ["作った日", dateOf(c.at)]];
+  if (c.exp) rec.push(["有効期限", `${dateOf(c.exp)}まで${expired(c) ? "（過ぎました）" : ""}`]);
+  rec.push(["持っている人", c.holders + "人"]);
   if (c.supply != null) rec.push(["残り", `${c.left} / ${c.supply}`]);
   if (m.where) rec.push(["受け取り", esc(m.where)]);
   if (c.circle) rec.push(["見える人", `${esc(S.circles[c.circle].name)}（${S.circles[c.circle].members.length}人）`]);
-  if (c.refunds) rec.push(["返した", c.refunds + "回"]);
-  if (c.history && c.history.length) rec.push(["直す前", c.circle ? `${c.history.length}回直しました（前の中身は輪の封の中）` : c.history.map(h => `「${esc(h.title)}」`).join("→") + ` → 「${esc(c.title)}」`]);
-  if (LIVE) { const d = liveProof(c.id); rec.push(["刻んだ記録", d ? `${d} の指紋に入っています（${d} にはもうあった、とビットコインで確かめられます。証明：github.com/nndahedeyo/jeni の stamps/${d}.txt.ots）` : "次の刻み（1日1回）で刻まれます"]); }
-  else { const pf = proofOfEvent(c.id);
-  rec.push(["刻んだ記録", pf && pf.ok ? `${pf.a.day}日目の指紋に入っています（その日にはもうあった、と確かめられます・証明 ${pf.n}段）` : "次の要約で刻まれます"]); }
+  if (c.history && c.history.length) rec.push(["直した日", c.history.map(h => dateOf(h.at)).join("・") + (c.circle ? "" : `<small class="hist">直す前の題：${c.history.map(h => `「${esc(h.title)}」`).join("→")}</small>`)]);
+  const pf = LIVE ? liveProof(c.id) : proofOfEvent(c.id);
+  if (LIVE && pf) { const [y, mo, d] = pf.split("-").map(Number); rec.push(["刻んだ記録", `${y}年${mo}月${d}日にはあった<small class="hist">証明：github.com/nndahedeyo/jeni の stamps/${pf}.txt.ots</small>`]); }
+  if (!LIVE && pf && pf.ok) rec.push(["刻んだ記録", `${pf.a.day}日目にはあった`]);
   const acts = my.length && !KEEP[c.kind] ? `<div class="acts2">${c.supply != null && c.queue.length ? `<button type="button" class="pill" data-passask="${id}">譲る（${c.queue.length}人待ち）</button>` : ""}<button type="button" class="pill" data-giftask="${id}">贈る</button></div>` : "";
   const u2 = S.users[me] || {}, canFlag = u2.member && u2.deals >= 1 && c.by !== me && !c.flags.includes(me);
   return `${acts}
-    <section class="box"><h3>${KEEP[c.kind] ? KEEP[c.kind][0] + "の人" : "持っている人"}</h3>${holdersHtml(c)}</section>
+    ${c.by === me ? `<section class="box"><h3>${KEEP[c.kind] ? KEEP[c.kind][0] + "の人" : "持っている人"}<small class="sub">（作ったあなたにだけ見えます）</small></h3>${holdersHtml(c)}</section>` : ""}
     <section class="box"><h3>このカードの記録</h3><dl class="kv">${rec.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("")}</dl></section>
     ${canFlag ? `<button type="button" class="link warnc" data-flagcard="${id}">危ないカードとして知らせる</button><p class="sub" style="font-size:11px">実績のある別々の人${RULE.flagsToHide}人から知らせが届くと、カードが隠れます。</p>` : c.flags.includes(me) ? `<p class="sub">知らせました（${c.flags.length}/${RULE.flagsToHide}）</p>` : ""}`;
 }
@@ -2186,6 +2205,9 @@ function personCard(pk) {
   const u = S.users[pk] || {}, mu = S.users[me] || {}, p = byPk[pk] || {};
   const iFriend = (mu.friends || []).includes(pk), theyFriend = (u.friends || []).includes(me), mutual = iFriend && theyFriend;
   const theirs = Object.values(S.cards).filter(c => c.by === pk && canSee(c) && !c.hidden && !c.lock).sort((a, b) => b.at - a.at);
+  // 持っているカード：その人が「みんなに見せる」にしたものだけ（かくす・鍵は出さない）
+  const held = Object.values(S.cards).filter(c => c.by !== pk && canSee(c) && !c.hidden && !c.gone && c.copies.some(x => x.owner === pk && (x.vis || "show") === "show" && (!x.used || c.handover))).sort((a, b) => b.at - a.at);
+  const miniOf = c => `<button type="button" class="mini" data-detail="${c.id}">${icon(kindIcon(c.kind))}<span>${esc(c.title)}</span><small>${c.price ? c.price + " jeni" : "無料"}</small></button>`;
   const av = pavOf(pk);
   openSheet(`<button type="button" class="back" data-close>${icon("back")}一覧へ</button>
     <div class="jc2"><div class="in"><div class="face" data-ink="${BGS[pk] ? "l" : "d"}">${pbg(pk)}${gfield(.7)}<div class="shade"></div>
@@ -2195,7 +2217,8 @@ function personCard(pk) {
       </div></div></div>
     ${mu.member && u.member && !iFriend ? `<div class="acts2"><button type="button" class="pill go" data-friend="${pk}">友達になる</button></div>` : ""}
     <p class="fline">${mutual ? "カードの右下から、2人だけで電話・ビデオ通話・会話（鍵つき）と、贈り物。" : iFriend ? "相手もあなたを友達にすると、2人で話せる・通話できるようになります。" : "お互いに友達になると、2人で話せる・通話できるようになります。知らない人からいきなり話しかけられないように。"}</p>
-    <section class="box"><h3>${esc(nameOf(pk))} さんのカード ${theirs.length}</h3>${theirs.map(c => `<button type="button" class="mini" data-detail="${c.id}">${icon(kindIcon(c.kind))}<span>${esc(c.title)}</span><small>${c.price ? c.price + " jeni" : "無料"}</small></button>`).join("") || `<p class="sub">まだありません</p>`}</section>
+    <section class="box"><h3>作ったカード ${theirs.length}</h3>${theirs.map(miniOf).join("") || `<p class="sub">まだありません</p>`}</section>
+    ${held.length ? `<section class="box"><h3>持っているカード ${held.length}</h3>${held.map(miniOf).join("")}</section>` : ""}
     ${iFriend ? `<button type="button" class="link" data-unfriend="${pk}" style="justify-self:start;color:var(--mute);font-size:12px">友達をやめる</button>` : ""}`);
 }
 // 残高の下の働き：話す（話す・電話・贈る）・お知らせ。ウォレットをつないだら、ここに1つ足すだけ（例：{k: "wallet", i: "wallet", l: "ウォレット", dot: …, open: …}）
@@ -2487,7 +2510,7 @@ function joined() {
 }
 
 /* ---- 作る・その場で売る ---- */
-const MK = {mode: "make", want: "", url: "", src: "", len: "", when: "", place: "", geo: null, kind: "text", title: "", body: "", price: 0, limited: false, supply: 1, circle: "", img: "", sale: null, media: null, pics: []};
+const MK = {mode: "make", exp: "", want: "", url: "", src: "", len: "", when: "", place: "", geo: null, kind: "text", title: "", body: "", price: 0, limited: false, supply: 1, circle: "", img: "", sale: null, media: null, pics: []};
 const MK0 = {mcircle: "", mode: "make", title: "", body: "", img: "", price: 0, supply: 1, circle: "", want: "", url: "", src: "", len: "", when: "", place: "", geo: null, media: null, pics: []};
 // 下ごしらえ（軽くする・置き場へ送る）の進み具合。入力の欄はそのまま、進み具合の文字と線だけを書き換える
 const JOB = {on: false, pct: 0, text: "", err: "", kind: ""};
@@ -2579,6 +2602,7 @@ function readMK() {
   if (v("m-url") != null) MK.url = v("m-url").trim().slice(0, 300);
   if (v("m-when") != null) MK.when = v("m-when").trim().slice(0, 60);
   if (v("m-place") != null) MK.place = v("m-place").trim().slice(0, 100);
+  if (v("m-exp") != null) MK.exp = /^\d{4}-\d{2}-\d{2}$/.test(v("m-exp")) ? v("m-exp") : "";
   if (v("m-src") != null && (v("m-src").trim() || /^https:/.test(MK.src || ""))) MK.src = v("m-src").trim().slice(0, 300);
 }
 // 作る：入力の決まりが同じものをまとめて4つ。まとまりの中で種類を選ぶと、すぐ下にその欄だけ
@@ -2648,6 +2672,7 @@ function make() {
     ${bundle ? "" : `<div class="row2"><label class="fl">値段（jeni）<input id="m-price" type="number" inputmode="numeric" min="0" max="99999" value="${sale ? MK.price || 80 : MK.price}"></label>
       ${thing ? `<label class="fl">${{rwa: "数", event: "定員", service: "枠"}[k]}<input id="m-supply" type="number" inputmode="numeric" min="1" max="9999" value="${MK.supply}"></label>` : ""}</div>`}
     ${!sale && circles.length && !MEDIA_KINDS.includes(k) ? `<label class="fl">見せる相手<select id="m-circle"><option value="">みんな</option>${circles.map(ci => `<option value="${ci.id}" ${MK.circle === ci.id ? "selected" : ""}>${esc(ci.name)}（輪の人だけ）</option>`).join("")}</select></label>` : ""}
+    ${!sale && !BUNDLE.includes(k) ? `<label class="fl">有効期限（なくてもよい・あとから直せません）<input id="m-exp" type="date" min="${ymdIn(1)}" max="${ymdIn(3650)}" value="${MK.exp}"></label>` : ""}
     ${!sale ? `<button type="button" class="link" data-newcircle style="justify-self:start">仲間の輪をつくる</button>` : ""}
     <button type="button" class="big" data-create ${JOB.on || (needImg && !MK.img) || (media && !MK.media && !MK.src) ? "disabled" : ""}>${sale ? "QRで売る" : "カードを出す"}</button>`);
 }
@@ -2677,6 +2702,9 @@ function create() {
   if (AT.includes(k)) { c.when = MK.when; c.place = MK.place; if (MK.geo) c.geo = MK.geo; }
   if (BUNDLE.includes(k)) c.price = 0;
   if (MK.circle) c.circle = MK.circle;
+  if (MK.exp && !BUNDLE.includes(k)) { const [y, mo, d] = MK.exp.split("-").map(Number), ts = new Date(y, mo - 1, d, 23, 59, 59).getTime() / 1000;
+    if (ts < Date.now() / 1000 + 3600) return toast("有効期限は、明日以降の日にしてください");
+    c.exp = LIVE ? Math.floor(ts) : clock + Math.round((ts - Date.now() / 1000) / 60); }
   const med = medOf(k);
   if (LIVE) {
     (async () => {

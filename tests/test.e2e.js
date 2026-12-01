@@ -286,7 +286,16 @@ async function routeMB(p) {
     check(tag + " 引き換えの一度きりの QR", !!(await p.$("#over .qrwrap svg")));
     if (SHOT) await p.screenshot({path: `${SHOT}/redeem-${w}.png`});
     await p.click("[data-overclose]"); await rec(bread2);
-    check(tag + " 持っている人の名前から、その人のカードへ", !!(await p.$(`#pg-${bread2} .more .who-row [data-person]`)));
+    check(tag + " 持っている人の名前は、作った人でなければ記録に出ない", !(await p.$(`#pg-${bread2} .more .who-row [data-person]`)));
+    check(tag + " 記録に作った日が出る（投げ銭の回数は出さない）", /作った日\s*\d{4}年\d{1,2}月\d{1,2}日/.test(await p.textContent(`#pg-${bread2} .more`)) && !/回・\d+ jeni/.test(await p.textContent(`#pg-${bread2} .more`)));
+    { // 持っているカード：その人が「みんなに見せる」にしたものだけ、プロフィールから見える
+      const r = await p.evaluate(id => { const S = __jt.S, c = S.cards[id], P = __jt.P, x = c.copies.find(y => y.owner === __jt.me); __jt.emit(__jt.me, {t: "vis", card: id, vis: "show"});
+        const who = __jt.me, other = Object.values(P).map(u => u.pk).find(pk => pk !== who && pk !== c.by); __jt.me = other; __jt.person(who);
+        const a = [...document.querySelectorAll("#sheet .box h3")].some(h => /持っているカード/.test(h.textContent)) && !!document.querySelector(`#sheet .mini[data-detail="${id}"]`);
+        __jt.me = who; __jt.emit(who, {t: "vis", card: id, vis: "hide"}); __jt.me = other; __jt.person(who);
+        const b = !document.querySelector(`#sheet .mini[data-detail="${id}"]`); __jt.me = who; __jt.emit(who, {t: "vis", card: id, vis: x.vis || "show"}); return a && b; }, bread2);
+      check(tag + " 見せると決めた持っているカードはプロフィールから見え、かくすと見えない", r);
+      await p.evaluate(() => __jt.closeSheet()); await p.evaluate(id => __jt.detail(id), bread2); await rec(bread2); }
     await p.click(`#pg-${bread2} [data-redeem]`); await p.waitForTimeout(200);
     const usedBefore = await p.evaluate(id => __jt.S.cards[id].copies.filter(x => x.used).length, bread2);
     await p.click("[data-shopread]"); await p.waitForTimeout(200);
@@ -427,7 +436,7 @@ async function routeMB(p) {
     check(tag + " 招待のリンクから参加すると 1,000 jeni", /1,000 jeni が届きました/.test(await p.textContent("#sheet")) && await p.evaluate(() => __jt.S.users["e".repeat(64)].member));
     await p.click("#sheet [data-close]"); await p.selectOption("#who", K("a")); await p.waitForTimeout(150);
     // きまりの版・記録の控え（書き出し・要約を刻む）・ウォレットの場所
-    check(tag + " 出来事にきまりの版が付く", await p.evaluate(() => __jt.EV.every(e => JSON.parse(e.content).v === 4)));
+    check(tag + " 出来事にきまりの版が付く", await p.evaluate(() => __jt.EV.every(e => JSON.parse(e.content).v === 5)));
     await p.click(".me [data-me]"); await p.waitForTimeout(150);
     check(tag + " わたしのカード：記録の控え（書き出す・刻む）", !!(await p.$("[data-export]")) && /刻んだ要約 1日分/.test(await p.textContent("#sheet")));
     await p.click("[data-anchor]"); await p.waitForTimeout(150);
@@ -443,7 +452,7 @@ async function routeMB(p) {
     await p.click("#sheet [data-close]");
     const rad = await id("朝採り大根 3本セット");
     await p.evaluate(id => __jt.detail(id), rad); await rec(rad);
-    check(tag + " カードの記録：刻んだ指紋に入っている証明", /日目の指紋に入っています（その日にはもうあった、と確かめられます・証明 \d段）/.test(await p.textContent(`#pg-${rad} .more`)));
+    check(tag + " カードの記録：刻んだ指紋に入っている証明", /刻んだ記録\s*\d+日目にはあった/.test(await p.textContent(`#pg-${rad} .more`)));
     await p.click("#sheet [data-close]");
     check(tag + " 名前の前にプロフィールアイコン（角丸の四角）", await p.evaluate(() => { const a = document.querySelector("#home .list .avs"); return !!a && getComputedStyle(a).borderRadius !== "50%"; }));
     // 近く：現在地から近い順（ほかの項目と同じ一覧・距離つき）
@@ -532,7 +541,16 @@ async function routeMB(p) {
     await lp(`#pg-${shop} [data-lp="hold"]`); await p.waitForTimeout(300);
     check(tag + " 長押しでまた常連になる", !!(await p.$(`#pg-${shop} [data-leave]`)) && await bal() === kb1);
     await rec(shop);
-    check(tag + " 記録は「常連の人」、譲る・贈るは出ない", /常連の人/.test(await p.textContent(`#pg-${shop} .more`)) && !(await p.$(`#pg-${shop} [data-giftask]`)));
+    check(tag + " 常連の人の名前は出さない・譲る・贈るは出ない", !/常連の人/.test(await p.textContent(`#pg-${shop} .more`)) && !(await p.$(`#pg-${shop} [data-giftask]`)));
+    { // 有効期限：過ぎると新しく持てない（作るときだけ決める）
+      const r = await p.evaluate(() => { const who = __jt.me, ok = e => !!__jt.S.cards[e.id]; const t = __jt.clock;
+        const bad = __jt.emit(who, {t: "card", kind: "text", title: "期限が近すぎ", price: 0, body: "", exp: t + 10});
+        const c = __jt.emit(who, {t: "card", kind: "text", title: "期限つき", price: 0, body: "", exp: __jt.clock + 3700});
+        const other = Object.values(__jt.P).map(u => u.pk).find(pk => pk !== who && __jt.S.users[pk] && __jt.S.users[pk].member);
+        for (let i = 0; i < 130; i++) __jt.emit(who, {t: "vis", card: "none", vis: "show"});   // 時を進める
+        __jt.emit(other, {t: "hold", card: c.id}); const late = __jt.S.cards[c.id].copies.length === 0;
+        return !ok(bad) && ok(c) && late; });
+      check(tag + " 有効期限：近すぎる期限は受けつけず、過ぎると新しく持てない", r); }
     await p.click("#sheet [data-close]");
     await p.click('[data-f="shop"]');
     check(tag + " お店の項目", /Bakery_Haru/.test(await p.textContent("#home .list")) && !/在来種/.test(await p.textContent("#home .list")));
