@@ -49,14 +49,16 @@ async function blossom(page) {
     r.fulfill({status: 404, headers: CORS, body: ""}); });
 }
 let VID = ""; try { if (process.env.MB_DIST) { VID = path.join(os.tmpdir(), "jeni-live150.mp4"); if (!fs.existsSync(VID)) cp.execSync(`ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=30 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 150 -c:v libx264 -preset ultrafast -b:v 3M -c:a aac -b:a 128k -pix_fmt yuv420p ${VID}`); } } catch (e) { VID = ""; }
+let HOLDREQ = 0; const MUTED = new Map();   // 止めている端末 → あとで渡す記録（その端末にだけ、しばらく届かない）
 async function relay(page) {
   page.on("websocket", () => {});
   await page.routeWebSocket(/.*/, ws => {
     if (!/^wss:\/\/(relay\.damus\.io|nos\.lol|relay\.primal\.net|relay\.nostr\.band)\//.test(ws.url() + "/")) realSockets++;
     if (down) { ws.close(); return; }
     ws.onMessage(m => { const d = JSON.parse(m);
-      if (d[0] === "REQ") { const f = d[2]; for (const e of store.filter(e => match(f, e)).sort((a, b) => b.created_at - a.created_at).slice(0, f.limit || 500)) ws.send(JSON.stringify(["EVENT", d[1], e])); ws.send(JSON.stringify(["EOSE", d[1]])); subs.add({ws, id: d[1], f}); }
-      if (d[0] === "EVENT") { const e = d[1]; if (!store.some(x => x.id === e.id)) { store.push(e); for (const s of subs) if (match(s.f, e)) try { s.ws.send(JSON.stringify(["EVENT", s.id, e])); } catch (x) {} } ws.send(JSON.stringify(["OK", e.id, true, ""])); }
+      if (d[0] === "REQ" && HOLDREQ) { const wait = HOLDREQ; setTimeout(() => { const f = d[2]; for (const e of store.filter(e => match(f, e)).sort((a, b) => b.created_at - a.created_at).slice(0, f.limit || 500)) ws.send(JSON.stringify(["EVENT", d[1], e])); ws.send(JSON.stringify(["EOSE", d[1]])); subs.add({ws, id: d[1], f, page}); }, wait); return; }   // 中継の返事が遅いとき（開いた直後にまだ記録が届いていない）
+      if (d[0] === "REQ") { const f = d[2]; for (const e of store.filter(e => match(f, e)).sort((a, b) => b.created_at - a.created_at).slice(0, f.limit || 500)) ws.send(JSON.stringify(["EVENT", d[1], e])); ws.send(JSON.stringify(["EOSE", d[1]])); subs.add({ws, id: d[1], f, page}); }
+      if (d[0] === "EVENT") { const e = d[1]; if (!store.some(x => x.id === e.id)) { store.push(e); for (const s of subs) if (match(s.f, e)) { if (MUTED.has(s.page)) { MUTED.get(s.page).push(() => s.ws.send(JSON.stringify(["EVENT", s.id, e]))); continue; } try { s.ws.send(JSON.stringify(["EVENT", s.id, e])); } catch (x) {} } } ws.send(JSON.stringify(["OK", e.id, true, ""])); }
     });
   });
 }
@@ -327,11 +329,13 @@ async function relay(page) {
     await until(bp, id => !!__jt.S.cards[id], 8000, rwa); await bp.click("[data-overclose]").catch(() => {});
     await bp.evaluate(id => __jt.detail(id), rwa); await wait(300);
     await bp.evaluate(id => document.querySelector(`#pg-${id} [data-lp="hold"]`).dispatchEvent(new PointerEvent("pointerdown", {bubbles: true})), rwa); await wait(1400);
+    MUTED.set(a, []);   // 作った人の開いている画面には、受け取りの番号がまだ届いていない（その端末に記録が残っていない）状態にする
     await bp.click(`#pg-${rwa} [data-redeem]`); await wait(600);
     const usedLink = await bp.evaluate(id => { const m = document.getElementById("over").textContent.match(/番号：([0-9a-f]{16})/); return m && `${id}.${m[1]}`; }, rwa);
     check("受け取りの QR はこのページの #used=（読めないときの番号つき）", !!usedLink && /読めないときの番号/.test(await bp.textContent("#over")));
-    const a4 = await open(A, "#used=" + usedLink); await wait(1500);
-    check("作った人が読むと「使った」になる", await until(a4, id => __jt.S.cards[id].copies.some(x => x.used), 8000, rwa));
+    HOLDREQ = 3000; const a4 = await open(A, "#used=" + usedLink); await wait(1500); HOLDREQ = 0;
+    { const q = MUTED.get(a) || []; MUTED.delete(a); for (const f of q) try { f(); } catch (x) {} }   // 中継の返事が遅く、読んだ時点で記録がまだ届いていなくても
+    check("作った人が読むと「使った」になる（開いた直後で記録が届く前に読んでも、届くのを待って記録する）", await until(a4, id => !!__jt.S.cards[id] && __jt.S.cards[id].copies.some(x => x.used), 15000, rwa));
     check("持っている人の側でも「使った」", await until(bp, id => __jt.S.cards[id].copies.some(x => x.used), 8000, rwa));
     await a4.close();
     // ---- 仲間の輪：中身は輪の人だけが読める（中継には封のまま） ----
