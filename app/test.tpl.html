@@ -2627,23 +2627,41 @@ function onScan(text) {
 function handleLink(kind, val) {
   if (!LV.me) { PENDING = [kind, val]; return startSheet(); }
   const [a, b2, c3] = val.split(".");
-  if (kind === "card") { if (S.cards[a]) return detail(a); return toast("カードを探しています…（まだ届いていません）"); }
+  // 開いた直後でまだ記録が届いていないときは、届くまで待ってから開く（15秒まで）
+  const later = (msg, fail) => { const first = !LINKT[val]; if (first) LINKT[val] = Date.now();
+    if (LIVE && Date.now() - LINKT[val] < 15000) { if (first) toast(msg); return void setTimeout(() => handleLink(kind, val), 300); }
+    delete LINKT[val]; return toast(fail); };
+  if (kind === "card") { if (S.cards[a]) { delete LINKT[val]; return detail(a); } return later("カードを探しています…", "カードが見つかりません（つながりを確かめて、もう一度開いてください）"); }
   if (kind === "tip" || kind === "hold" || (kind === "pay" && !b2)) { if (!S.cards[a]) { PENDING = [kind, val]; return toast("カードを探しています…（まだ届いていません）"); } return quickSheet(a); }
   if (kind === "me") {
     if (a === me) return meCard();
+    if (LIVE && !LV.synced() && !(S.users[a] && S.users[a].member)) return later("相手を確かめています…", "相手の記録が届きません（つながりを確かめて、もう一度開いてください）");   // 届く前に「認める」を出さない
+    delete LINKT[val];
     const u = S.users[a];
     if (U().member && (!u || !u.member)) return confirmVouch(a);
     return personCard(a);
   }
   if (kind === "pay") { const c = S.cards[a]; if (!c) { PENDING = [kind, val]; return toast("カードを探しています…"); } return buySheet(a, b2); }
-  if (kind === "used") { const c = S.cards[a]; if (!c || c.by !== me) return toast("自分のカードの受け取りだけ読めます"); return useCode(a, b2); }
+  if (kind === "used") return useWhenReady(a, b2);
   if (kind === "join") return joinWith(a, c3);
   if (kind === "genesis") { emit(me, {t: "genesis", code: a}); if (U().member) { home(); return joined(); } return toast("はじまりの番号が合いません（もう始まっています）"); }
 }
-let PENDING = null;
+let PENDING = null; const LINKT = Object.create(null);
 function confirmVouch(pk) {
   openOver(`<h2 class="rh">この人を認める</h2><p class="sub">${esc(nameOf(pk))} さん（${pk.slice(0, 8)}…）を認めて参加してもらいます。${RULE.start.toLocaleString("ja-JP")} jeni が届きます。あなたが認められるのは${RULE.vmax(U())}人まで（あと${Math.max(0, RULE.vmax(U()) - U().vouched.length)}人）。会ったことのある人だけにしてください。</p>
     <button type="button" class="big" data-vouch="${pk}">認める</button>`);
+}
+// 受け取りのQRを読んだとき：開いた直後や通信が遅いときは、持っている人の「受け取りの番号」がまだ届いていないことがある。
+// 届くまで待ってから記録する（15秒まで）。届かなければ、理由を伝えて何もしない（jeni も「使った」も動かない）
+function useWhenReady(id, code, t0 = 0) {
+  const c = S.cards[id], lock = sha256hex(code), ready = c && c.by === me && c.copies.some(y => !y.used && y.redeem && y.redeem.lock === lock);
+  if (ready) return useCode(id, code);
+  if (c && c.by !== me && (!LIVE || LV.synced())) return toast("自分のカードの受け取りだけ読めます");
+  if (!t0) { t0 = Date.now(); if (LIVE) toast("受け取りを確かめています…"); }
+  if (LIVE && Date.now() - t0 < 15000) return setTimeout(() => useWhenReady(id, code, t0), 300);
+  if (!c) return toast("カードが見つかりません（つながりを確かめて、もう一度読んでください）");
+  if (c.by !== me) return toast("自分のカードの受け取りだけ読めます");
+  return toast("受け取りの番号が届いていません（持っている人の画面がつながっているか確かめて、もう一度読んでください。期限切れ・使い終わりのときも読めません）");
 }
 function useCode(id, code) {
   const c = S.cards[id], x = c.copies.find(y => !y.used && y.redeem && y.redeem.lock === sha256hex(code));
