@@ -25,12 +25,15 @@
     saleMax: 600,       // その場で売るカードの QR が使える長さ（秒）の上限
     founders: [],       // 最初の人たち（だれにも認められずに参加できる）。試験のはじめに決める
     flagsToHide: 2,     // 危ないカード・会話を隠すのに要る知らせの数（実績のある別々の人から）
+    epMax: 8000, epsMax: 2000,   // つづくの1回の長さ（封をした輪の回も入る長さ）・回の数の上限
     redeemMax: 600,     // 現物を引き換える QR が使える長さ（秒）の上限
     commentMax: 500,
     inviteMax: 7 * 86400,   // 招待のリンク・QR が使える長さ（秒）の上限
   };
   R.vmax = u => R.vouchBy[Math.min((u && u.depth) || 0, R.vouchBy.length - 1)];   // いまの版で、その人が認められる人数
-  const KINDS = ["rwa", "event", "service", "music", "video", "picture", "text", "app", "shop", "org", "project", "other"];
+  const KINDS = ["rwa", "event", "service", "music", "video", "picture", "text", "app", "series", "shop", "org", "project", "other"];
+  // つづく（更新されていく1枚）の印：日記・連載・旅の記録・育てる作る・活動報告
+  const MARKS = ["diary", "serial", "travel", "grow", "report"];
   // つなぐカード：ほかのカードを束ねる。プロジェクトはだれでも自分のカードをつなげる。お店・会社や団体は、作った人だけが自分のカードをつなぐ
   const BUNDLE = ["project", "shop", "org"], OPEN_BUNDLE = ["project"];
   const COUNTED = ["rwa", "event", "service"];   // 数があるもの（持った人に1回）。イベントの定員・サービスの枠もいる
@@ -126,6 +129,15 @@
         ok(e, c.t); continue;
       }
       // 会話：カードの公開の会話（コメント）。参加している人だけ。輪のカードは輪の人だけ
+      // つづく：作った人だけが回を足す・直す。直すと、直す前の題と本文を残す（持った人が確かめられる）
+      if (c.t === "ep" || c.t === "epedit") {
+        const card = S.cards[c.card]; if (!card || card.kind !== "series" || card.gone || e.pubkey !== card.by) continue;
+        const title = str(c.title, 80).trim(), body = str(c.body, R.epMax).trim();   // 写真だけの回もある（写真は中身の記録に置く）
+        if (c.t === "ep") { if (card.eps.length >= R.epsMax) continue; card.eps.push({id: e.id, at: t, title, body}); ok(e, "ep"); continue; }
+        const ep = card.eps.find(x => x.id === c.ep); if (!ep || (ep.title === title && ep.body === body)) continue;
+        (ep.history = ep.history || []).push({at: t, title: ep.title, body: ep.body}); if (ep.history.length > 30) ep.history.shift();
+        ep.title = title; ep.body = body; ok(e, "epedit"); continue;
+      }
       if (c.t === "comment") {
         const card = S.cards[c.card], text = str(c.text, R.commentMax).trim();
         if (!card || card.hidden || card.gone || !me.member || !text) continue;
@@ -172,6 +184,7 @@
         if (c.circle !== undefined) { const ci = S.circles[c.circle]; if (!ci || !ci.members.includes(e.pubkey)) continue; card.circle = ci.id; }
         // その場で売る：一度きりの番号（の要約）と期限。番号を知っている人（QR を読んだ人）だけが持てる。持つと同時に受け取り済み
         if (c.kind === "project") { card.want = str(c.want, 200); card.state = "doing"; }
+        if (c.kind === "series") { card.mark = MARKS.includes(c.mark) ? c.mark : "diary"; card.eps = []; }
         if ((c.kind === "event" || c.kind === "service") && supply == null) continue;
         if (BUNDLE.includes(c.kind) && (c.price !== 0 || supply != null)) continue;   // つなぐカードは無料・数なし。持つ＝常連・会員・仲間になる（知らせが届く）   // イベントは定員、サービスは枠がいる。持つ＝参加券・受ける券
         if (AT.includes(c.kind)) {
@@ -358,6 +371,6 @@
     return path;
   }
   const merkleCheck = (id, path, root) => path.reduce((h, s) => pairHash(h, s), id) === root;
-  const api = {R, merkleRoot, merkleProof, merkleCheck, KINDS, BUNDLE, COUNTED, AT, reduce, sha256hex};
+  const api = {R, merkleRoot, merkleProof, merkleCheck, KINDS, MARKS, BUNDLE, COUNTED, AT, reduce, sha256hex};
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.JeniRules = api;
 })(typeof self !== "undefined" ? self : this);
