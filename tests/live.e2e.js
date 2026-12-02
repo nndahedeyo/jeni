@@ -432,6 +432,15 @@ async function relay(page) {
         await bp.evaluate(id => { __jt.closeSheet(); __jt.detail(id); }, sid); await wait(500);
         await bp.evaluate(id => document.querySelector(`.eps [data-epread="${id}:1"]`).click(), sid);
         return until(bp, () => { const im = document.querySelector(".rdr .rdp img"); return !!im && /^blob:/.test(im.src) && im.complete && im.naturalWidth > 0; }, 15000); })());
+      await bp.evaluate(() => { const x = document.querySelector(".rdr [data-rdclose]"); if (x) x.click(); });
+      // 直す（輪）：直した題と本文も封をして置き、輪の人には直す前も読める
+      await a.evaluate(id => { __jt.closeSheet(); __jt.detail(id); }, sid); await wait(300);
+      await a.evaluate(id => document.querySelector(`.eps [data-epread="${id}:1"]`).click(), sid); await wait(300); await a.click(".rdr [data-epedit]"); await wait(300);
+      await a.fill("#ep-title", "湖のほとりで"); await a.click("[data-epgo]"); await wait(1500);
+      check("つづく（輪）：直した回も封をして中継へ（中継からは読めない）", store.some(e => e.content.includes('"t":"epedit"')) && !store.some(e => e.content.includes("湖のほとりで")));
+      check("つづく（輪）：輪の人には直した題と、直す前の題が読める", await until(bp, id => { const c = __jt.S.cards[id]; if (!c || !c.eps[0].history) return false; const d = __jt.DEC; return true; }, 10000, sid) && await (async () => {
+        await bp.evaluate(id => { __jt.closeSheet(); __jt.detail(id); }, sid); await wait(600); await bp.evaluate(id => document.querySelector(`.eps [data-epread="${id}:1"]`).click(), sid);
+        return until(bp, () => { const r = document.querySelector(".rdr"); return !!r && /湖のほとりで/.test(r.textContent) && /湖についた/.test((r.querySelector(".rdhist") || {}).textContent || ""); }, 10000); })());
       await bp.evaluate(() => { const x = document.querySelector(".rdr [data-rdclose]"); if (x) x.click(); }); }
     // 輪から外すと、作った人の端末が新しいかぎを残りの人にだけ配る：外された人は、そのあとの中身を読めない（前の中身は読める）
     { const cid = await a.evaluate(() => Object.values(__jt.S.circles).find(c => c.name === "身内").id);

@@ -573,6 +573,16 @@ async function routeMB(p) {
       const who = await p.evaluate(id => { const w = __jt.me; __jt.me = __jt.S.cards[id].by; __jt.detail(id); return w; }, sid); await p.waitForTimeout(300);
       await p.click(`#pg-${sid} [data-epadd]`); await p.fill("#ep-title", "葉が増えた"); await p.fill("#ep-body", "本葉が五枚。"); await p.click("[data-epgo]"); await p.waitForTimeout(300);
       check(tag + " つづく：作った人が回を足すと、第4回がいちばん上に", (await p.$eval(`#pg-${sid} .ep .eph b`, x => x.textContent)) === "第4回" && /葉が増えた/.test(await p.textContent(`#pg-${sid} .eps`)));
+      // 直す：ほかのカードと同じく直せる。直した日と直す前の題・本文は記録に残る
+      await p.click(`#pg-${sid} .eps [data-epread="${sid}:4"]`); await p.waitForTimeout(300); await p.click(".rdr [data-epedit]"); await p.waitForTimeout(200);
+      check(tag + " つづく：直す画面に今の題と本文が入っている", await p.inputValue("#ep-title") === "葉が増えた" && await p.inputValue("#ep-body") === "本葉が五枚。");
+      await p.fill("#ep-title", "本葉が出た"); await p.click("[data-epgo]"); await p.waitForTimeout(300);
+      check(tag + " つづく：直すと新しい題になり、直す前が記録に残る", await p.evaluate(id => { const x = __jt.S.cards[id].eps[3]; return x.title === "本葉が出た" && x.history.length === 1 && x.history[0].title === "葉が増えた"; }, sid) && /直しあり/.test(await p.textContent(`#pg-${sid} .eps`)));
+      await p.click(`#pg-${sid} .eps [data-epread="${sid}:4"]`); await p.waitForTimeout(300);
+      check(tag + " つづく：読む画面に直した日と「直す前を見る」", await p.evaluate(() => { const r = document.querySelector(".rdr"); return /直した日/.test(r.textContent) && /葉が増えた/.test(r.querySelector(".rdhist").textContent); }));
+      await p.click(".rdr [data-rdclose]");
+      const ng = await p.evaluate(([w, id]) => { const x = __jt.S.cards[id].eps[3]; __jt.emit(w, {t: "epedit", card: id, ep: x.id, title: "勝手に", body: ""}); return __jt.S.cards[id].eps[3].title === "本葉が出た"; }, [who, sid]);
+      check(tag + " つづく：作った人でなければ回を直せない", ng);
       await p.evaluate(([w, id]) => { __jt.me = w; __jt.detail(id); }, [who, sid]); await p.waitForTimeout(200); }
     await p.click("#sheet [data-close]");
     await p.click('[data-f="shop"]');

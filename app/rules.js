@@ -129,11 +129,14 @@
         ok(e, c.t); continue;
       }
       // 会話：カードの公開の会話（コメント）。参加している人だけ。輪のカードは輪の人だけ
-      // つづく：作った人だけが回を足す。足すだけで、前の回は変えられない（持った人が知らないうちに中身が変わらない）
-      if (c.t === "ep") {
-        const card = S.cards[c.card]; if (!card || card.kind !== "series" || card.gone || e.pubkey !== card.by || card.eps.length >= R.epsMax) continue;
-        const title = str(c.title, 80).trim(), body = str(c.body, R.epMax).trim(); if (!title && !body) continue;
-        card.eps.push({id: e.id, at: t, title, body}); ok(e, "ep"); continue;
+      // つづく：作った人だけが回を足す・直す。直すと、直す前の題と本文を残す（持った人が確かめられる）
+      if (c.t === "ep" || c.t === "epedit") {
+        const card = S.cards[c.card]; if (!card || card.kind !== "series" || card.gone || e.pubkey !== card.by) continue;
+        const title = str(c.title, 80).trim(), body = str(c.body, R.epMax).trim();   // 写真だけの回もある（写真は中身の記録に置く）
+        if (c.t === "ep") { if (card.eps.length >= R.epsMax) continue; card.eps.push({id: e.id, at: t, title, body}); ok(e, "ep"); continue; }
+        const ep = card.eps.find(x => x.id === c.ep); if (!ep || (ep.title === title && ep.body === body)) continue;
+        (ep.history = ep.history || []).push({at: t, title: ep.title, body: ep.body}); if (ep.history.length > 30) ep.history.shift();
+        ep.title = title; ep.body = body; ok(e, "epedit"); continue;
       }
       if (c.t === "comment") {
         const card = S.cards[c.card], text = str(c.text, R.commentMax).trim();
