@@ -135,7 +135,6 @@ body.lite .mods,body.lite .menu [data-f]:not([data-f="all"]):not([data-f="people
 .rdr.manga{background:#111;color:#eee}.rdr.manga .rdh{background:rgba(17,17,17,.8);color:#eee}.rdr.manga .rdb{color:var(--ink);background:var(--bg);border-radius:16px 16px 0 0}
 .mpg{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;height:calc(100dvh - 52px);overscroll-behavior-x:contain}.mpg .mp{flex:0 0 100%;scroll-snap-align:center;display:grid;place-items:center}.mpg img{max-width:100%;max-height:100%;object-fit:contain}
 .rdr.bare .rdh{opacity:0;pointer-events:none}
-.marks{flex-wrap:wrap}.marks button{display:grid;gap:0;text-align:left}.marks button small{font-size:10px;color:var(--mute);font-weight:400}
 .pill{white-space:nowrap;flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;min-height:40px;padding:0 14px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px}
 .pill.go{background:var(--leaf);border-color:var(--leaf);color:var(--bg)}
 .pill.warn{color:var(--warn)}
@@ -431,6 +430,11 @@ button.link{border:0;background:none;color:var(--leaf);text-decoration:underline
   <symbol id="i-music" viewBox="0 0 24 24"><circle cx="7" cy="17" r="2.5"/><circle cx="17" cy="15" r="2.5"/><path d="M9.5 17V6l10-2v11"/></symbol>
   <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></symbol>
   <symbol id="i-picture" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 18 6-5 4 3 3-2 4 3"/></symbol>
+  <symbol id="i-m-diary" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/></symbol>
+  <symbol id="i-m-serial" viewBox="0 0 24 24"><path d="M3 5.5c3-1.2 6-1 9 1 3-2 6-2.2 9-1v13.5c-3-1.2-6-1-9 1-3-2-6-2.2-9-1Z"/><path d="M12 6.5V20"/></symbol>
+  <symbol id="i-m-travel" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2Z"/><path d="M9 4v14M15 6v14"/></symbol>
+  <symbol id="i-m-grow" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12c0-4 3-6.5 7.5-6.5 0 4-3 6.5-7.5 6.5Z"/><path d="M12 14.5c0-3.2-2.3-5.5-6.5-5.5 0 3.2 2.3 5.5 6.5 5.5Z"/></symbol>
+  <symbol id="i-m-report" viewBox="0 0 24 24"><path d="M4 10v4h3l6 4V6l-6 4Z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
   <symbol id="i-series" viewBox="0 0 24 24"><rect x="4" y="6" width="12" height="14" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v12"/><path d="M7 11h6M7 15h4"/></symbol>
   <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18Z"/><path d="M14 7l3 3"/></symbol>
   <symbol id="i-project" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 13c0-4-3-6-7-6 0 4 3 6 7 6Z"/><path d="M12 10c0-3.5 2.5-5.5 7-5.5 0 3.5-2.5 5.5-7 5.5Z"/><path d="M7 21h10"/></symbol>
@@ -1364,7 +1368,7 @@ root.JENI_EN = [
   ["相手を確かめています…", "Checking this person…"], ["相手の記録が届きません（つながりを確かめて、もう一度開いてください）", "This person's record hasn't arrived (check your connection and open again)"],
   ["この受け取りは、もう記録しました", "This receipt is already recorded"], ["このQRは期限が切れています（5分）。もう一度出してもらってください", "This QR has expired (5 min). Ask them to show it again"],
   ["このQRは読めません（もう一度出してもらってください）", "This QR can't be read (ask them to show it again)"], ["このQRは本物ではありません", "This QR isn't genuine"],
-  ["つづく", "Ongoing"], ["日記", "Diary"], ["連載", "Serial"], ["旅の記録", "Travel log"], ["育てる・作る", "Growing & making"], ["活動報告", "Updates"],
+  ["つづく", "Ongoing"], ["日記", "Diary"], ["連載", "Serial"], ["旅", "Travel"], ["育てる", "Growing"], ["活動", "Updates"],
   ["暮らし・ブログ", "Daily life · blog"], ["小説・漫画・講座など", "Stories, comics, lessons"], ["行った先ごとに", "Stop by stop"], ["子育て・植物・制作の過程", "Kids, plants, works in progress"], ["お店・団体の近況", "News from a shop or group"],
   ["どんな記録か（回はあとから足していきます）", "What it records (add entries later)"], ["印", "Mark"], ["第{#}回", "No. $1"], ["第{#}回まで・{*}", "Up to No. $1 · $2"], ["まだ回がありません", "No entries yet"],
   ["前の回（{#}回）", "Earlier entries ($1)"], ["回を足す", "Add an entry"], ["第{#}回を足す", "Add entry No. $1"], ["「{*}」に足します。足した回は、あとから変えられません（持っている人に知らせが届きます）。", "Adds to “$1”. Entries can't be changed later (holders are notified)."],
@@ -1671,9 +1675,8 @@ const G = "M0,1.0000 A1.0000,1.0000 0 0 1 1.0000,0.0000 A0.6180,0.6180 0 0 1 1.6
 const KIND = {rwa: "現物", event: "イベント", service: "体験・サービス", music: "音楽", video: "動画", picture: "写真", text: "文章", app: "アプリ", series: "つづく", shop: "お店", org: "会社・団体", project: "プロジェクト", other: "そのほか"};
 const BUNDLE = ["project", "shop", "org"];
 // つなぐカードを持つ＝常連・会員・仲間になる（無料・いつでもやめられる・新しくつながったカードの知らせが届く）
-// つづくの印（厳選・重なるものはまとめる）：日記（暮らし・ブログ）・連載（小説・漫画・講座）・旅の記録・育てる作る（子育て・植物・制作の過程）・活動報告（お店・団体の近況）
-const MARK = {diary: "日記", serial: "連載", travel: "旅の記録", grow: "育てる・作る", report: "活動報告"};
-const MARKHINT = {diary: "暮らし・ブログ", serial: "小説・漫画・講座など", travel: "行った先ごとに", grow: "子育て・植物・制作の過程", report: "お店・団体の近況"};
+// つづくの印（厳選・重なるものはまとめた5つ）：日記（暮らし・ブログ）・連載（小説・漫画・講座）・旅・育てる（子育て・植物・制作の過程）・活動（お店・団体の近況）
+const MARK = {diary: "日記", serial: "連載", travel: "旅", grow: "育てる", report: "活動"};
 const KEEP = {shop: ["常連", "常連になる"], org: ["会員", "会員になる"], project: ["仲間", "仲間になる"]};   // つなぐカード（ほかのカードを束ねる）
 
 /* ---- 見本の人たちと、はじめの記録（この画面の中だけ。どこにも送らない） ---- */
@@ -2081,7 +2084,7 @@ function pageHtml(c) {
   // つづく：新しい回から。はじめは2回まで、続きは「前の回」で開く
   const epOf = x => c.circle && isSealed(x.body) ? (DEC[x.body] || {title: "", body: "（輪の人だけが読めます）"}) : x;
   const eps = c.kind === "series" ? (() => { const all = [...(c.eps || [])].map((x, i) => ({...epOf(x), id: x.id, n: i + 1, at: x.at})).reverse(), open = EPOPEN.has(c.id), shown = open ? all : all.slice(0, 2);
-    return `<section class="box eps"><h3>${icon("series")}${MARK[c.mark] || "つづく"}<small class="sub">${all.length ? `第${all.length}回まで・${dateOf(all[0].at)}` : "まだ回がありません"}</small></h3>
+    return `<section class="box eps"><h3>${icon("m-" + (MARK[c.mark] ? c.mark : "diary"))}${MARK[c.mark] || "つづく"}<small class="sub">${all.length ? `第${all.length}回まで・${dateOf(all[0].at)}` : "まだ回がありません"}</small></h3>
       ${shown.map(x => { const em = EPMED[x.id], np = em ? em.pics.length : 0;
         return `<button type="button" class="ep" data-epread="${c.id}:${x.n}">${em && em.img ? `<span class="epth" style="background-image:url('${em.img}')">${np > 1 ? `<i>${em.rtl ? "漫画 " : "＋"}${em.rtl ? np + "p" : np - 1}</i>` : ""}</span>` : ""}<span class="epx"><span class="eph"><b>第${x.n}回</b><small>${dateOf(x.at)}</small></span>${x.title ? `<span class="ept">${esc(x.title)}</span>` : ""}${x.body ? `<span class="epb">${esc(x.body)}</span>` : ""}</span></button>`; }).join("")}
       ${all.length > 2 && !open ? `<button type="button" class="link" data-epall="${c.id}">前の回（${all.length - 2}回）</button>` : ""}
@@ -2767,7 +2770,7 @@ const sampleChips = (k, attr) => LIVE || !SAMPLES[k] ? "" : `<div class="chips">
 const GROUPS = [
   ["thing", "もの・体験", "rwa", ["rwa", "event", "service"], "数があるもの。持った人に1回（受け取る・参加する・受ける）"],
   ["data", "データ", "data", ["picture", "music", "video", "text", "app"], "何度でも受け取れるもの"],
-  ["series", "つづく", "series", ["series"], "更新されていく1枚（日記・連載・旅の記録など）"],
+  ["series", "つづく", "series", ["series"], "更新されていく1枚（日記・連載・旅など）"],
   ["bundle", "つなぐ", "bundle", ["shop", "org", "project"], "ほかのカードを束ねて並べる"],
   ["sale", "その場で売る", "sale", ["sale"], "写真と値段で、一度きりのQR"],
 ];
@@ -2788,7 +2791,8 @@ function make() {
   const g = groupOf(MK.mode);
   const top = `<div class="mk-g" role="tablist" aria-label="作るもの">${GROUPS.map(([gk, l, ic, ks]) => `<button type="button" role="tab" data-mk="${g[0] === gk ? MK.mode : ks[0]}" aria-pressed="${g[0] === gk}" aria-selected="${g[0] === gk}">${icon(ic)}<span>${l}</span></button>`).join("")}</div>`;
   const k = MK.mode, sale = k === "sale", media = k === "music" || k === "video", needImg = sale || k === "picture", thing = g[0] === "thing", bundle = g[0] === "bundle";
-  const kinds = g[3].length > 1 ? `<div class="mk-k" role="group" aria-label="${g[1]}の種類">${g[3].map(x => `<button type="button" data-mk="${x}" aria-pressed="${k === x}">${icon(x)}${KIND[x]}</button>`).join("")}</div>` : "";
+  const kinds = k === "series" ? `<div class="mk-k" role="group" aria-label="つづくの種類">${Object.keys(MARK).map(x => `<button type="button" data-mark="${x}" aria-pressed="${(MK.mark || "diary") === x}">${icon("m-" + x)}${MARK[x]}</button>`).join("")}</div>`
+    : g[3].length > 1 ? `<div class="mk-k" role="group" aria-label="${g[1]}の種類">${g[3].map(x => `<button type="button" data-mk="${x}" aria-pressed="${k === x}">${icon(x)}${KIND[x]}</button>`).join("")}</div>` : "";
   const bodyL = {text: "本文", app: "どんなアプリか", project: "何をめざすか", series: "どんな記録か（回はあとから足していきます）"}[k] || (k === "picture" || media || sale ? "" : "説明");
   const whenL = {event: "日時", service: "日時・受けられる日", shop: "営業の日・時間"}[k], placeL = {rwa: "受け取る場所", event: "場所", service: "場所", shop: "場所", place: "どこ"}[k];
   openSheet(`<button type="button" class="back" data-close>${icon("back")}一覧へ</button>
@@ -2806,7 +2810,6 @@ function make() {
       ${LIVE ? "" : `<div class="chips"><span class="sub">見本：</span><button type="button" data-msample="${k === "music" ? "media/rain.mp3" : "media/field.mp4"}">${k === "music" ? "雨の音" : "畑の動画"}</button></div>`}
       <label class="fl">またはリンク（${LIVE ? "YouTube・Vimeo" : `YouTube・${k === "music" ? "音" : "動画"}のファイルの https`}）<input id="m-src" type="url" maxlength="300" value="${esc(/^https:/.test(MK.src || "") ? MK.src : "")}" placeholder="https://…" ${MK.media ? "disabled" : ""}></label>
       <p class="sub" style="font-size:11px;margin:-4px 0 0">${k === "music" ? "音はよい音質にそろえて置きます" : "動画は軽くして置きます（長いほど時間がかかるので、開いたままに）"}。${MK.circle ? "" : "リンクを知る人はだれでも見られます。"}自分で作ったか、権利のあるものだけに。元のファイルは手元に残してください。</p>` : ""}
-    ${k === "series" ? `<div class="fl"><span>印</span><div class="mk-k marks" role="group" aria-label="つづくの印">${Object.keys(MARK).map(x => `<button type="button" data-mark="${x}" aria-pressed="${(MK.mark || "diary") === x}">${MARK[x]}<small>${MARKHINT[x]}</small></button>`).join("")}</div></div>` : ""}
     <label class="fl">題${sale ? "（なくてもよい）" : ""}<input id="m-title" maxlength="80" value="${esc(MK.title)}"></label>
     ${bodyL ? `<label class="fl">${bodyL}<textarea id="m-body" maxlength="2000">${esc(MK.body)}</textarea></label>` : ""}
     ${k === "project" ? `<label class="fl">求めているもの<input id="m-want" maxlength="200" value="${esc(MK.want || "")}" placeholder="例：在来種の写真、畑の場所"></label>` : ""}

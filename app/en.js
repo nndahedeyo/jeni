@@ -156,7 +156,7 @@ root.JENI_EN = [
   ["相手を確かめています…", "Checking this person…"], ["相手の記録が届きません（つながりを確かめて、もう一度開いてください）", "This person's record hasn't arrived (check your connection and open again)"],
   ["この受け取りは、もう記録しました", "This receipt is already recorded"], ["このQRは期限が切れています（5分）。もう一度出してもらってください", "This QR has expired (5 min). Ask them to show it again"],
   ["このQRは読めません（もう一度出してもらってください）", "This QR can't be read (ask them to show it again)"], ["このQRは本物ではありません", "This QR isn't genuine"],
-  ["つづく", "Ongoing"], ["日記", "Diary"], ["連載", "Serial"], ["旅の記録", "Travel log"], ["育てる・作る", "Growing & making"], ["活動報告", "Updates"],
+  ["つづく", "Ongoing"], ["日記", "Diary"], ["連載", "Serial"], ["旅", "Travel"], ["育てる", "Growing"], ["活動", "Updates"],
   ["暮らし・ブログ", "Daily life · blog"], ["小説・漫画・講座など", "Stories, comics, lessons"], ["行った先ごとに", "Stop by stop"], ["子育て・植物・制作の過程", "Kids, plants, works in progress"], ["お店・団体の近況", "News from a shop or group"],
   ["どんな記録か（回はあとから足していきます）", "What it records (add entries later)"], ["印", "Mark"], ["第{#}回", "No. $1"], ["第{#}回まで・{*}", "Up to No. $1 · $2"], ["まだ回がありません", "No entries yet"],
   ["前の回（{#}回）", "Earlier entries ($1)"], ["回を足す", "Add an entry"], ["第{#}回を足す", "Add entry No. $1"], ["「{*}」に足します。足した回は、あとから変えられません（持っている人に知らせが届きます）。", "Adds to “$1”. Entries can't be changed later (holders are notified)."],

@@ -426,7 +426,7 @@ async function relay(page) {
       await a.setInputFiles("#ep-pics", path.resolve(__dirname, "..", "app", "media", "bread.jpg")); await until(a, () => !!document.querySelector("#over .alb .ali:not(.add)") && !document.querySelector("[data-epgo]").disabled, 15000);
       await a.click("[data-epgo]"); await wait(1500);
       check("つづく（輪）：回は封をして中継へ（中継からは読めない）", store.some(e => e.content.includes('"t":"ep"')) && !store.some(e => e.content.includes("湖についた")));
-      check("つづく（輪）：輪の人には第1回が読め、印は旅の記録", await until(bp, id => { const c = __jt.S.cards[id]; return !!c && c.mark === "travel" && /湖についた/.test((document.getElementById("pg-" + id) || document.body).textContent + JSON.stringify(c.eps)) || (c && c.eps.length === 1 && __jt.news().some(n => n.ep && n.ep.title === "湖についた")); }, 10000, sid));
+      check("つづく（輪）：輪の人には第1回が読め、印は旅", await until(bp, id => { const c = __jt.S.cards[id]; return !!c && c.mark === "travel" && /湖についた/.test((document.getElementById("pg-" + id) || document.body).textContent + JSON.stringify(c.eps)) || (c && c.eps.length === 1 && __jt.news().some(n => n.ep && n.ep.title === "湖についた")); }, 10000, sid));
       check("つづく（輪）：持っている人に、新しい回のお知らせ", await until(bp, () => __jt.news().some(n => n.ep && n.ep.n === 1 && n.ep.title === "湖についた"), 10000));
       check("つづく（輪）：回の写真も封をして置き、輪の人は開いて見られる", !store.some(e => e.kind === 7741 && e.content.includes('"ep"') && e.content.includes('"pics"')) && await (async () => {
         await bp.evaluate(id => { __jt.closeSheet(); __jt.detail(id); }, sid); await wait(500);
