@@ -13,7 +13,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   };
   const now = () => Math.floor(Date.now() / 1000);
-  let me = store.get("jeni.me", null);          // {sk, pk}
+  let me = null;                                 // {sk, pk}：開いているあいだだけ、この画面の中に持つ（端末には封をして置く）
   let events = store.get("jeni.ev", []);         // 受け取った・出した出来事（署名を確かめたもの）
   let outbox = store.get("jeni.outbox", []);     // まだ中継に届けていない出来事
   const known = new Set(events.map(e => e.id));
@@ -61,13 +61,57 @@
   async function signed(ev) { for (let i = 0; i < 150 && ev && !ev.sig; i++) await new Promise(r => setTimeout(r, 20)); return !!(ev && ev.sig); }
 
   // ---- かぎ ----
+  // 端末の中の鍵にも封をする：この端末の中だけで使え、外へ取り出せない「端末専用のかぎ」（IndexedDB に置く）で封じてから保存する。
+  // ファイルの写しや端末のバックアップから鍵を抜かれない。開くたびの操作は増えない。
+  // 封ができない端末（IndexedDB が使えないなど）では、今までどおりに置く（鍵をなくさないことを優先する）
   const pkOf = sk => Sig.hex(Sig.pubkey(Sig.unhex(sk)));
-  function newMe() { const sk = Sig.newKey(); me = {sk, pk: pkOf(sk)}; store.set("jeni.me", me); return me; }
+  const DB = "jeni-keys", ST = "k";
+  function idb(mode, fn) {
+    return new Promise((res, rej) => { let r; try { r = indexedDB.open(DB, 1); } catch (e) { return rej(e); }
+      r.onupgradeneeded = () => r.result.createObjectStore(ST);
+      r.onerror = () => rej(r.error);
+      r.onsuccess = () => { const db = r.result; try { const tx = db.transaction(ST, mode), q = fn(tx.objectStore(ST)); tx.oncomplete = () => { db.close(); res(q && q.result); }; tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); }; } catch (e) { db.close(); rej(e); } }; });
+  }
+  const devGet = () => idb("readonly", s => s.get("dev"));
+  async function devKey() {   // 端末専用のかぎ（取り出せない形で作る）
+    const k = await devGet(); if (k) return k;
+    const n = await crypto.subtle.generateKey({name: "AES-GCM", length: 256}, false, ["encrypt", "decrypt"]);
+    await idb("readwrite", s => s.put(n, "dev")); return n;
+  }
+  const b64 = u => btoa(String.fromCharCode(...u)), ub64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+  async function unwrap(w) {
+    const k = await devGet(); if (!k) throw new Error("nokey");
+    const sk = Sig.hex(new Uint8Array(await crypto.subtle.decrypt({name: "AES-GCM", iv: ub64(w.iv), additionalData: new TextEncoder().encode("jeni-me:" + w.pk)}, k, ub64(w.ct))));
+    if (pkOf(sk) !== w.pk) throw new Error("mismatch"); return sk;
+  }
+  let sealing = Promise.resolve();
+  function keep(m) {   // まず今までどおり置き（消えないように）、すぐ封をして置き直す。封は、開けて同じ鍵に戻ることを確かめてから
+    store.set("jeni.me", m);
+    sealing = sealing.then(async () => {
+      try { if (!root.indexedDB || !crypto.subtle) return;
+        const k = await devKey(), iv = crypto.getRandomValues(new Uint8Array(12));
+        const ct = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv, additionalData: new TextEncoder().encode("jeni-me:" + m.pk)}, k, Sig.unhex(m.sk)));
+        const w = {v: 1, pk: m.pk, iv: b64(iv), ct: b64(ct)};
+        if (await unwrap(w) !== m.sk) return;            // 開けて戻らなければ、封はしない
+        if (!me || me.pk !== m.pk) return;               // そのあいだに別の鍵に変わっていたら、何もしない
+        store.set("jeni.me", w);
+      } catch (e) {}
+    });
+    return sealing;
+  }
+  let LOCKED = null;   // 封はあるのに、端末専用のかぎが見つからない（パスキーの控えから戻す）
+  // 開いたとき：封をした鍵を開ける。古い形（封なし）なら、封をして置き直す
+  const ready = (async () => {
+    const w = store.get("jeni.me", null); if (!w) return;
+    if (w.sk && /^[0-9a-f]{64}$/.test(w.sk)) { try { me = {sk: w.sk, pk: pkOf(w.sk)}; } catch (e) { return; } await keep(me); return; }
+    if (w.ct && w.pk) { try { me = {sk: await unwrap(w), pk: w.pk}; } catch (e) { me = null; LOCKED = w.pk; } }
+  })();
+  function newMe() { const sk = Sig.newKey(); me = {sk, pk: pkOf(sk)}; LOCKED = null; keep(me); return me; }
   function importKey(sk) {
     sk = String(sk || "").trim().toLowerCase();
     if (!/^[0-9a-f]{64}$/.test(sk)) return null;
     try { me = {sk, pk: pkOf(sk)}; } catch (e) { return null; }
-    store.set("jeni.me", me); return me;
+    LOCKED = null; keep(me); return me;
   }
 
   // ---- 出す：番号（イベントID）はその場で決まる。署名してから中継へ ----
@@ -179,11 +223,11 @@
     const b = JSON.parse(ev.content);
     const sk = Sig.hex(new Uint8Array(await crypto.subtle.decrypt({name: "AES-GCM", iv: ub64u(b.iv)}, await prfKey(prf), ub64u(b.ct))));
     if (pkOf(sk) !== pk) throw new Error("鍵が合いません");
-    me = {sk, pk}; store.set("jeni.me", me); store.set("jeni.kbak", b); return me;
+    me = {sk, pk}; LOCKED = null; keep(me); store.set("jeni.kbak", b); return me;
   }
 
   root.JeniLive = {
-    K, TAG, RELAYS, store, now,
+    K, TAG, RELAYS, store, now, ready, get locked() { return LOCKED; }, get sealed() { const w = store.get("jeni.me", null); return !!(w && w.ct && !w.sk); },
     get me() { return me; }, newMe, importKey,
     get events() { return events; }, get pending() { return outbox.length; }, publish, sign, start, online, synced, flush, setMembers, ingest, signed,
     passkeyOK, passkeySave, passkeyRestore, backupKeep,

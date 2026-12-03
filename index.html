@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-D3ysCesA8dOlEFRWM98Bx8nb1QorBP5b3te0WBtY8Vk=' 'sha256-F9GSxj+HQ71BGUu+V0e76NstgVqIz86uJ0B4/rKhK7A=' 'sha256-JBrwgSmq5GH3LxLQc/lhVvyPCklM/5PSLe7zAqGesxA=' 'sha256-LG8Egqnl886/wggXdezRCRdhwEn+JLWpneNj13oEn24=' 'sha256-M9IrMMb5IdgQm/G/K5MnYDQzwNeajVxePR3lq8Y7MSQ=' 'sha256-sfz+qLMa7iIgWthDi3JWMDDU4ANyTXwRcFPJ1X7QsV0=' 'sha256-vCWeAvj5mNUsGAJB7TBXiTp5AoqG644QS/p1PGQs4Wc=' 'sha256-zp0+d3tHBanmbxzS5z3tJOSUvLT7y3lSlZxGRTGXtiA=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: wss:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>jeni 試験運用</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#efe9dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="jeni"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style><script>window.JENI_LIVE = true; if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} throw new Error("framed"); }</script><script>"use strict";
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-D3ysCesA8dOlEFRWM98Bx8nb1QorBP5b3te0WBtY8Vk=' 'sha256-IHi2VE/zFw7CWCnUqGvx3SnCP1WZVd16ZUngApZenCo=' 'sha256-JBrwgSmq5GH3LxLQc/lhVvyPCklM/5PSLe7zAqGesxA=' 'sha256-LG8Egqnl886/wggXdezRCRdhwEn+JLWpneNj13oEn24=' 'sha256-M9IrMMb5IdgQm/G/K5MnYDQzwNeajVxePR3lq8Y7MSQ=' 'sha256-qxZ67MFIRrv9DoBgggUvUq0tMxiWYGdFnhmt0DYyazg=' 'sha256-sfz+qLMa7iIgWthDi3JWMDDU4ANyTXwRcFPJ1X7QsV0=' 'sha256-vCWeAvj5mNUsGAJB7TBXiTp5AoqG644QS/p1PGQs4Wc=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: wss:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>jeni 試験運用</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#efe9dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="jeni"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style><script>window.JENI_LIVE = true; if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} throw new Error("framed"); }</script><script>"use strict";
 (function (root) {
 const P = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn;
 const N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
@@ -127,7 +127,7 @@ get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : 
 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
 };
 const now = () => Math.floor(Date.now() / 1000);
-let me = store.get("jeni.me", null);          // {sk, pk}
+let me = null;                                 // {sk, pk}：開いているあいだだけ、この画面の中に持つ（端末には封をして置く）
 let events = store.get("jeni.ev", []);         // 受け取った・出した出来事（署名を確かめたもの）
 let outbox = store.get("jeni.outbox", []);     // まだ中継に届けていない出来事
 const known = new Set(events.map(e => e.id));
@@ -164,12 +164,52 @@ return true;
 }
 async function signed(ev) { for (let i = 0; i < 150 && ev && !ev.sig; i++) await new Promise(r => setTimeout(r, 20)); return !!(ev && ev.sig); }
 const pkOf = sk => Sig.hex(Sig.pubkey(Sig.unhex(sk)));
-function newMe() { const sk = Sig.newKey(); me = {sk, pk: pkOf(sk)}; store.set("jeni.me", me); return me; }
+const DB = "jeni-keys", ST = "k";
+function idb(mode, fn) {
+return new Promise((res, rej) => { let r; try { r = indexedDB.open(DB, 1); } catch (e) { return rej(e); }
+r.onupgradeneeded = () => r.result.createObjectStore(ST);
+r.onerror = () => rej(r.error);
+r.onsuccess = () => { const db = r.result; try { const tx = db.transaction(ST, mode), q = fn(tx.objectStore(ST)); tx.oncomplete = () => { db.close(); res(q && q.result); }; tx.onerror = tx.onabort = () => { db.close(); rej(tx.error); }; } catch (e) { db.close(); rej(e); } }; });
+}
+const devGet = () => idb("readonly", s => s.get("dev"));
+async function devKey() {   // 端末専用のかぎ（取り出せない形で作る）
+const k = await devGet(); if (k) return k;
+const n = await crypto.subtle.generateKey({name: "AES-GCM", length: 256}, false, ["encrypt", "decrypt"]);
+await idb("readwrite", s => s.put(n, "dev")); return n;
+}
+const b64 = u => btoa(String.fromCharCode(...u)), ub64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+async function unwrap(w) {
+const k = await devGet(); if (!k) throw new Error("nokey");
+const sk = Sig.hex(new Uint8Array(await crypto.subtle.decrypt({name: "AES-GCM", iv: ub64(w.iv), additionalData: new TextEncoder().encode("jeni-me:" + w.pk)}, k, ub64(w.ct))));
+if (pkOf(sk) !== w.pk) throw new Error("mismatch"); return sk;
+}
+let sealing = Promise.resolve();
+function keep(m) {   // まず今までどおり置き（消えないように）、すぐ封をして置き直す。封は、開けて同じ鍵に戻ることを確かめてから
+store.set("jeni.me", m);
+sealing = sealing.then(async () => {
+try { if (!root.indexedDB || !crypto.subtle) return;
+const k = await devKey(), iv = crypto.getRandomValues(new Uint8Array(12));
+const ct = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv, additionalData: new TextEncoder().encode("jeni-me:" + m.pk)}, k, Sig.unhex(m.sk)));
+const w = {v: 1, pk: m.pk, iv: b64(iv), ct: b64(ct)};
+if (await unwrap(w) !== m.sk) return;            // 開けて戻らなければ、封はしない
+if (!me || me.pk !== m.pk) return;               // そのあいだに別の鍵に変わっていたら、何もしない
+store.set("jeni.me", w);
+} catch (e) {}
+});
+return sealing;
+}
+let LOCKED = null;   // 封はあるのに、端末専用のかぎが見つからない（パスキーの控えから戻す）
+const ready = (async () => {
+const w = store.get("jeni.me", null); if (!w) return;
+if (w.sk && /^[0-9a-f]{64}$/.test(w.sk)) { try { me = {sk: w.sk, pk: pkOf(w.sk)}; } catch (e) { return; } await keep(me); return; }
+if (w.ct && w.pk) { try { me = {sk: await unwrap(w), pk: w.pk}; } catch (e) { me = null; LOCKED = w.pk; } }
+})();
+function newMe() { const sk = Sig.newKey(); me = {sk, pk: pkOf(sk)}; LOCKED = null; keep(me); return me; }
 function importKey(sk) {
 sk = String(sk || "").trim().toLowerCase();
 if (!/^[0-9a-f]{64}$/.test(sk)) return null;
 try { me = {sk, pk: pkOf(sk)}; } catch (e) { return null; }
-store.set("jeni.me", me); return me;
+LOCKED = null; keep(me); return me;
 }
 function publish(kind, content, tags = []) {
 if (!me) return null;
@@ -268,10 +308,10 @@ if (!ev) throw new Error("控えが中継に見つかりません（つながる
 const b = JSON.parse(ev.content);
 const sk = Sig.hex(new Uint8Array(await crypto.subtle.decrypt({name: "AES-GCM", iv: ub64u(b.iv)}, await prfKey(prf), ub64u(b.ct))));
 if (pkOf(sk) !== pk) throw new Error("鍵が合いません");
-me = {sk, pk}; store.set("jeni.me", me); store.set("jeni.kbak", b); return me;
+me = {sk, pk}; LOCKED = null; keep(me); store.set("jeni.kbak", b); return me;
 }
 root.JeniLive = {
-K, TAG, RELAYS, store, now,
+K, TAG, RELAYS, store, now, ready, get locked() { return LOCKED; }, get sealed() { const w = store.get("jeni.me", null); return !!(w && w.ct && !w.sk); },
 get me() { return me; }, newMe, importKey,
 get events() { return events; }, get pending() { return outbox.length; }, publish, sign, start, online, synced, flush, setMembers, ingest, signed,
 passkeyOK, passkeySave, passkeyRestore, backupKeep,
@@ -3583,7 +3623,8 @@ ${!STANDALONE() ? `<p class="sub warnc" style="font-size:13px;margin:0">${ios ? 
 <label class="fl">名前<input id="st-name" maxlength="40" placeholder="呼び名"></label>
 ${LIVE && PENDING ? "" : `<details class="more"><summary>招待のリンクが届いた人</summary><label class="fl">届いたリンクを貼る<input id="st-inv" autocomplete="off" spellcheck="false" placeholder="https://…#join=…"></label></details>`}
 <button type="button" class="big" data-start>始める</button>
-<details class="more" id="st-old"><summary>前に使っていた人</summary>
+${LIVE && LV.locked ? `<p class="sub warnc" style="font-size:13px;margin:0">この端末の鍵の封が開けられませんでした。「Face ID で戻す」で、控えから戻してください。</p>` : ""}
+<details class="more" id="st-old" ${LIVE && LV.locked ? "open" : ""}><summary>前に使っていた人</summary>
 <button type="button" class="big ghost" data-pkrestore>Face ID で戻す</button><label class="fl">控えた鍵（64文字）<input id="st-key" autocomplete="off" spellcheck="false"></label><button type="button" class="pill go" data-startkey>この鍵で戻す</button>
 ${sougo && sougo.sk ? `<button type="button" class="pill" data-startsougo style="justify-self:start">相互レビューと同じ鍵で始める</button>` : ""}</details>`);
 }
@@ -3618,9 +3659,9 @@ LV.start(() => { liveRecompute(); if (PENDING && LV.me) { const [k, v] = PENDING
 liveRecompute(); home(); netBadge(); loadStamps(); setInterval(netBadge, 3000); setInterval(() => LV.backupKeep(), 60000); setInterval(() => { if (LV.me) liveRefresh(); }, 30000);
 const h = location.hash.match(/#(me|card|pay|used|join|genesis|tip|hold)=([0-9a-zA-Z._-]+)/);
 if (h) { history.replaceState(null, "", location.pathname); if (!LV.me) { PENDING = [h[1], h[2]]; return startSheet(); } setTimeout(() => handleLink(h[1], h[2]), 600); }
-else if (!LV.me) startSheet();
+else if (!LV.me) startSheet(LV.locked ? STORY.length : 0);
 }
-if (LIVE) liveBoot(); else { seed(); home(); }
+if (LIVE) LV.ready.then(liveBoot, liveBoot); else { seed(); home(); }   // 鍵の封を開けてから始める
 window.__jt = {MEDIA, PICS, PREF, packHand, unpackHand, link: handleLink, news: () => news(), VDIAG, VCH, startSheet: () => startSheet(), get S() { return S; }, get EV() { return EV; }, get CHAT() { return CHAT; }, get me() { return me; }, set me(v) { me = v; home(); }, P, emit, detail, home, closeSheet, MK, person: pk => personCard(pk), chatSheet: pk => chatSheet(pk), CALLS, KEPT, get clock() { return clock; }};</script>
 
 </body></html>
