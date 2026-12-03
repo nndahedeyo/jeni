@@ -499,6 +499,49 @@ async function relay(page) {
       await L.close(); }
     const key = await a.evaluate(() => JeniLive.me.sk);
     const key0 = key;
+    { // ---- 住所の引っ越し：前の住所（github.io）・途中の住所（pages.dev）から jeni だけの住所（jenikai.app）へ ----
+      const IDX = fs.readFileSync(path.resolve(__dirname, "..", "index.html"));
+      const site = async p => { await relay(p); await blossom(p);
+        await p.route(/^https?:\/\//, r => { const u = new U2(r.request().url());
+          if (!/^(nndahedeyo\.github\.io|jenikai\.app|jeni-h5f\.pages\.dev)$/.test(u.hostname)) return r.fulfill({status: 404, body: ""});
+          if (u.pathname.endsWith("/blank.html")) return r.fulfill({status: 200, contentType: "text/html", body: "<!doctype html><title>b</title>"});
+          if (/\/$|index\.html$/.test(u.pathname)) return r.fulfill({status: 200, contentType: "text/html", body: IDX});
+          r.fulfill({status: 404, body: ""}); }); };
+      const ctx = () => b.newContext({locale: "ja-JP", serviceWorkers: "block", permissions: ["clipboard-read", "clipboard-write"]});
+      const go = async (c, url) => { const p = await c.newPage(); p.on("pageerror", e => errs.push("move: " + e.message)); await site(p); await p.goto(url); await wait(900); return p; };
+      const M1 = await ctx();
+      const NAV = []; M1.on("page", p => p.on("framenavigated", f => { if (f === p.mainFrame()) NAV.push(f.url()); }));
+      const n1 = await go(M1, "https://nndahedeyo.github.io/jeni/#pay=abc.def");
+      check("引っ越し：前の住所を、まだ始めていない人が開くと新しい住所へ（届いたリンクの中身もそのまま）", NAV.includes("https://jenikai.app/#pay=abc.def") && new U2(n1.url()).hostname === "jenikai.app");
+      const n2 = await go(M1, "https://jeni-h5f.pages.dev/");
+      check("引っ越し：途中の住所（pages.dev）も新しい住所へ", n2.url() === "https://jenikai.app/");
+      const n3 = await go(M1, "https://jenikai.app/");
+      check("引っ越し：新しい住所では、そのまま始める画面（よそへは送らない）", n3.url() === "https://jenikai.app/" && /jeni は、貝のしるし/.test(await n3.textContent("#sheet")));
+      await M1.close();
+      // 前の住所で使っていた人
+      const M2 = await ctx(); const o = await go(M2, "https://nndahedeyo.github.io/jeni/blank.html");
+      await o.evaluate(sk => localStorage.setItem("jeni.me", JSON.stringify({sk})), key);
+      await o.goto("https://nndahedeyo.github.io/jeni/"); await wait(1200);
+      check("引っ越し：前の住所で使っていた人には、いつもの画面のまま新しい住所の案内（あとでも選べる）", o.url() === "https://nndahedeyo.github.io/jeni/" && /jeni は新しい住所へ/.test(await o.textContent("#sheet")) && /jenikai\.app/.test(await o.textContent("#sheet")) && !!(await o.$("#sheet [data-move]")) && !!(await o.$("#sheet [data-close]")));
+      check("引っ越し：前の住所の画面には「前の住所から移る」は出ない", !(await o.$("[data-movein]")));
+      await o.click("#sheet [data-move]"); await wait(1500);
+      check("引っ越し：「移る」で鍵を写し、新しい住所の「前に使っていた人」が開く", o.url() === "https://jenikai.app/#move" && await o.evaluate(() => navigator.clipboard.readText()) === key && !!(await o.$("#st-old[open] [data-movein]")));
+      check("引っ越し：鍵は住所に入れない（新しい住所を開くリンクに鍵はない）", !o.url().includes(key));
+      // ホーム画面に置いた新しい jeni（別の保存場所）から開いた形
+      const M3 = await ctx(); const nw = await go(M3, "https://jenikai.app/");
+      await nw.evaluate(sk => navigator.clipboard.writeText(sk), key);
+      await nw.click('[data-story="3"]'); await nw.click("#st-old summary"); await nw.click("[data-movein]"); await wait(1200);
+      check("引っ越し：新しい住所で「前の住所の jeni から移る」を押すと、同じ人・同じ残高", await until(nw, ([pk, bal]) => __jt.me === pk && __jt.S.users[pk] && __jt.S.users[pk].bal === bal, 10000, [(await st(a)).me, (await st(a)).bal]));
+      check("引っ越し：移ったあとは、新しい住所でパスキーを作り直す案内（Face ID で守る）", /鍵を守る/.test(await nw.textContent("#sheet")) && !!(await nw.$("#sheet [data-pksave]")));
+      check("引っ越し：写した鍵は写しの場所に残さない・端末には封をして置く", await nw.evaluate(() => navigator.clipboard.readText()) === "" && await nw.evaluate(() => { const w = JSON.parse(localStorage.getItem("jeni.me")); return !!w && !w.sk && !!w.ct; }));
+      await M3.close();
+      // 写しが空のとき（別の端末など）：鍵の欄に貼る案内
+      const M4 = await ctx(); const nv = await go(M4, "https://jenikai.app/#move");
+      await nv.evaluate(() => navigator.clipboard.writeText("")); await nv.click("[data-movein]"); await wait(500);
+      check("引っ越し：写しに鍵がないときは、鍵の欄に案内（勝手に始めない）", !(await nv.evaluate(() => !!JeniLive.me)) && await nv.evaluate(() => document.activeElement && document.activeElement.id === "st-key"));
+      await nv.fill("#st-key", key); await nv.click("[data-startkey]"); await wait(800);
+      check("引っ越し：鍵の欄に貼っても移れる", await nv.evaluate(pk => JeniLive.me && JeniLive.me.pk === pk, (await st(a)).me));
+      await M4.close(); await M2.close(); }
     const D = await b.newContext({locale: "ja-JP"}); const d = await open(D);
     await d.click('[data-story="3"]'); await d.click("#st-old summary"); await d.fill("#st-key", key); await d.click("[data-startkey]"); await wait(500);
     check("控えた鍵で続けたときは、鍵の控えの画面を出さない", !/鍵を守る/.test(await d.textContent("#sheet").catch(() => "")) && !(await d.$(".pmark .kdot")));
