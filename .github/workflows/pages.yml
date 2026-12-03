@@ -31,10 +31,20 @@ jobs:
             '  Strict-Transport-Security: max-age=31536000' \
             '/sw.js' \
             '  Cache-Control: no-cache' > site/_headers
-      - name: 置く
+      - name: 置く（知らせの窓口 functions/push もいっしょに）
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          npx --yes wrangler@4.20.0 pages project create jeni --production-branch live || true
-          npx --yes wrangler@4.20.0 pages deploy site --project-name jeni --branch live --commit-dirty=true
+          W="npx --yes wrangler@4.20.0"
+          $W pages project create jeni --production-branch live || true
+          # 窓口のしまい場所（箱と切符の指紋だけ）
+          $W kv namespace create jeni-push || true
+          ID=$($W kv namespace list | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s.slice(s.indexOf("[")));const n=a.find(x=>/(^|-)jeni-push$/.test(x.title));process.stdout.write(n?n.id:"")})')
+          test -n "$ID"
+          printf 'name = "jeni"\npages_build_output_dir = "site"\ncompatibility_date = "2024-09-23"\n\n[[kv_namespaces]]\nbinding = "PUSH"\nid = "%s"\n' "$ID" > wrangler.toml
+          # 窓口の名乗りの鍵（VAPID）：はじめての1回だけ作り、Cloudflare の秘密の欄にだけ置く（どこにも書き出さない）
+          if ! $W pages secret list --project-name jeni | grep -q VAPID; then
+            node -e 'crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]).then(k=>crypto.subtle.exportKey("jwk",k.privateKey)).then(j=>process.stdout.write(JSON.stringify({kty:j.kty,crv:j.crv,x:j.x,y:j.y,d:j.d})))' | $W pages secret put VAPID --project-name jeni
+          fi
+          $W pages deploy --branch live --commit-dirty=true

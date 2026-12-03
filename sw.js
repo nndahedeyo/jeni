@@ -1,7 +1,7 @@
 // jeni の控えの係：ホーム画面のアイコンから、つながらない場所でも開けるように、ページを端末に控える
 // 中継（WebSocket）と置き場の大きなファイルには手を出さない。変換の部品（jsDelivr）は一度取ったら控えから
 "use strict";
-const V = "jeni-49dc77bdcc50", LIB = "jenilib-1";
+const V = "jeni-8e0a41043edb", LIB = "jenilib-1";
 const SHELL = ["./", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("jeni-") && k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -27,3 +27,7 @@ self.addEventListener("fetch", e => {
 // 知らせを押したら、jeni を前に出す（開いていなければ開く）
 self.addEventListener("notificationclick", e => { e.notification.close();
   e.waitUntil(self.clients.matchAll({type: "window", includeUncontrolled: true}).then(cs => { const c = cs.find(x => x.url.startsWith(self.registration.scope)); return c ? c.focus() : self.clients.openWindow("./"); })); });
+// 知らせの窓口から：友達からの電話・会話（中身は種類だけ。だれからかも出さない）
+self.addEventListener("push", e => { let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) {}
+  const call = d.ty === "call";
+  e.waitUntil(self.registration.showNotification("jeni", {body: call ? "電話がかかっています" : "新しい会話があります", tag: call ? "jeni-call" : "jeni", renotify: true, icon: "icon-192.png", badge: "icon-192.png"})); });

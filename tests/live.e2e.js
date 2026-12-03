@@ -542,6 +542,51 @@ async function relay(page) {
       await nv.fill("#st-key", key); await nv.click("[data-startkey]"); await wait(800);
       check("引っ越し：鍵の欄に貼っても移れる", await nv.evaluate(pk => JeniLive.me && JeniLive.me.pk === pk, (await st(a)).me));
       await M4.close(); await M2.close(); }
+    { // ---- 知らせの窓口：閉じていても、友達からの電話・会話を知らせる（窓口は手元で動かす。配達所へは出さない） ----
+      const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "jpush-")), "push.mjs"); fs.copyFileSync(path.resolve(__dirname, "..", "functions", "push", "[[path]].js"), tmp);
+      const {onRequest} = await import(tmp); const S2 = globalThis.crypto.subtle;
+      const vk = await S2.exportKey("jwk", (await S2.generateKey({name: "ECDSA", namedCurve: "P-256"}, true, ["sign", "verify"])).privateKey);
+      const kvm = new Map(), env = {VAPID: JSON.stringify(vk), PUSH: {get: async (k, t) => { const v = kvm.has(k) ? kvm.get(k) : null; return v && t === "json" ? JSON.parse(v) : v; }, put: async (k, v) => { kvm.set(k, v); }, delete: async k => { kvm.delete(k); }}};
+      const PUSHED = [], of = globalThis.fetch; globalThis.fetch = async (u, o) => { if (String(u).startsWith("https://fcm.googleapis.com/")) { PUSHED.push({u: String(u), o}); return new Response(null, {status: 201}); } return of(u, o); };
+      const IDX = fs.readFileSync(path.resolve(__dirname, "..", "index.html"));
+      const subOf = () => { const e = crypto.createECDH("prime256v1"); e.generateKeys(); return {endpoint: "https://fcm.googleapis.com/fcm/send/" + crypto.randomBytes(8).toString("hex"), keys: {p256dh: e.getPublicKey().toString("base64url"), auth: crypto.randomBytes(16).toString("base64url")}}; };
+      const pctx = async () => { const c = await b.newContext({locale: "ja-JP", serviceWorkers: "block", permissions: ["notifications", "microphone"]}); const sj = subOf();
+        await c.addInitScript(s => { let cur = null; const reg = {pushManager: {getSubscription: async () => cur, subscribe: async o => { window.__appKey = o.applicationServerKey && o.applicationServerKey.length; cur = {endpoint: s.endpoint, toJSON: () => s}; return cur; }}, showNotification: async () => {}};
+          Object.defineProperty(navigator.serviceWorker, "ready", {get: () => Promise.resolve(reg)}); Object.defineProperty(Notification, "permission", {get: () => "granted"}); }, sj); return [c, sj]; };
+      const pgo = async (c, sk) => { const p = await c.newPage(); p.on("pageerror", e => errs.push("push: " + e.message)); await relay(p); await blossom(p);
+        await p.route(/^https?:\/\//, async r => { const q = r.request(), u = new U2(q.url());
+          if (u.hostname !== "jenikai.app") return r.fulfill({status: 404, body: ""});
+          if (u.pathname.startsWith("/push/")) { const res = await onRequest({request: new Request(q.url(), {method: q.method(), body: q.method() === "POST" ? q.postData() : undefined}), env, params: {path: u.pathname.slice(6).split("/")}});
+            return r.fulfill({status: res.status, headers: Object.fromEntries(res.headers), body: Buffer.from(await res.arrayBuffer())}); }
+          if (u.pathname.endsWith("/blank.html")) return r.fulfill({status: 200, contentType: "text/html", body: "<!doctype html><title>b</title>"});
+          if (u.pathname === "/") return r.fulfill({status: 200, contentType: "text/html", body: IDX});
+          r.fulfill({status: 404, body: ""}); });
+        await p.goto("https://jenikai.app/blank.html"); await p.evaluate(k => localStorage.setItem("jeni.me", JSON.stringify({sk: k})), sk);
+        await p.goto("https://jenikai.app/"); await wait(1500); return p; };
+      const [PA, sa] = await pctx(), [PB, sb] = await pctx();
+      const apk = (await st(a)).me, ska = await a.evaluate(() => JeniLive.me.sk), skb = await bp.evaluate(() => JeniLive.me.sk);
+      const pa = await pgo(PA, ska), pb = await pgo(PB, skb);
+      const boxes = () => [...kvm.keys()].filter(k => k.startsWith("b:")).map(k => JSON.parse(kvm.get(k)));
+      const t0 = Date.now(); while (Date.now() - t0 < 15000 && boxes().length < 2) await wait(300);
+      check("知らせ：知らせを許した端末は、窓口に箱を作る（届け先と、友達の数だけの切符の指紋）", boxes().length === 2 && boxes().every(x => x.t.length >= 1) && await pa.evaluate(() => window.__appKey === 65));
+      check("知らせ：窓口には、公開鍵・名前・切符そのものは渡さない", ![...kvm.values()].some(v => v.includes(apk) || v.includes(bpk) || /はじめ|ふたり/.test(v)));
+      const tk = store.filter(e => e.kind === 7742 && (e.pubkey === apk || e.pubkey === bpk));
+      check("知らせ：切符は友達に、封をした会話で渡す（中継からは読めない）", await until(pb, () => true) && tk.length > 0 && !tk.some(e => /"pt"/.test(e.content)));
+      await wait(2500);
+      check("知らせ：切符は会話の画面には出ない", !/[0-9a-f]{64}/.test(await pb.evaluate(pk => { __jt.chatSheet(pk); return document.getElementById("over").textContent; }, apk)));
+      await pb.evaluate(() => { const c = document.querySelector("[data-overclose]"); if (c) c.click(); });
+      // B が A に会話を送る → A の端末へ知らせ
+      await pb.evaluate(pk => __jt.chatSheet(pk), apk); await wait(300); await pb.fill("#c-text", "閉じていても届く？"); await pb.click("[data-send]");
+      const t1 = Date.now(); while (Date.now() - t1 < 10000 && !PUSHED.some(x => x.u === sa.endpoint)) await wait(200);
+      const pm = PUSHED.find(x => x.u === sa.endpoint);
+      check("知らせ：友達が会話を送ると、相手の端末へ知らせが届く（会話は1日で消える知らせ）", !!pm && pm.o.headers.ttl === "86400" && !PUSHED.some(x => x.u === sb.endpoint));
+      check("知らせ：知らせの中身は封をしたまま（会話の文字は入らない）", !!pm && !Buffer.from(pm.o.body).includes(Buffer.from("閉じていても")));
+      await pb.click("#over .chead [data-call]");
+      const t2 = Date.now(); while (Date.now() - t2 < 10000 && !PUSHED.some(x => x.u === sa.endpoint && x.o.headers.ttl === "60")) await wait(200);
+      check("知らせ：友達が電話をかけると、相手の端末へ知らせ（60秒で消える）", PUSHED.some(x => x.u === sa.endpoint && x.o.headers.ttl === "60"));
+      await pb.evaluate(() => { const h = document.querySelector("[data-hang]"); if (h) h.click(); }); await wait(500);
+      check("知らせ：話す・電話・贈るの一覧に「閉じていても知らせます」", /閉じていても、友達からの電話と会話を知らせます/.test(await pa.evaluate(() => { __jt.closeOver && __jt.closeOver(); __jt.chats(); return document.getElementById("sheet").textContent; })));
+      globalThis.fetch = of; await PA.close(); await PB.close(); }
     const D = await b.newContext({locale: "ja-JP"}); const d = await open(D);
     await d.click('[data-story="3"]'); await d.click("#st-old summary"); await d.fill("#st-key", key); await d.click("[data-startkey]"); await wait(500);
     check("控えた鍵で続けたときは、鍵の控えの画面を出さない", !/鍵を守る/.test(await d.textContent("#sheet").catch(() => "")) && !(await d.$(".pmark .kdot")));
