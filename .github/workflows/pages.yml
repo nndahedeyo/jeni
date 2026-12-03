@@ -1,0 +1,40 @@
+name: pages
+
+# 運用版（live）を jeni 専用の新しい住所（Cloudflare Pages）にも置く
+# 置くのはいまの運用版と同じ6つだけ（試験・道具・下書きは置かない）
+on:
+  push:
+    branches: [live]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683   # v4.2.2（番号で固定）
+      - name: 置くものだけ集める
+        run: |
+          mkdir site
+          cp index.html sw.js manifest.webmanifest icon-180.png icon-192.png icon-512.png site/
+          printf '%s\n' \
+            '/*' \
+            '  X-Frame-Options: DENY' \
+            '  X-Content-Type-Options: nosniff' \
+            '  Referrer-Policy: no-referrer' \
+            '  Strict-Transport-Security: max-age=31536000' \
+            '/sw.js' \
+            '  Cache-Control: no-cache' > site/_headers
+      - name: 置く
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4.20.0 pages project create jeni --production-branch live || true
+          npx --yes wrangler@4.20.0 pages deploy site --project-name jeni --branch live --commit-dirty=true
