@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-D3ysCesA8dOlEFRWM98Bx8nb1QorBP5b3te0WBtY8Vk=' 'sha256-JBrwgSmq5GH3LxLQc/lhVvyPCklM/5PSLe7zAqGesxA=' 'sha256-LG8Egqnl886/wggXdezRCRdhwEn+JLWpneNj13oEn24=' 'sha256-M9IrMMb5IdgQm/G/K5MnYDQzwNeajVxePR3lq8Y7MSQ=' 'sha256-be1fiAExLRMbPmaz8fzy/JWzlT6d/UjnNfkMFeRPS8k=' 'sha256-qxZ67MFIRrv9DoBgggUvUq0tMxiWYGdFnhmt0DYyazg=' 'sha256-sfz+qLMa7iIgWthDi3JWMDDU4ANyTXwRcFPJ1X7QsV0=' 'sha256-vCWeAvj5mNUsGAJB7TBXiTp5AoqG644QS/p1PGQs4Wc=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: wss:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>jeni 試験運用</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#efe9dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="jeni"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style><script>window.JENI_LIVE = true; if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} throw new Error("framed"); }</script><script>"use strict";
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-D3ysCesA8dOlEFRWM98Bx8nb1QorBP5b3te0WBtY8Vk=' 'sha256-JBrwgSmq5GH3LxLQc/lhVvyPCklM/5PSLe7zAqGesxA=' 'sha256-LG8Egqnl886/wggXdezRCRdhwEn+JLWpneNj13oEn24=' 'sha256-M9IrMMb5IdgQm/G/K5MnYDQzwNeajVxePR3lq8Y7MSQ=' 'sha256-nIedv28ULSEVy0WBmBK/cLZD34o2YBmWTRGdDxrJD1c=' 'sha256-qxZ67MFIRrv9DoBgggUvUq0tMxiWYGdFnhmt0DYyazg=' 'sha256-sfz+qLMa7iIgWthDi3JWMDDU4ANyTXwRcFPJ1X7QsV0=' 'sha256-vCWeAvj5mNUsGAJB7TBXiTp5AoqG644QS/p1PGQs4Wc=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: wss:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>jeni 試験運用</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#efe9dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="jeni"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style><script>window.JENI_LIVE = true; if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} throw new Error("framed"); }</script><script>"use strict";
 (function (root) {
 const P = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn;
 const N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
@@ -3213,7 +3213,7 @@ const tipRow = c.hidden ? "" : `<div class="acts2"><span class="tipc"><button ty
 openOver(`<h2 class="rh">QRで払う</h2>${head}${holdRow}${hold ? `<p class="fline">${flowLine(c)}</p>` : ""}${tipRow}${tipRow && !hold ? `<p class="fline">投げ銭は${tipTo(c)}・額を押すと変わります</p>` : ""}<button type="button" class="link" data-detail="${id}" style="justify-self:start">カードを見る</button>`);
 }
 function lpDo(act, id) {
-if (act === "logout") { for (const k of ["jeni.me", "jeni.kbak", "jeni.keysaved", "jeni.outbox", "jeni.ck", "jeni.read", "jeni.cseen", "jeni.nseen", "jeni.fav", "jeni.pref"]) { try { localStorage.removeItem(k); } catch (x) {} } location.replace(location.pathname); return; }
+if (act === "logout") { pushOff(); for (const k of ["jeni.me", "jeni.kbak", "jeni.keysaved", "jeni.outbox", "jeni.ck", "jeni.read", "jeni.cseen", "jeni.nseen", "jeni.fav", "jeni.pref", "jeni.pbox", "jeni.ptsent"]) { try { localStorage.removeItem(k); } catch (x) {} } location.replace(location.pathname); return; }
 if (act === "gsend") { const n = parseInt(($("g-amt") || {}).value, 10), bal = U().bal;
 if (!Number.isInteger(n) || n < 1) return toast("贈る jeni の数を入れてください"); if (n > bal) return toast("jeni が足りません");
 const before = (S.sends || []).length; emit(me, {t: "send", to: id, amount: n});
@@ -3464,10 +3464,32 @@ sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerK
 const fs = friendsOf(LV.me.pk).slice().sort(), ts = await Promise.all(fs.map(f => ticketFor(box, f)));
 const hs = await Promise.all(ts.map(async t => hx(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))));
 const sj = sub.toJSON(), sig = JSON.stringify([sj.endpoint, hs]);
+await pushNames(fs, hs);
 if (force || sig !== PUSHSIG) { const r = await fetch(HOME_URL + "push/sub", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({id: box.id, sec: box.sec, sub: {endpoint: sj.endpoint, keys: sj.keys}, t: hs})}); if (r.ok) PUSHSIG = sig; }
 const sent = LV.store.get("jeni.ptsent", {}) || {};
 for (let i = 0; i < fs.length; i++) if (sent[fs[i]] !== ts[i]) { await sendDM(fs[i], {pt: ts[i]}); sent[fs[i]] = ts[i]; LV.store.set("jeni.ptsent", sent); }
 } catch (x) {} finally { PUSHBUSY = false; }
+}
+const NOTE_CACHE = "jenipush-1";
+let NAMESIG = "";
+function noteIcon(pk) {
+return new Promise(res => { const n = 96, cv = document.createElement("canvas"); cv.width = cv.height = n; const g = cv.getContext("2d"), css = getComputedStyle(document.documentElement);
+const r = n * .28; g.beginPath(); g.moveTo(r, 0); g.arcTo(n, 0, n, n, r); g.arcTo(n, n, 0, n, r); g.arcTo(0, n, 0, 0, r); g.arcTo(0, 0, n, 0, r); g.closePath(); g.clip();
+g.fillStyle = css.getPropertyValue("--leaf-soft").trim() || "#dde9da"; g.fillRect(0, 0, n, n);
+const letter = () => { g.fillStyle = css.getPropertyValue("--leaf").trim() || "#3f7a4c"; g.font = "700 44px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(nameOf(pk).slice(0, 1), n / 2, n / 2 + 2); res(cv.toDataURL("image/png")); };
+if (!PICS[pk]) return letter();
+const im = new Image(); im.onload = () => { const k = Math.max(n / im.width, n / im.height), w = im.width * k, h = im.height * k; g.drawImage(im, (n - w) / 2, (n - h) / 2, w, h); res(cv.toDataURL("image/png")); }; im.onerror = letter; im.src = PICS[pk]; });
+}
+async function pushNames(fs, hs) {
+if (!window.caches) return;
+const sig = JSON.stringify(fs.map((f, i) => [hs[i], nameOf(f), (PICS[f] || "").length])); if (sig === NAMESIG) return;
+const map = {}; for (let i = 0; i < fs.length; i++) map[hs[i].slice(0, 16)] = {n: nameOf(fs[i]).slice(0, 40), i: await noteIcon(fs[i])};
+const c = await caches.open(NOTE_CACHE); await c.put("./push-names", new Response(JSON.stringify(map), {headers: {"content-type": "application/json"}})); NAMESIG = sig;
+}
+function pushOff() {   // この端末から出るとき：箱を消し、表も消す
+const box = LIVE && LV.store.get("jeni.pbox", null);
+if (box) try { fetch(HOME_URL + "push/sub", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({id: box.id, sec: box.sec, off: true}), keepalive: true}).catch(() => {}); } catch (x) {}
+try { if (window.caches) caches.delete(NOTE_CACHE).catch(() => {}); } catch (x) {}
 }
 function pushPing(pk, ty) { const t = PT[pk]; if (!LIVE || !t) return; try { fetch(HOME_URL + "push/send", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({t, ty}), keepalive: true}).catch(() => {}); } catch (x) {} }
 async function shareCircleKey(ci, k) {

@@ -549,10 +549,10 @@ async function relay(page) {
       const kvm = new Map(), env = {VAPID: JSON.stringify(vk), PUSH: {get: async (k, t) => { const v = kvm.has(k) ? kvm.get(k) : null; return v && t === "json" ? JSON.parse(v) : v; }, put: async (k, v) => { kvm.set(k, v); }, delete: async k => { kvm.delete(k); }}};
       const PUSHED = [], of = globalThis.fetch; globalThis.fetch = async (u, o) => { if (String(u).startsWith("https://fcm.googleapis.com/")) { PUSHED.push({u: String(u), o}); return new Response(null, {status: 201}); } return of(u, o); };
       const IDX = fs.readFileSync(path.resolve(__dirname, "..", "index.html"));
-      const subOf = () => { const e = crypto.createECDH("prime256v1"); e.generateKeys(); return {endpoint: "https://fcm.googleapis.com/fcm/send/" + crypto.randomBytes(8).toString("hex"), keys: {p256dh: e.getPublicKey().toString("base64url"), auth: crypto.randomBytes(16).toString("base64url")}}; };
+      const subOf = () => { const e = crypto.createECDH("prime256v1"); e.generateKeys(); return {ecdh: e, endpoint: "https://fcm.googleapis.com/fcm/send/" + crypto.randomBytes(8).toString("hex"), keys: {p256dh: e.getPublicKey().toString("base64url"), auth: crypto.randomBytes(16).toString("base64url")}}; };
       const pctx = async () => { const c = await b.newContext({locale: "ja-JP", serviceWorkers: "block", permissions: ["notifications", "microphone"]}); const sj = subOf();
         await c.addInitScript(s => { let cur = null; const reg = {pushManager: {getSubscription: async () => cur, subscribe: async o => { window.__appKey = o.applicationServerKey && o.applicationServerKey.length; cur = {endpoint: s.endpoint, toJSON: () => s}; return cur; }}, showNotification: async () => {}};
-          Object.defineProperty(navigator.serviceWorker, "ready", {get: () => Promise.resolve(reg)}); Object.defineProperty(Notification, "permission", {get: () => "granted"}); }, sj); return [c, sj]; };
+          Object.defineProperty(navigator.serviceWorker, "ready", {get: () => Promise.resolve(reg)}); Object.defineProperty(Notification, "permission", {get: () => "granted"}); }, {endpoint: sj.endpoint, keys: sj.keys}); return [c, sj]; };
       const pgo = async (c, sk) => { const p = await c.newPage(); p.on("pageerror", e => errs.push("push: " + e.message)); await relay(p); await blossom(p);
         await p.route(/^https?:\/\//, async r => { const q = r.request(), u = new U2(q.url());
           if (u.hostname !== "jenikai.app") return r.fulfill({status: 404, body: ""});
@@ -581,6 +581,16 @@ async function relay(page) {
       const pm = PUSHED.find(x => x.u === sa.endpoint);
       check("知らせ：友達が会話を送ると、相手の端末へ知らせが届く（会話は1日で消える知らせ）", !!pm && pm.o.headers.ttl === "86400" && !PUSHED.some(x => x.u === sb.endpoint));
       check("知らせ：知らせの中身は封をしたまま（会話の文字は入らない）", !!pm && !Buffer.from(pm.o.body).includes(Buffer.from("閉じていても")));
+      { const map = await pa.evaluate(() => caches.open("jenipush-1").then(c => c.match("./push-names")).then(r => r.json()));
+        const e = Object.values(map);
+        check("知らせ：だれからかの表は端末の中だけ（友達の名前と、jeni の角丸のアイコン）", e.length >= 1 && e.some(x => x.n === "ふたり" && /^data:image\/png;base64,/.test(x.i)) && !boxes().some(x => JSON.stringify(x).includes("ふたり")));
+        // 届いた知らせを、受け取る端末の鍵で開けて、表で引けるか
+        const buf = Buffer.from(pm.o.body), salt = buf.subarray(0, 16), asPub = buf.subarray(21, 21 + buf[20]), ct = buf.subarray(21 + buf[20]);
+        const hk = (s, i, info, n) => Buffer.from(crypto.hkdfSync("sha256", i, s, info, n)), ua = sa.ecdh, auth = Buffer.from(sa.keys.auth, "base64url");
+        const ikm = hk(auth, ua.computeSecret(asPub), Buffer.concat([Buffer.from("WebPush: info\0"), ua.getPublicKey(), asPub]), 32);
+        const dc = crypto.createDecipheriv("aes-128-gcm", hk(salt, ikm, Buffer.from("Content-Encoding: aes128gcm\0"), 16), hk(salt, ikm, Buffer.from("Content-Encoding: nonce\0"), 12)); dc.setAuthTag(ct.subarray(ct.length - 16));
+        const pt = Buffer.concat([dc.update(ct.subarray(0, ct.length - 16)), dc.final()]), msg = JSON.parse(pt.subarray(0, pt.length - 1));
+        check("知らせ：届いた知らせの切符の頭で、表から送った人（ふたり）が引ける", msg.ty === "msg" && map[msg.f] && map[msg.f].n === "ふたり"); }
       await pb.click("#over .chead [data-call]");
       const t2 = Date.now(); while (Date.now() - t2 < 10000 && !PUSHED.some(x => x.u === sa.endpoint && x.o.headers.ttl === "60")) await wait(200);
       check("知らせ：友達が電話をかけると、相手の端末へ知らせ（60秒で消える）", PUSHED.some(x => x.u === sa.endpoint && x.o.headers.ttl === "60"));

@@ -27,7 +27,10 @@ self.addEventListener("fetch", e => {
 // 知らせを押したら、jeni を前に出す（開いていなければ開く）
 self.addEventListener("notificationclick", e => { e.notification.close();
   e.waitUntil(self.clients.matchAll({type: "window", includeUncontrolled: true}).then(cs => { const c = cs.find(x => x.url.startsWith(self.registration.scope)); return c ? c.focus() : self.clients.openWindow("./"); })); });
-// 知らせの窓口から：友達からの電話・会話（中身は種類だけ。だれからかも出さない）
+// 知らせの窓口から：友達からの電話・会話。だれからかは、端末の中の表（切符の指紋の頭 → 名前とアイコン）で引く
 self.addEventListener("push", e => { let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) {}
   const call = d.ty === "call";
-  e.waitUntil(self.registration.showNotification("jeni", {body: call ? "電話がかかっています" : "新しい会話があります", tag: call ? "jeni-call" : "jeni", renotify: true, icon: "icon-192.png", badge: "icon-192.png"})); });
+  e.waitUntil(caches.open("jenipush-1").then(c => c.match("./push-names")).then(r => r ? r.json() : {}).catch(() => ({})).then(map => {
+    const who = typeof d.f === "string" && map[d.f] && typeof map[d.f].n === "string" ? map[d.f] : null;
+    const icon = who && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(who.i || "") ? who.i : "icon-192.png";
+    return self.registration.showNotification(who ? who.n + " さん" : "jeni", {body: call ? "電話がかかっています" : "新しい会話があります", tag: call ? "jeni-call" : "jeni", renotify: true, icon, badge: "icon-192.png"}); })); });

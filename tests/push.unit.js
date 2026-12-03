@@ -42,7 +42,8 @@ const log = []; const check = (l, c) => { if (!c) process.exitCode = 1; log.push
     const cek = hk(salt, ikm, Buffer.from("Content-Encoding: aes128gcm\0"), 16), nonce = hk(salt, ikm, Buffer.from("Content-Encoding: nonce\0"), 12);
     const dc = nc.createDecipheriv("aes-128-gcm", cek, nonce); dc.setAuthTag(ct.subarray(ct.length - 16));
     const pt = Buffer.concat([dc.update(ct.subarray(0, ct.length - 16)), dc.final()]);
-    check("中身は封をして送る（受け取る端末だけが開ける）・中身は種類だけ", pt[pt.length - 1] === 2 && JSON.parse(pt.subarray(0, pt.length - 1)).ty === "call" && !buf.includes(Buffer.from("call"))); }
+    const msg = JSON.parse(pt.subarray(0, pt.length - 1));
+    check("中身は封をして送る（受け取る端末だけが開ける）・中身は種類と、どの切符か（指紋の頭）だけ", pt[pt.length - 1] === 2 && msg.ty === "call" && msg.f === sha(t1).slice(0, 16) && Object.keys(msg).length === 2 && !buf.includes(Buffer.from("call"))); }
   check("同じ切符から同じ種類は、1分に1回まで", (await call("send", {t: t1, ty: "call"})).status === 204 && sent.length === 1);
   check("種類が違えば届く（会話）", (await call("send", {t: t1, ty: "msg"})).status === 204 && sent.length === 2 && sent[1].o.headers.ttl === "86400");
   check("箱にない切符からは、何も送らない（あるかないかも答えない）", (await call("send", {t: hex(32), ty: "msg"})).status === 204 && sent.length === 2);
@@ -54,6 +55,17 @@ const log = []; const check = (l, c) => { if (!c) process.exitCode = 1; log.push
   check("知らせを止める（箱を消す）", (await call("sub", {id: id2, sec, off: true})).status === 204 && !kvm.has("b:" + id2) && !kvm.has("t:" + sha(t1)));
   check("大きすぎるものは受けない", (await call("sub", "x".repeat(40000))).status === 413);
   check("切符が多すぎる箱は作らない", (await call("sub", {id: hex(16), sec, sub, t: Array.from({length: 301}, () => hex(32))})).status === 400);
+  { // 控えの係（sw.js）：知らせが届いたら、端末の中の表で「だれから」を出す
+    const L = {}, shown = []; const map = {[sha(t1).slice(0, 16)]: {n: "ふたり", i: "data:image/png;base64,AAAA"}};
+    const self = {addEventListener: (k, f) => { L[k] = f; }, registration: {showNotification: async (t, o) => { shown.push([t, o]); }}};
+    const caches = {open: async () => ({match: async () => ({json: async () => map})})};
+    new Function("self", "caches", fs.readFileSync(path.resolve(__dirname, "..", "tools", "sw.tpl.js"), "utf8"))(self, caches);
+    const fire = async d => { let w; L.push({data: {json: () => d}, waitUntil: p => { w = p; }}); await w; };
+    await fire({ty: "call", f: sha(t1).slice(0, 16)}); await fire({ty: "msg", f: "0000000000000000"}); await fire({ty: "msg", f: sha(t1).slice(0, 16)});
+    check("知らせに、だれからか（名前とアイコン）を出す・電話は電話の知らせ", shown[0][0] === "ふたり さん" && shown[0][1].body === "電話がかかっています" && shown[0][1].icon === "data:image/png;base64,AAAA" && shown[0][1].tag === "jeni-call");
+    check("表にない切符からは、名前を出さない（jeni の知らせ）", shown[1][0] === "jeni" && shown[1][1].icon === "icon-192.png" && shown[1][1].body === "新しい会話があります");
+    map[sha(t1).slice(0, 16)] = {n: "ふたり", i: "javascript:alert(1)"}; await fire({ty: "msg", f: sha(t1).slice(0, 16)});
+    check("表のアイコンは、決まった形の画像だけ使う", shown[3][1].icon === "icon-192.png"); }
   check("鍵がないあいだは窓口を開けない", (await onRequest({request: new Request("https://jenikai.app/push/key"), env: {}, params: {path: ["key"]}})).status === 503);
   console.log(log.join("\n"));
 })().catch(e => { console.log(log.join("\n")); console.log("NG  例外: " + e.message); process.exitCode = 1; });
