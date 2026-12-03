@@ -3638,7 +3638,7 @@ function quickSheet(id) {
   openOver(`<h2 class="rh">QRで払う</h2>${head}${holdRow}${hold ? `<p class="fline">${flowLine(c)}</p>` : ""}${tipRow}${tipRow && !hold ? `<p class="fline">投げ銭は${tipTo(c)}・額を押すと変わります</p>` : ""}<button type="button" class="link" data-detail="${id}" style="justify-self:start">カードを見る</button>`);
 }
 function lpDo(act, id) {
-  if (act === "logout") { for (const k of ["jeni.me", "jeni.kbak", "jeni.keysaved", "jeni.outbox", "jeni.ck", "jeni.read", "jeni.cseen", "jeni.nseen", "jeni.fav", "jeni.pref"]) { try { localStorage.removeItem(k); } catch (x) {} } location.replace(location.pathname); return; }
+  if (act === "logout") { pushOff(); for (const k of ["jeni.me", "jeni.kbak", "jeni.keysaved", "jeni.outbox", "jeni.ck", "jeni.read", "jeni.cseen", "jeni.nseen", "jeni.fav", "jeni.pref", "jeni.pbox", "jeni.ptsent"]) { try { localStorage.removeItem(k); } catch (x) {} } location.replace(location.pathname); return; }
   if (act === "gsend") { const n = parseInt(($("g-amt") || {}).value, 10), bal = U().bal;
     if (!Number.isInteger(n) || n < 1) return toast("贈る jeni の数を入れてください"); if (n > bal) return toast("jeni が足りません");
     const before = (S.sends || []).length; emit(me, {t: "send", to: id, amount: n});
@@ -3912,10 +3912,33 @@ async function pushSync(force = false) {
     const fs = friendsOf(LV.me.pk).slice().sort(), ts = await Promise.all(fs.map(f => ticketFor(box, f)));
     const hs = await Promise.all(ts.map(async t => hx(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))));
     const sj = sub.toJSON(), sig = JSON.stringify([sj.endpoint, hs]);
+    await pushNames(fs, hs);
     if (force || sig !== PUSHSIG) { const r = await fetch(HOME_URL + "push/sub", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({id: box.id, sec: box.sec, sub: {endpoint: sj.endpoint, keys: sj.keys}, t: hs})}); if (r.ok) PUSHSIG = sig; }
     const sent = LV.store.get("jeni.ptsent", {}) || {};
     for (let i = 0; i < fs.length; i++) if (sent[fs[i]] !== ts[i]) { await sendDM(fs[i], {pt: ts[i]}); sent[fs[i]] = ts[i]; LV.store.set("jeni.ptsent", sent); }
   } catch (x) {} finally { PUSHBUSY = false; }
+}
+// 知らせにだれからかを出す：切符の指紋の頭 → 友達の名前とアイコン、の小さな表を端末の中にだけ置く（窓口にも配達所にも渡さない）
+const NOTE_CACHE = "jenipush-1";
+let NAMESIG = "";
+function noteIcon(pk) {
+  return new Promise(res => { const n = 96, cv = document.createElement("canvas"); cv.width = cv.height = n; const g = cv.getContext("2d"), css = getComputedStyle(document.documentElement);
+    const r = n * .28; g.beginPath(); g.moveTo(r, 0); g.arcTo(n, 0, n, n, r); g.arcTo(n, n, 0, n, r); g.arcTo(0, n, 0, 0, r); g.arcTo(0, 0, n, 0, r); g.closePath(); g.clip();
+    g.fillStyle = css.getPropertyValue("--leaf-soft").trim() || "#dde9da"; g.fillRect(0, 0, n, n);
+    const letter = () => { g.fillStyle = css.getPropertyValue("--leaf").trim() || "#3f7a4c"; g.font = "700 44px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(nameOf(pk).slice(0, 1), n / 2, n / 2 + 2); res(cv.toDataURL("image/png")); };
+    if (!PICS[pk]) return letter();
+    const im = new Image(); im.onload = () => { const k = Math.max(n / im.width, n / im.height), w = im.width * k, h = im.height * k; g.drawImage(im, (n - w) / 2, (n - h) / 2, w, h); res(cv.toDataURL("image/png")); }; im.onerror = letter; im.src = PICS[pk]; });
+}
+async function pushNames(fs, hs) {
+  if (!window.caches) return;
+  const sig = JSON.stringify(fs.map((f, i) => [hs[i], nameOf(f), (PICS[f] || "").length])); if (sig === NAMESIG) return;
+  const map = {}; for (let i = 0; i < fs.length; i++) map[hs[i].slice(0, 16)] = {n: nameOf(fs[i]).slice(0, 40), i: await noteIcon(fs[i])};
+  const c = await caches.open(NOTE_CACHE); await c.put("./push-names", new Response(JSON.stringify(map), {headers: {"content-type": "application/json"}})); NAMESIG = sig;
+}
+function pushOff() {   // この端末から出るとき：箱を消し、表も消す
+  const box = LIVE && LV.store.get("jeni.pbox", null);
+  if (box) try { fetch(HOME_URL + "push/sub", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({id: box.id, sec: box.sec, off: true}), keepalive: true}).catch(() => {}); } catch (x) {}
+  try { if (window.caches) caches.delete(NOTE_CACHE).catch(() => {}); } catch (x) {}
 }
 function pushPing(pk, ty) { const t = PT[pk]; if (!LIVE || !t) return; try { fetch(HOME_URL + "push/send", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({t, ty}), keepalive: true}).catch(() => {}); } catch (x) {} }
 async function shareCircleKey(ci, k) {

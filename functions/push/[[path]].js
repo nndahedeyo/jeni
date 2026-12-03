@@ -67,7 +67,7 @@ async function send(env, d) {
   await kv.put(rk, "1", {expirationTtl: 60});
   const b = await kv.get("b:" + id, "json"); if (!b) return reply(204);
   const jwk = JSON.parse(env.VAPID);
-  const res = await fetch(b.sub.endpoint, {method: "POST", body: await seal(b.sub, JSON.stringify({ty: d.ty})),
+  const res = await fetch(b.sub.endpoint, {method: "POST", body: await seal(b.sub, JSON.stringify({ty: d.ty, f: h.slice(0, 16)})),   // f：どの切符か（端末の中の表で、だれからかが分かる。封の中なので配達所には読めない）
     headers: {"authorization": await vapid(jwk, b.sub.endpoint), "content-encoding": "aes128gcm", "content-type": "application/octet-stream",
       "ttl": d.ty === "call" ? "60" : "86400", "urgency": "high"}});
   if (res.status === 404 || res.status === 410) { for (const t of b.t || []) await kv.delete("t:" + t); await kv.delete("b:" + id); }   // 端末が知らせを止めた：箱ごと片づける
