@@ -480,7 +480,24 @@ async function relay(page) {
     await a.click(`#pg-${draft} [data-retireask]`); await a.click(`#pg-${draft} [data-retire]`); await wait(1000);
     check("だれも持っていないカードを取り下げると、相手の一覧からも消える", await until(bp, id => !__jt.S.cards[id] || __jt.S.cards[id].gone, 8000, draft));
     // ---- 別の端末で、書き出した鍵で続ける ----
-    const key = await a.evaluate(() => JSON.parse(localStorage.getItem("jeni.me")).sk);
+    // 端末の中の鍵にも封：保存場所には鍵そのものは置かず、取り出せない端末専用のかぎで封じたものだけ
+    check("端末の保存場所に、鍵そのものは置かない（封をしたものだけ）", await a.evaluate(() => { const w = JSON.parse(localStorage.getItem("jeni.me")); return !!w && !w.sk && !!w.ct && w.pk === JeniLive.me.pk && !JSON.stringify(localStorage).includes(JeniLive.me.sk); }));
+    { const a6 = await open(A); await wait(500);
+      check("封をした鍵は、開き直すと同じ鍵として戻る（操作は増えない）", await a6.evaluate(pk => !!JeniLive.me && JeniLive.me.pk === pk && !document.querySelector("#sheet:not([hidden]) [data-start]"), await a.evaluate(() => JeniLive.me.pk)));
+      await a6.close(); }
+    { // 前の版（封なし）からの切り替え・封が開けられないときも、鍵も記録もなくさない
+      const L = await b.newContext({locale: "ja-JP"}); const l1 = await open(L); await wait(400);
+      const legacy = await l1.evaluate(() => { const m = JeniLive.newMe(); return {sk: m.sk, pk: m.pk}; }); await wait(400);
+      await l1.evaluate(m => { localStorage.setItem("jeni.me", JSON.stringify(m)); indexedDB.deleteDatabase("jeni-keys"); }, legacy); await l1.close();
+      const l2 = await open(L); await wait(800);
+      check("前の版の鍵（封なし）は、開いたときに封をして置き直し、同じ鍵のまま", await l2.evaluate(m => { const w = JSON.parse(localStorage.getItem("jeni.me")); return JeniLive.me && JeniLive.me.pk === m.pk && JeniLive.me.sk === m.sk && !w.sk && !!w.ct; }, legacy));
+      await l2.evaluate(() => indexedDB.deleteDatabase("jeni-keys")); await l2.close();
+      const l3 = await open(L); await wait(800);
+      check("封が開けられないとき（端末専用のかぎが消えた）は、鍵を作り直さず「Face ID で戻す」を出す", await l3.evaluate(pk => !JeniLive.me && JeniLive.locked === pk && /封が開けられませんでした/.test(document.getElementById("sheet").textContent) && !!document.querySelector("#st-old[open] [data-pkrestore]") && JSON.parse(localStorage.getItem("jeni.me")).pk === pk, legacy.pk));
+      await l3.fill("#st-key", legacy.sk); await l3.click("[data-startkey]"); await wait(800);
+      check("控えた鍵で戻すと、同じ鍵になり、また封をして置く", await l3.evaluate(m => { const w = JSON.parse(localStorage.getItem("jeni.me")); return JeniLive.me && JeniLive.me.pk === m.pk && !w.sk && !!w.ct && !JeniLive.locked; }, legacy));
+      await L.close(); }
+    const key = await a.evaluate(() => JeniLive.me.sk);
     const key0 = key;
     const D = await b.newContext({locale: "ja-JP"}); const d = await open(D);
     await d.click('[data-story="3"]'); await d.click("#st-old summary"); await d.fill("#st-key", key); await d.click("[data-startkey]"); await wait(500);
