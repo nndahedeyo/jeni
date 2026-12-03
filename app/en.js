@@ -374,6 +374,7 @@ root.JENI_EN = [
   ["読んだ人が長押しすると届きます（{*}・投げ銭）", "Arrives when the scanner long-presses ($1 · tip)"], ["読んだ人が長押しすると届きます（投げ銭）", "Arrives when the scanner long-presses (tip)"], ["読んだだけで jeni は動きません", "Scanning alone moves no jeni"],
   ["印を押すと裏のQR。読まれても jeni は動きません。", "Tap the mark for the QR. Being scanned moves no jeni."], ["印を押すと裏のQR。読まれても jeni は動きません。認めてあげられるのは{#}人まで。", "Tap the mark for the QR. Being scanned moves no jeni. You can vouch for up to $1."],
   ["友達どうしで、話す・電話・贈る（鍵つき）。電話は相手が開いているときだけ鳴ります。", "Chat, call and give between friends (locked). Calls ring only while they have jeni open."],
+  ["友達どうしで、話す・電話・贈る（鍵つき）。閉じていても、友達からの電話と会話を知らせます。", "Chat, call and give between friends (locked). You'll be notified of calls and messages from friends even when jeni is closed."], ["閉じていても、友達からの電話と会話を知らせます", "You'll be notified of calls and messages from friends even when jeni is closed"],
   ["贈ると取り消せません。相手を確かめて長押しを。", "Gifts can't be undone. Check who, then long-press."], ["鍵はこの端末だけ。なくすと戻せないので、守っておきます。", "Your key is only on this device. Lost keys can't be restored, so protect it."],
   ["書き出すと、記録と写真を端末に保存できます。毎日、記録の指紋だけをビットコインに刻みます（中身は書きません）。", "Export saves your records and photos to this device. Each day only a fingerprint of the record is stamped on Bitcoin (no contents)."],
   ["身内にだけ送ってください（7日間・1人）。", "Send only to people you know (7 days · 1 person)."], ["招待のリンクを開くか、裏のQRを参加している人に読んでもらいます。", "Open an invite link, or have a member scan the QR on the back."],

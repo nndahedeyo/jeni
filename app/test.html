@@ -1590,6 +1590,7 @@ root.JENI_EN = [
   ["読んだ人が長押しすると届きます（{*}・投げ銭）", "Arrives when the scanner long-presses ($1 · tip)"], ["読んだ人が長押しすると届きます（投げ銭）", "Arrives when the scanner long-presses (tip)"], ["読んだだけで jeni は動きません", "Scanning alone moves no jeni"],
   ["印を押すと裏のQR。読まれても jeni は動きません。", "Tap the mark for the QR. Being scanned moves no jeni."], ["印を押すと裏のQR。読まれても jeni は動きません。認めてあげられるのは{#}人まで。", "Tap the mark for the QR. Being scanned moves no jeni. You can vouch for up to $1."],
   ["友達どうしで、話す・電話・贈る（鍵つき）。電話は相手が開いているときだけ鳴ります。", "Chat, call and give between friends (locked). Calls ring only while they have jeni open."],
+  ["友達どうしで、話す・電話・贈る（鍵つき）。閉じていても、友達からの電話と会話を知らせます。", "Chat, call and give between friends (locked). You'll be notified of calls and messages from friends even when jeni is closed."], ["閉じていても、友達からの電話と会話を知らせます", "You'll be notified of calls and messages from friends even when jeni is closed"],
   ["贈ると取り消せません。相手を確かめて長押しを。", "Gifts can't be undone. Check who, then long-press."], ["鍵はこの端末だけ。なくすと戻せないので、守っておきます。", "Your key is only on this device. Lost keys can't be restored, so protect it."],
   ["書き出すと、記録と写真を端末に保存できます。毎日、記録の指紋だけをビットコインに刻みます（中身は書きません）。", "Export saves your records and photos to this device. Each day only a fingerprint of the record is stamped on Bitcoin (no contents)."],
   ["身内にだけ送ってください（7日間・1人）。", "Send only to people you know (7 days · 1 person)."], ["招待のリンクを開くか、裏のQRを参加している人に読んでもらいます。", "Open an invite link, or have a member scan the QR on the back."],
@@ -2364,7 +2365,7 @@ function chatList() {
       <button type="button" class="crow" data-chat="${pk}"><b>${esc(nameOf(pk))}</b><small class="${mc ? "warnc" : ""}">${l ? `${l.gift ? (l.gift.from === me ? "贈りました" : "贈り物が届きました") : l.call ? (mc ? `不在着信${mc > 1 ? ` ${mc}件` : ""}` : callWord(l.call)) : esc(msgPreview(l))}・${when}` : "まだ話していません"}</small></button>
       ${unreadOf(pk) || mc ? `<span class="nb" aria-label="新しい会話・不在着信"></span>` : ""}</div>`; }).join("") || `<div class="who-row"><span>まだ話せる人がいません</span></div>`}</section>
     ${LIVE && window.Notification && Notification.permission === "default" ? `<button type="button" class="pill" data-notify style="justify-self:start">新しい知らせをホーム画面のアイコンに出す</button>` : ""}
-    <p class="fline">友達どうしで、話す・電話・贈る（鍵つき）。電話は相手が開いているときだけ鳴ります。</p>`);
+    <p class="fline">友達どうしで、話す・電話・贈る（鍵つき）。${PUSHOK && Notification.permission === "granted" ? "閉じていても、友達からの電話と会話を知らせます。" : "電話は相手が開いているときだけ鳴ります。"}</p>`);
 }
 // 贈る：jeni や持っているカードを、相手に直接届ける。取り消せないので、長押しで決める
 function giftList() {
@@ -3469,7 +3470,7 @@ document.addEventListener("click", e => {
   if ((b = q("[data-send]"))) { const pk = b.dataset.send, text = ($("c-text").value || "").trim(); if (!text) return;
     $("c-text").value = ""; $("c-text").style.height = ""; $("c-text").focus(); chatSend(pk, {text}).then(() => { if (CHATPK === pk) talkRender(pk, true); }); return; }
   if (q("[data-cropok]")) return cropSave();
-  if (q("[data-notify]")) { Notification.requestPermission().then(p => { toast(p === "granted" ? "新しい知らせがあると、アイコンに印が出ます" : "端末の設定で知らせが止められています"); appBadge(); chatList(); }); return; }
+  if (q("[data-notify]")) { Notification.requestPermission().then(p => { toast(p === "granted" ? (PUSHOK ? "閉じていても、友達からの電話と会話を知らせます" : "新しい知らせがあると、アイコンに印が出ます") : "端末の設定で知らせが止められています"); appBadge(); chatList(); if (p === "granted") pushSync(true); }); return; }
   if (q("[data-cgift]") && CHATPK) { GBACK = CHATPK; return giftTo(CHATPK); }
   if (q("[data-cplus]")) { const pl = $("c-plus"); pl.hidden = !pl.hidden; if (!pl.hidden) pl.innerHTML = CPLUS(); return; }
   if (q("[data-ccard]")) { const pl = $("c-plus"), cs = Object.values(S.cards).filter(c => !c.gone && !c.hidden && (c.by === me || mine(c).length) && (!c.circle || (S.circles[c.circle] && S.circles[c.circle].members.includes(CHATPK))));
@@ -3799,6 +3800,7 @@ function liveRecompute() {
   for (const e of evs) if (e.kind === K.dm && mine) { const to = toOf(e); if (!to || (e.pubkey !== mine && to !== mine)) continue;
     const other = e.pubkey === mine ? to : e.pubkey, d = DMS[e.id];
     if (!/^[0-9a-f]{64}$/.test(other) || (e.pubkey !== mine && !friendsOf(mine).includes(other))) continue;   // 会話は、お互いに友達の人からだけ
+    if (d && typeof d.pt === "string") { if (e.pubkey === other && /^[0-9a-f]{64}$/.test(d.pt) && !(PTAT[other] > e.created_at)) { PT[other] = d.pt; PTAT[other] = e.created_at; } continue; }   // 知らせの切符（会話には出さない）
     if (d) { const o = dmClean(d); if (o) (CHAT[pairKey(mine, other)] = CHAT[pairKey(mine, other)] || []).push({by: e.pubkey, ...o, at: e.created_at}); }
     else todo.push(LV.openFrom(other, e.content, "jeni-dm").then(o => { if (o) { DMS[e.id] = o; return true; } })); }
   for (const k in CHAT) CHAT[k].sort((a, b) => a.at - b.at);
@@ -3887,8 +3889,35 @@ function publishMedia(id, m) {
   if (c.circle && CK[c.circle]) { LV.sealWith(CK[c.circle], m, "jeni-m:" + c.circle).then(sealed => { LV.publish(LV.K.media, {card: id, sealed}); liveRefresh(); }); return; }
   LV.publish(LV.K.media, {card: id, ...m}); liveRefresh();
 }
-async function sendDM(pk, obj) { const sealed = await LV.sealTo(pk, typeof obj === "string" ? {text: obj} : obj, "jeni-dm"); LV.publish(LV.K.dm, sealed, [["j", await LV.pairTag(pk, LV.me.pk)]]); liveRefresh(); }
-async function sendCall(pk, obj) { const sealed = await LV.sealTo(pk, obj, "jeni-call"); LV.publish(LV.K.call, sealed, [["j", await LV.pairTag(pk, LV.me.pk)]]); }
+async function sendDM(pk, obj) { const sealed = await LV.sealTo(pk, typeof obj === "string" ? {text: obj} : obj, "jeni-dm"); LV.publish(LV.K.dm, sealed, [["j", await LV.pairTag(pk, LV.me.pk)]]); liveRefresh(); if (!(obj && obj.pt)) pushPing(pk, "msg"); }
+async function sendCall(pk, obj) { const sealed = await LV.sealTo(pk, obj, "jeni-call"); LV.publish(LV.K.call, sealed, [["j", await LV.pairTag(pk, LV.me.pk)]]); if (obj.ty === "offer") pushPing(pk, "call"); }
+/* ---- 知らせの窓口：アプリを閉じていても、友達からの電話・会話を知らせる ----
+   窓口（jenikai.app/push）が知るのは「でたらめな番号の箱」と「その箱に知らせてよい切符の指紋」だけ。だれからだれへか・中身は知らない。
+   切符は友達ひとりずつに違うものを、封をした会話で渡す。友達でなくなると、その切符は箱から外す */
+const PUSHOK = LIVE && !MOVEFROM && location.protocol === "https:" && "serviceWorker" in navigator && "PushManager" in window && !!window.Notification;
+const PT = {}, PTAT = {};   // 友達から届いた切符（その人に知らせるため）
+const hx = u8 => [...new Uint8Array(u8)].map(b => b.toString(16).padStart(2, "0")).join("");
+async function ticketFor(box, f) { const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(box.sec), {name: "HMAC", hash: "SHA-256"}, false, ["sign"]);
+  return hx(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode("jeni/pt:" + f))); }
+let PUSHSIG = "", PUSHBUSY = false;
+async function pushSync(force = false) {
+  if (!PUSHOK || !LV.me || Notification.permission !== "granted" || PUSHBUSY) return;
+  PUSHBUSY = true;
+  try {
+    let box = LV.store.get("jeni.pbox", null); if (!box || box.pk !== LV.me.pk) { box = {pk: LV.me.pk, id: LV.randHex(16), sec: LV.randHex(32)}; LV.store.set("jeni.pbox", box); LV.store.set("jeni.ptsent", {}); }
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) { const r = await fetch(HOME_URL + "push/key", {cache: "no-store"}); if (!r.ok) return; const k = (await r.text()).trim();
+      sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: Uint8Array.from(atob(k.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0))}); }
+    const fs = friendsOf(LV.me.pk).slice().sort(), ts = await Promise.all(fs.map(f => ticketFor(box, f)));
+    const hs = await Promise.all(ts.map(async t => hx(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))));
+    const sj = sub.toJSON(), sig = JSON.stringify([sj.endpoint, hs]);
+    if (force || sig !== PUSHSIG) { const r = await fetch(HOME_URL + "push/sub", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({id: box.id, sec: box.sec, sub: {endpoint: sj.endpoint, keys: sj.keys}, t: hs})}); if (r.ok) PUSHSIG = sig; }
+    const sent = LV.store.get("jeni.ptsent", {}) || {};
+    for (let i = 0; i < fs.length; i++) if (sent[fs[i]] !== ts[i]) { await sendDM(fs[i], {pt: ts[i]}); sent[fs[i]] = ts[i]; LV.store.set("jeni.ptsent", sent); }
+  } catch (x) {} finally { PUSHBUSY = false; }
+}
+function pushPing(pk, ty) { const t = PT[pk]; if (!LIVE || !t) return; try { fetch(HOME_URL + "push/send", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({t, ty}), keepalive: true}).catch(() => {}); } catch (x) {} }
 async function shareCircleKey(ci, k) {
   const keys = {}; for (const pk of ci.members) keys[pk] = await LV.sealTo(pk, {k}, "jeni-ck:" + ci.id);
   const ev = LV.publish(LV.K.ckey, {circle: ci.id, keys}); if (ev) CKD[ev.id] = k; liveRefresh();
@@ -4141,7 +4170,7 @@ function liveBoot() {
   $("guide").hidden = true; document.title = "jeni 試験運用";
   document.addEventListener("click", () => setTimeout(liveSaveLocal, 0));
   LV.start(() => { liveRecompute(); if (PENDING && LV.me) { const [k, v] = PENDING; if (["join", "pay", "card", "tip", "hold"].includes(k)) { PENDING = null; handleLink(k, v); } } liveRefresh(); });
-  liveRecompute(); home(); netBadge(); loadStamps(); setInterval(netBadge, 3000); setInterval(() => LV.backupKeep(), 60000); setInterval(() => { if (LV.me) liveRefresh(); }, 30000);
+  liveRecompute(); home(); netBadge(); loadStamps(); setInterval(netBadge, 3000); setInterval(() => LV.backupKeep(), 60000); setInterval(() => { if (LV.me) liveRefresh(); }, 30000); setTimeout(() => pushSync(), 2500); setInterval(() => pushSync(), 30000);
   const h = location.hash.match(/#(me|card|pay|used|join|genesis|tip|hold)=([0-9a-zA-Z._-]+)/);
   if (h) { history.replaceState(null, "", location.pathname); if (!LV.me) { PENDING = [h[1], h[2]]; return startSheet(); } setTimeout(() => handleLink(h[1], h[2]), 600); }
   else if (!LV.me) startSheet(LV.locked || location.hash === "#move" ? STORY.length : 0);
@@ -4149,5 +4178,5 @@ function liveBoot() {
 }
 
 if (LIVE) LV.ready.then(liveBoot, liveBoot); else { seed(); home(); }   // 鍵の封を開けてから始める
-window.__jt = {MEDIA, PICS, PREF, packHand, unpackHand, link: handleLink, news: () => news(), VDIAG, VCH, startSheet: () => startSheet(), get S() { return S; }, get EV() { return EV; }, get CHAT() { return CHAT; }, get me() { return me; }, set me(v) { me = v; home(); }, P, emit, detail, home, closeSheet, MK, person: pk => personCard(pk), chatSheet: pk => chatSheet(pk), CALLS, KEPT, get clock() { return clock; }};
+window.__jt = {MEDIA, PICS, PREF, packHand, unpackHand, link: handleLink, news: () => news(), VDIAG, VCH, startSheet: () => startSheet(), get S() { return S; }, get EV() { return EV; }, get CHAT() { return CHAT; }, get me() { return me; }, set me(v) { me = v; home(); }, P, emit, detail, home, closeSheet, MK, person: pk => personCard(pk), chatSheet: pk => chatSheet(pk), chats: () => chatList(), CALLS, KEPT, get clock() { return clock; }};
 </script>
