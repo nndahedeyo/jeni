@@ -1256,7 +1256,10 @@ root.JENI_EN = [
   ["ホーム画面に置いてから始めると、アプリのように使えます。", "Add it to your home screen first to use it like an app."], ["ホーム画面に置く", "Add to home screen"],
   ["名前は、みんなに見えます", "Your name is visible to everyone"], ["記録は、消せません", "Records can't be erased"], ["鍵は、Face ID で守ります", "Your key is protected with Face ID"],
   ["名前", "Name"], ["呼び名", "Nickname"], ["始める", "Start"], ["前に使っていた人", "Used jeni before?"], ["Face ID で戻す", "Restore with Face ID"],
-  ["控えた鍵（{#}文字）", "Saved key ($1 characters)"], ["この鍵で戻す", "Restore with this key"], ["相互レビューと同じ鍵で始める", "Start with your Mutual Review key"],
+  ["控えた鍵（{#}文字）", "Saved key ($1 characters)"], ["この鍵で戻す", "Restore with this key"], ["前の住所の jeni から移る", "Move from jeni's old address"],
+  ["jeni は新しい住所へ", "jeni has a new address"], ["「移る」で鍵を写して、新しい住所を開く", "Tap \"Move\" to copy your key and open the new address"], ["共有ボタン →「ホーム画面に追加」", "Share → \"Add to Home Screen\""],
+  ["そこから開いて「前に使っていた人」→「前の住所の jeni から移る」", "Open it from there: \"Used jeni before?\" → \"Move from jeni's old address\""], ["移る", "Move"], ["写した鍵は、人に見せない・送らない。", "Never show or send the copied key to anyone."],
+  ["写せませんでした。わたしのカード →「鍵を守る」の64文字の控えを使ってください", "Couldn't copy. Use the 64-character backup in My card → \"Protect your key\"."], ["鍵の欄に貼って「この鍵で戻す」", "Paste it into the key field and tap \"Restore with this key\""], ["移りました", "Moved"], ["相互レビューと同じ鍵で始める", "Start with your Mutual Review key"],
   ["名前を入れてください", "Please enter a name"], ["はじめに名前を決めてください", "Choose a name first"],
   ["鍵を守る", "Protect your key"], ["鍵は、jeni でのあなた自身です。Face ID で守ると、機種を変えても戻せます。", "Your key is you on jeni. Protect it with Face ID and you can restore it on a new phone."],
   ["Face ID で守る", "Protect with Face ID"], ["Face ID（パスキー）で守っています", "Protected with Face ID (passkey)"],
@@ -1676,6 +1679,9 @@ const {reduce, sha256hex, R: RULE, COUNTED, AT, merkleRoot, merkleProof, merkleC
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const LIVE = !!window.JENI_LIVE;   // つなぐ版（本物の中継につなぐ）かどうか
+// jeni だけの住所。前の住所（nndahedeyo.github.io/jeni）と途中の住所（〇〇.pages.dev）は、新しい住所への案内だけにする
+const HOME_URL = "https://jenikai.app/";
+const MOVEFROM = LIVE && (location.hostname === "nndahedeyo.github.io" || /\.pages\.dev$/.test(location.hostname));
 const icon = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
 const COIN = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 0 68 56"><path d="M44.90,52.00 L40.73,44.92 L22.81,46.14 Q18.04,40.38 20.00,33.17 Q18.18,25.92 23.06,20.26 Q24.55,12.93 31.39,9.93 Q35.89,3.96 43.36,4.20 Q50.00,0.76 56.64,4.20 Q64.11,3.96 68.61,9.93 Q75.45,12.93 76.94,20.26 Q81.82,25.92 80.00,33.17 Q81.96,40.38 77.19,46.14 L59.27,44.92 L55.10,52.00 Z" fill="none" stroke="currentColor" stroke-width="2.0" stroke-linejoin="round"/><path d="M27.62,37.95 L21.02,33.81" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".75"/><path d="M28.88,27.12 L23.84,21.17" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".75"/><path d="M35.03,18.16 L31.88,11.02" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".75"/><path d="M44.60,13.12 L43.53,5.39" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".75"/><path d="M55.40,13.12 L56.47,5.39" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".75"/><path d="M64.97,18.16 L68.12,11.02" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".75"/><path d="M71.12,27.12 L76.16,21.17" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".75"/><path d="M72.38,37.95 L78.98,33.81" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" opacity=".75"/><g transform="translate(50 30.73) scale(0.1560) translate(-98.5 -103.5)" stroke="currentColor" fill="none" stroke-linecap="round"><path d="M 115,45 V 140 C 115,170 70,170 70,140" stroke-width="22"/><line x1="56" y1="82" x2="141" y2="82" stroke-width="18"/><line x1="56" y1="112" x2="141" y2="112" stroke-width="18"/></g></svg>`;
 const coin = (cls = "") => COIN.replace("<svg ", `<svg class="coin ${cls}" aria-hidden="true" `);
@@ -2646,7 +2652,7 @@ function meCard(edit = false) {
     ${u.member ? "" : LIVE ? `<section class="box"><h3>参加するには</h3><p class="sub" style="margin:0">招待のリンクを開くか、裏のQRを参加している人に読んでもらいます。</p>
       <details class="more"><summary>前に使っていた人（別の場所で参加した鍵に戻す）</summary>
         <p class="sub warnc" style="font-size:12px;margin:0">戻すと、いまのこの名前（まだ参加していない方）は使わなくなります。</p>
-        <button type="button" class="big ghost" data-pkrestore>Face ID で戻す</button><label class="fl">控えた鍵（64文字）<input id="st-key" autocomplete="off" spellcheck="false"></label><button type="button" class="pill go" data-startkey>この鍵で戻す</button></details></section>` : `<section class="box"><h3>見本：参加している人に読んでもらう</h3>${vouchers.map(x => `<div class="who-row"><span>${esc(nameOf(x.pk))}（あと${RULE.vmax(x) - x.vouched.length}人認めてあげられる）</span><button type="button" class="pill go" data-vouchby="${x.pk}">読んでもらう</button></div>`).join("") || `<div class="who-row"><span>認められる人がいません</span></div>`}</section>`}`);
+        ${LIVE && !MOVEFROM ? `<button type="button" class="big ghost" data-movein>前の住所の jeni から移る</button>` : ""}<button type="button" class="big ghost" data-pkrestore>Face ID で戻す</button><label class="fl">控えた鍵（64文字）<input id="st-key" autocomplete="off" spellcheck="false"></label><button type="button" class="pill go" data-startkey>この鍵で戻す</button></details></section>` : `<section class="box"><h3>見本：参加している人に読んでもらう</h3>${vouchers.map(x => `<div class="who-row"><span>${esc(nameOf(x.pk))}（あと${RULE.vmax(x) - x.vouched.length}人認めてあげられる）</span><button type="button" class="pill go" data-vouchby="${x.pk}">読んでもらう</button></div>`).join("") || `<div class="who-row"><span>認められる人がいません</span></div>`}</section>`}`);
 }
 // 招待：一度きりの番号を作り、その要約だけを記録に出す。番号はリンクと QR にだけ入る（身内に LINE などで送る）
 const INV = {};
@@ -3530,6 +3536,16 @@ document.addEventListener("click", e => {
   if (LIVE && q("[data-start]") && $("st-inv") && $("st-inv").value.trim()) { const m = $("st-inv").value.trim().match(/#(join|genesis|me)=([0-9a-zA-Z.]+)/); if (!m) return toast("招待のリンクの形が合いません"); PENDING = [m[1], m[2]]; }
   if (q("[data-start]")) { const name = ($("st-name").value || "").trim().slice(0, 40); if (!name) return toast("名前を入れてください"); LV.newMe(); LV.store.set("jeni.keysaved", false); emit(me = LV.me.pk, {t: "profile", name, line: ""}); return afterStart(true); }
   if (q("[data-startsougo]")) { const sm = LV.store.get("sougo.me", null); if (!sm || !LV.importKey(sm.sk)) return toast("鍵を読めませんでした"); me = LV.me.pk; if (!(S.users[me] && S.users[me].name)) emit(me, {t: "profile", name: sm.name || "なまえ", line: ""}); return afterStart(); }
+  if (q("[data-move]")) { const sk = LV.me && LV.me.sk; if (!sk) return;
+    const w = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(sk) : Promise.reject(new Error("no"));
+    w.then(() => { location.href = HOME_URL + "#move"; }, () => toast("写せませんでした。わたしのカード →「鍵を守る」の64文字の控えを使ってください")); return; }
+  if (q("[data-movein]")) {
+    const go = t => { const m = String(t || "").match(/\b[0-9a-f]{64}\b/);
+      if (!m || !LV.importKey(m[0])) { const d = $("st-old"); if (d) d.open = true; const k = $("st-key"); if (k) k.focus(); return toast("鍵の欄に貼って「この鍵で戻す」"); }
+      LV.store.set("jeni.kbak", null); LV.store.set("jeni.keysaved", false);   // パスキーは住所ごと：新しい住所で作り直す
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText("").catch(() => {});   // 写した鍵を、写しの場所に残さない
+      toast("移りました"); afterStart(true); };
+    (navigator.clipboard && navigator.clipboard.readText ? navigator.clipboard.readText() : Promise.reject(new Error("no"))).then(go, () => go("")); return; }
   if (q("[data-startkey]")) { const old = LV.me && LV.me.pk; if (!LV.importKey($("st-key").value)) return toast("鍵の形が合いません（64文字）"); if (old !== LV.me.pk) LV.store.set("jeni.kbak", null); LV.store.set("jeni.keysaved", true); toast("戻しました"); return afterStart(); }
   if (q("[data-mrec]")) return recToggle();
   if (q("[data-keyexp]")) return keySheet(false);
@@ -4082,8 +4098,8 @@ function startSheet(step = 0) {
     ${LIVE && PENDING ? "" : `<details class="more"><summary>招待のリンクが届いた人</summary><label class="fl">届いたリンクを貼る<input id="st-inv" autocomplete="off" spellcheck="false" placeholder="https://…#join=…"></label></details>`}
     <button type="button" class="big" data-start>始める</button>
     ${LIVE && LV.locked ? `<p class="sub warnc" style="font-size:13px;margin:0">この端末の鍵の封が開けられませんでした。「Face ID で戻す」で、控えから戻してください。</p>` : ""}
-    <details class="more" id="st-old" ${LIVE && LV.locked ? "open" : ""}><summary>前に使っていた人</summary>
-      <button type="button" class="big ghost" data-pkrestore>Face ID で戻す</button><label class="fl">控えた鍵（64文字）<input id="st-key" autocomplete="off" spellcheck="false"></label><button type="button" class="pill go" data-startkey>この鍵で戻す</button>
+    <details class="more" id="st-old" ${LIVE && (LV.locked || location.hash === "#move") ? "open" : ""}><summary>前に使っていた人</summary>
+      ${LIVE && !MOVEFROM ? `<button type="button" class="big ghost" data-movein>前の住所の jeni から移る</button>` : ""}<button type="button" class="big ghost" data-pkrestore>Face ID で戻す</button><label class="fl">控えた鍵（64文字）<input id="st-key" autocomplete="off" spellcheck="false"></label><button type="button" class="pill go" data-startkey>この鍵で戻す</button>
       ${sougo && sougo.sk ? `<button type="button" class="pill" data-startsougo style="justify-self:start">相互レビューと同じ鍵で始める</button>` : ""}</details>`);
 }
 // 鍵の控え：始めたらすぐ。取るまでは、わたしのカードの印に小さな赤い印
@@ -4101,6 +4117,15 @@ function keySheet(first) {
       <div class="row2"><button type="button" class="big ghost" data-keycopy>写す</button><button type="button" class="big" data-keysaved>控えました</button></div></details>
     ${first ? `<button type="button" class="link" data-close style="justify-self:center">あとで</button>` : ""}`);
 }
+// 引っ越し：前の住所で鍵を写して、新しい住所を開く。新しい住所では「前の住所の jeni から移る」で貼るだけ
+function moveSheet() {
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  openSheet(`<h2 class="rh">jeni は新しい住所へ</h2><p class="keyv" style="text-align:center">jenikai.app</p>
+    <ol class="ess"><li>「移る」で鍵を写して、新しい住所を開く</li><li>${ios ? "共有ボタン →「ホーム画面に追加」" : "ホーム画面に置く"}</li><li>そこから開いて「前に使っていた人」→「前の住所の jeni から移る」</li></ol>
+    <button type="button" class="big" data-move>移る</button>
+    <p class="sub warnc" style="font-size:12px;margin:0">${icon("lock")} 写した鍵は、人に見せない・送らない。</p>
+    <button type="button" class="link" data-close style="justify-self:center">あとで</button>`);
+}
 function afterStart(fresh = false) {
   me = LV.me.pk; READ_LOADED = false; liveRecompute(); closeSheet(); home();
   if (fresh && !keySaved()) { if (PENDING) KEYNEXT = true; else setTimeout(() => keySheet(true), 300); }
@@ -4111,6 +4136,7 @@ const STANDALONE = () => { try { return matchMedia("(display-mode: standalone)")
 function liveBoot() {
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
   addEventListener("beforeinstallprompt", ev => { ev.preventDefault(); INSTALL = ev; });
+  if (MOVEFROM && !LV.me && !LV.locked) return location.replace(HOME_URL + location.hash);   // まだ始めていない人は、新しい住所へ（届いたリンクの中身もそのまま）
   me = LV.me ? LV.me.pk : "0".repeat(64);
   $("guide").hidden = true; document.title = "jeni 試験運用";
   document.addEventListener("click", () => setTimeout(liveSaveLocal, 0));
@@ -4118,7 +4144,8 @@ function liveBoot() {
   liveRecompute(); home(); netBadge(); loadStamps(); setInterval(netBadge, 3000); setInterval(() => LV.backupKeep(), 60000); setInterval(() => { if (LV.me) liveRefresh(); }, 30000);
   const h = location.hash.match(/#(me|card|pay|used|join|genesis|tip|hold)=([0-9a-zA-Z._-]+)/);
   if (h) { history.replaceState(null, "", location.pathname); if (!LV.me) { PENDING = [h[1], h[2]]; return startSheet(); } setTimeout(() => handleLink(h[1], h[2]), 600); }
-  else if (!LV.me) startSheet(LV.locked ? STORY.length : 0);
+  else if (!LV.me) startSheet(LV.locked || location.hash === "#move" ? STORY.length : 0);
+  else if (MOVEFROM) moveSheet();
 }
 
 if (LIVE) LV.ready.then(liveBoot, liveBoot); else { seed(); home(); }   // 鍵の封を開けてから始める
