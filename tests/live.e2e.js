@@ -50,11 +50,13 @@ async function blossom(page) {
     r.fulfill({status: 404, headers: CORS, body: ""}); });
 }
 let VID = ""; try { if (process.env.MB_DIST) { VID = path.join(os.tmpdir(), "jeni-live150.mp4"); if (!fs.existsSync(VID)) cp.execSync(`ffmpeg -loglevel error -y -f lavfi -i testsrc2=size=1280x720:rate=30 -f lavfi -i sine=frequency=440:sample_rate=48000 -t 150 -c:v libx264 -preset ultrafast -b:v 3M -c:a aac -b:a 128k -pix_fmt yuv420p ${VID}`); } } catch (e) { VID = ""; }
+let ownRelay = 0;
 let HOLDREQ = 0; const MUTED = new Map();   // 止めている端末 → あとで渡す記録（その端末にだけ、しばらく届かない）
 async function relay(page) {
   page.on("websocket", () => {});
   await page.routeWebSocket(/.*/, ws => {
-    if (!/^wss:\/\/(relay\.damus\.io|nos\.lol|relay\.primal\.net|relay\.nostr\.band)\//.test(ws.url() + "/")) realSockets++;
+    if (!/^wss:\/\/(jenikai\.app\/relay|relay\.damus\.io|nos\.lol|relay\.primal\.net|relay\.nostr\.band)\//.test(ws.url() + "/")) realSockets++;   // jeni 専用の中継も含め、どれも試験の中のまね
+    if (/^wss:\/\/jenikai\.app\/relay$/.test(ws.url())) ownRelay++;
     if (down) { ws.close(); return; }
     ws.onMessage(m => { const d = JSON.parse(m);
       if (d[0] === "REQ" && HOLDREQ) { const wait = HOLDREQ; setTimeout(() => { const f = d[2]; for (const e of store.filter(e => match(f, e)).sort((a, b) => b.created_at - a.created_at).slice(0, f.limit || 500)) ws.send(JSON.stringify(["EVENT", d[1], e])); ws.send(JSON.stringify(["EOSE", d[1]])); subs.add({ws, id: d[1], f, page}); }, wait); return; }   // 中継の返事が遅いとき（開いた直後にまだ記録が届いていない）
@@ -695,6 +697,7 @@ async function relay(page) {
     check("中継につながらないあいだは「つないでいます」", /つないでいます/.test(await a3.textContent(".tbar .tag")));
     down = false;
     check("どの中継にも、試験の外の宛先へはつながない", realSockets === 0);
+    check("jeni 専用の中継（jenikai.app/relay）にも、ほかの中継と同じようにつなぐ", ownRelay > 0);
     check("読み込みの決まり（CSP）がページに入っていて、決まりに反するものがない", /http-equiv="Content-Security-Policy"/.test(fs.readFileSync(path.resolve(__dirname, "..", "index.html"), "utf8")) && !errs.some(x => /^CSP/.test(x)));
     if (errs.length) console.log("ERRS", JSON.stringify(errs).slice(0, 1500));
     check("画面のエラーなし", errs.length === 0);
