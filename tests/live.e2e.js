@@ -475,6 +475,22 @@ async function relay(page) {
       await a.click("#over [data-epauddel]"); await a.fill("#ep-body", "声は録り直します"); await a.click("[data-epgo]"); await wait(1500);
       check(tg + "：声を外すと、聞く人のカードから再生が消える", await until(bp, id => { const c = __jt.S.cards[id]; return !!c && !(__jt.EPMED[c.eps[0].id] || {}).aud; }, 12000, rid) && await (async () => { await bp.evaluate(id => { __jt.closeSheet(); __jt.detail(id); }, rid); await wait(400); return !(await bp.$(`#pg-${rid} .face .cplay`)); })());
       await a.evaluate(() => __jt.closeSheet()).catch(() => {}); await bp.evaluate(() => __jt.closeSheet()).catch(() => {}); }
+    { // jeni への声：はじまりの鍵が置いた「jeni への声」のカードの会話が意見の場所。ほかの人が同じ題で作っても、すり替えられない
+      const mk = async (p, title) => { await p.evaluate(() => { __jt.closeSheet(); const o = document.querySelector("[data-overclose]"); if (o) o.click(); });
+        await p.click("[data-make]"); await p.click('.mk-g button:nth-child(2)'); await p.click('.mk-k [data-mk="text"]'); await wait(200);
+        await p.fill("#m-title", title); await p.fill("#m-body", "意見をどうぞ"); await p.click("[data-create]"); await wait(1500); };
+      const openVoice = async p => { await p.evaluate(() => { __jt.closeSheet(); const o = document.querySelector("[data-overclose]"); if (o) o.click(); }); await p.click("[data-me]"); await wait(300); await p.click("#sheet .tmsm [data-voice]"); await wait(400); };
+      await mk(bp, "jeni への声"); await until(a, () => Object.values(__jt.S.cards).some(c => c.title === "jeni への声"), 8000);
+      await openVoice(a);
+      check("jeni への声：はじまりの鍵でない人が同じ題で作っても、声の場所にならない", !/会話：jeni への声/.test(await a.textContent("#over").catch(() => "")) && /まだ置かれていません/.test(await a.textContent("#toast").catch(() => "")));
+      await mk(a, "jeni への声"); const vid = await a.evaluate(pk => Object.values(__jt.S.cards).find(c => c.title === "jeni への声" && c.by === pk).id, (await st(a)).me);
+      await until(bp, id => !!__jt.S.cards[id], 8000, vid); await openVoice(bp);
+      check("jeni への声：わたしの画面から、はじまりの鍵のカードの会話が開く", /会話：jeni への声/.test(await bp.textContent("#over h2")) && !!(await bp.$(`#over [data-say="${vid}"]`)));
+      await bp.fill("#t-text", "知らせの設定の場所がわかりやすいとうれしいです"); await bp.click(`#over [data-say="${vid}"]`); await wait(1200);
+      check("jeni への声：書いた声が、はじまりの人に届く", await until(a, id => (__jt.S.cards[id].talk || []).some(x => /知らせの設定の場所/.test(__jt.S.comments[x].text)), 10000, vid));
+      await bp.evaluate(() => { const o = document.querySelector("[data-overclose]"); if (o) o.click(); __jt.closeSheet(); }); await bp.click("[data-me]"); await wait(300); await bp.click('#sheet .tmsm [data-terms="use"]'); await wait(300); await bp.click('#over [data-terms="priv"]'); await wait(200); await bp.click("#over .tms [data-voice]"); await wait(400);
+      check("jeni への声：約束ごとの「たずねたいとき」からも開く", /会話：jeni への声/.test(await bp.textContent("#over h2")));
+      await bp.evaluate(() => { const o = document.querySelector("[data-overclose]"); if (o) o.click(); __jt.closeSheet(); }); await a.evaluate(() => { const o = document.querySelector("[data-overclose]"); if (o) o.click(); __jt.closeSheet(); }); }
     // 輪から外すと、作った人の端末が新しいかぎを残りの人にだけ配る：外された人は、そのあとの中身を読めない（前の中身は読める）
     { const cid = await a.evaluate(() => Object.values(__jt.S.circles).find(c => c.name === "身内").id);
       await a.evaluate(([ci, who]) => __jt.emit(__jt.me, {t: "circle-remove", circle: ci, who}), [cid, bpk]);
