@@ -549,7 +549,8 @@ async function routeMB(p) {
       check(tag + " つづく：新しい回から2回まで並び、前の回はあとで開く", heads.join() === "第3回,第2回" && !!(await p.$(`#pg-${sid} [data-epall]`)));
       await p.click(`#pg-${sid} [data-epall]`); await p.waitForTimeout(200);
       check(tag + " つづく：前の回を開くと全部", (await p.$$(`#pg-${sid} .ep`)).length === 3);
-      check(tag + " つづく：持っている人に、新しい回のお知らせ（持ったあとの回だけ）", await p.evaluate(() => __jt.news().filter(n => n.ep).map(n => n.ep.n).join() === "3"));
+      check(tag + " つづく：持っている人に、新しい回のお知らせ（持ったあとの回だけ）", await p.evaluate(() => __jt.news().filter(n => n.ep && n.b.title === "在来大根の一年").map(n => n.ep.n).join() === "3"));
+      check(tag + " ラジオ：持っている人に、新しい放送（回）のお知らせ（持ったあとの回だけ）", await p.evaluate(() => __jt.news().filter(n => n.ep && n.b.mark === "radio").map(n => n.ep.n).join() === "2"));
       check(tag + " つづく：写真のある回は、一覧の小さなカードと同じ角丸の正方形の窓と残りの枚数", await p.evaluate(id => { const t = document.querySelector(`#pg-${id} .epth`), th = document.querySelector("#home .th"); if (!t || !th) return false; const r = t.getBoundingClientRect(), q = th.getBoundingClientRect(); return Math.abs(r.width - q.width) < 1 && Math.abs(r.width - r.height) < 1 && getComputedStyle(t).borderRadius === getComputedStyle(th).borderRadius && /＋1/.test(t.textContent); }, sid));
       check(tag + " つづく：表紙は、いちばん新しい写真のある回の写真（一覧の小さなカードも）", await p.evaluate(id => { const img = document.querySelector(`#pg-${id} .face .bgimg`); return !!img && /radish/.test(img.getAttribute("src")) && !!document.querySelector(`#pg-${id} .cview[data-epread="${id}:3"]`); }, sid));
       await p.click(`#pg-${sid} .face .cview`); await p.waitForTimeout(700);
@@ -584,6 +585,39 @@ async function routeMB(p) {
       const ng = await p.evaluate(([w, id]) => { const x = __jt.S.cards[id].eps[3]; __jt.emit(w, {t: "epedit", card: id, ep: x.id, title: "勝手に", body: ""}); return __jt.S.cards[id].eps[3].title === "本葉が出た"; }, [who, sid]);
       check(tag + " つづく：作った人でなければ回を直せない", ng);
       await p.evaluate(([w, id]) => { __jt.me = w; __jt.detail(id); }, [who, sid]); await p.waitForTimeout(200); }
+    { // ラジオ：つづくの印の1つ。1回の放送＝1つの回（声）。カードからいちばん新しい回を、回の画面からどの回も聞ける
+      const rid = await id("夜の作業小屋ラジオ");
+      await p.evaluate(() => __jt.closeSheet()); await p.evaluate(id => __jt.detail(id), rid); await p.waitForTimeout(300);
+      const [e1, e2] = await p.evaluate(id => __jt.S.cards[id].eps.map(x => x.id), rid);
+      check(tag + " ラジオ：つづくと同じ場所に、ラジオの印（マイク）と回の声の長さ", /ラジオ/.test(await p.textContent(`#pg-${rid} .eps h3`)) && !!(await p.$(`#pg-${rid} .eps h3 use[href="#i-m-radio"]`)) && /0:24/.test(await p.textContent(`#pg-${rid} .eps .ep:nth-of-type(1) .eph`)) && /0:18/.test(await p.textContent(`#pg-${rid} .eps`)) && (await p.$$(`#pg-${rid} .eps .eph use[href="#i-m-radio"]`)).length === 2);
+      check(tag + " ラジオ：カードには、いちばん新しい回の再生・10秒もどす/すすめる・位置の線（音楽と同じ）", await p.getAttribute(`#pg-${rid} .face .cplay`, "data-cplay") === e2 && !!(await p.$(`#pg-${rid} .face [data-skip="${e2}"]`)) && !!(await p.$(`#pg-${rid} .face .cbar[data-seek="${e2}"]`)));
+      await p.click(`#pg-${rid} .face .cplay`); await p.waitForTimeout(900);
+      check(tag + " ラジオ：カードの再生で、いちばん新しい回が流れる", await p.evaluate(e => __jt.playing === e && !document.getElementById("player").paused, e2) && await p.evaluate(id => document.querySelector(`#pg-${id} .face .cplay`).classList.contains("on"), rid));
+      await p.click(`#pg-${rid} .face .cplay`); await p.waitForTimeout(300);
+      check(tag + " ラジオ：もう一度押すと止まる", await p.evaluate(() => __jt.playing === "" && document.getElementById("player").paused));
+      await p.click(`#pg-${rid} .eps [data-epread="${rid}:1"]`); await p.waitForTimeout(300);
+      check(tag + " ラジオ：回の画面に、その回の声の再生（前の回も聞ける）", await p.getAttribute(".rdr .rplay", "data-cplay") === e1 && /0:18/.test(await p.textContent(".rdr .rpl")));
+      await p.click(".rdr .rplay"); await p.waitForTimeout(900);
+      check(tag + " ラジオ：回の画面で押すと、その回が流れる", await p.evaluate(e => __jt.playing === e && document.querySelector(".rdr .rplay").classList.contains("on"), e1));
+      await p.click(".rdr .rplay"); await p.waitForTimeout(200);
+      await p.evaluate(() => document.querySelector(".rdr [data-rdclose]").click()); await p.waitForTimeout(150);
+      // 作る：つづくの印の列にラジオ。足す画面に「声を録る・音を選ぶ」（ラジオだけ）
+      await p.evaluate(() => __jt.closeSheet()); await p.click("[data-make]"); await p.click(".mk-g button:nth-child(3)"); await p.waitForTimeout(150);
+      check(tag + " ラジオ：作る → つづく の印の列に、ほかの印と同じ形でラジオ（6つが1列にはみ出さず並ぶ）", await p.evaluate(() => { const bs = [...document.querySelectorAll('.mk-k [data-mark]')], k = document.querySelector(".mk-k").getBoundingClientRect();
+        return bs.length === 6 && bs[5].dataset.mark === "radio" && !!bs[5].querySelector('use[href="#i-m-radio"]') && bs.every(b => { const r = b.getBoundingClientRect(); return r.left >= k.left - 1 && r.right <= k.right + 1 && b.scrollWidth <= b.clientWidth + 1; }); }));
+      await p.click('.mk-k [data-mark="radio"]'); await p.waitForTimeout(100);
+      check(tag + " ラジオ：ラジオの印を選べる", await p.getAttribute('.mk-k [data-mark="radio"]', "aria-pressed") === "true");
+      await p.evaluate(() => __jt.closeSheet());
+      const by = await p.evaluate(id => { const w = __jt.me; __jt.me = __jt.S.cards[id].by; __jt.detail(id); return w; }, rid); await p.waitForTimeout(300);
+      await p.click(`#pg-${rid} [data-epadd]`); await p.waitForTimeout(200);
+      check(tag + " ラジオ：回を足す画面に「声を録る」「音を選ぶ」", !!(await p.$("#over [data-eprec]")) && !!(await p.$("#over #ep-aud")));
+      await p.setInputFiles("#ep-aud", path.resolve(__dirname, "..", "app", "media", "rain.mp3")); await p.waitForTimeout(2500);
+      check(tag + " ラジオ：音を選ぶと、声の長さが出る（外せる）", /声 0:1\d/.test(await p.textContent("#over")) && !!(await p.$("#over [data-epauddel]")));
+      await p.fill("#ep-title", "三回目の放送"); await p.click("[data-epgo]"); await p.waitForTimeout(400);
+      const e3 = await p.evaluate(id => __jt.S.cards[id].eps[2] && __jt.S.cards[id].eps[2].id, rid);
+      check(tag + " ラジオ：足した回が、カードのいちばん新しい回になる", !!e3 && await p.getAttribute(`#pg-${rid} .face .cplay`, "data-cplay") === e3 && /第3回/.test(await p.textContent(`#pg-${rid} .eps`)));
+      check(tag + " ラジオ：ほかのつづく（日記）の足す画面には、声は出ない", await p.evaluate(() => { const c = Object.values(__jt.S.cards).find(x => x.title === "在来大根の一年"); __jt.me = c.by; __jt.detail(c.id); return c.id; }).then(async sid2 => { await p.waitForTimeout(250); await p.click(`#pg-${sid2} [data-epadd]`); await p.waitForTimeout(150); const r = !(await p.$("#over [data-eprec]")); await p.evaluate(() => document.querySelector("#over [data-overclose]") && document.querySelector("#over [data-overclose]").click()); return r; }));
+      await p.evaluate(w => { __jt.me = w; }, by); await p.waitForTimeout(200); }
     await p.click("#sheet [data-close]");
     await p.click('[data-f="shop"]');
     check(tag + " お店の項目", /Bakery_Haru/.test(await p.textContent("#home .list")) && !/在来種/.test(await p.textContent("#home .list")));
