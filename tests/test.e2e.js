@@ -633,6 +633,16 @@ async function routeMB(p) {
     check(tag + " 持っているデジタルのカードに「元のデータを受け取る」", !!(await p.$(`#pg-${rain2} [data-orig]`)));
     if (SHOT) await p.screenshot({path: `${SHOT}/page2-${w}.png`});
     await p.click("#sheet [data-close]");
+    { // jeni のきまり（残高を押すと開く）：約束ごとと同じ形。上の3つで切りかえ、それぞれ8項目
+      await p.click("[data-rules]"); await p.waitForTimeout(250);
+      const tabs = await p.$$eval("#sheet [data-rtab]", bs => bs.map(b => b.textContent + ":" + b.getAttribute("aria-pressed")));
+      check(tag + " きまり：上に3つ（きまり・見えるもの・しくみ）、はじめはきまり", tabs.join() === "きまり:true,見えるもの:false,しくみ:false" && (await p.$$("#sheet .tms li")).length === 8 && /はじめる/.test(await p.textContent("#sheet .tms")));
+      await p.click('#sheet [data-rtab="see"]'); await p.waitForTimeout(150);
+      check(tag + " きまり：見えるもの（8項目・見せ方は3つ）", (await p.$$("#sheet .tms li")).length === 8 && /持つときの見せ方は3つ/.test(await p.textContent("#sheet .tms")) && await p.getAttribute('#sheet [data-rtab="see"]', "aria-pressed") === "true");
+      await p.click('#sheet [data-rtab="how"]'); await p.waitForTimeout(150);
+      check(tag + " きまり：しくみ（8項目・QRは3つを3行で）", (await p.$$("#sheet .tms li")).length === 8 && (await p.$$("#sheet .tms li:nth-child(3) p")).length === 3 && /長押しのときだけ/.test(await p.textContent("#sheet .tms")));
+      check(tag + " きまり：切りかえは1列に収まり、画面からはみ出さない", await p.evaluate(() => { const bs = [...document.querySelectorAll("#sheet [data-rtab]")]; return new Set(bs.map(b => Math.round(b.getBoundingClientRect().top))).size === 1 && [...bs, ...document.querySelectorAll("#sheet .tms li")].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }); }));
+      await p.click("#sheet [data-close]"); await p.waitForTimeout(100); }
     // 変わったところ：それぞれ押すと画面が開く
     const want = [/持っている/, /雨の作業小屋/, /名前・ひとことで探す|人・\d+人/, /畑の収穫体験/, /Ambient Waves/, /畑の一日/, /QRで受け取る/, /田んぼと畑の朝/, /贈る/, /Farmer_S さん/, /見せ方/, /見せる相手|写真を選ぶ/, /畑の一日/, /動画を選ぶ/, /jeni は、暗号の貝/, /招待する/, /直す/, /定員/, /Farmer_S/, /Farmer_S/, /記録の控え/, /天然酵母/, /持っている人/, /来週の種まき/, /jeni のきまり/];
     for (let i = 0; i < want.length; i++) {
