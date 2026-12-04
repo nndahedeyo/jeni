@@ -174,6 +174,7 @@ async function routeMB(p) {
     check(tag + " 輪の外の人には見えない", !(await p.textContent("#home .list")).includes("来週の種まき"));
     // 参加：ゆず を Haru に認めてもらう → 貝が降る
     await p.selectOption("#who", K("e")); await p.click("[data-me]"); await p.waitForTimeout(300);
+    check(tag + " わたしの画面のいちばん下に「約束ごと」（まだ認められていない人にも）", !!(await p.$('#sheet .tmsm[data-terms="use"]')));
     await p.click(`[data-vouchby="${K("c")}"]`); await p.waitForTimeout(400);
     check(tag + " 認められると 1,000 jeni・貝が現れる", (await p.textContent("#sheet")).includes("1,000 jeni が届きました") && !!(await p.$(".done .coin")));
     if (SHOT) await p.screenshot({path: `${SHOT}/joined-${w}.png`});
@@ -663,6 +664,13 @@ async function routeMB(p) {
       await p.click("[data-story]"); await p.waitForTimeout(100); await p.click("[data-story]"); await p.waitForTimeout(100);
       check(tag + " 3枚目：カードを持つと jeni が作った人へ・「はじめる」", /作った人へ/.test(await p.textContent("#sheet")) && /はじめる/.test(await p.textContent("#sheet [data-story]")));
       await p.click("[data-story]"); await p.waitForTimeout(150);
+      check(tag + " 始める画面：始めると約束ごとに同意したことになる、と1行（約束ごとを開ける）", /始めると、約束ごと（利用のきまり・個人情報の扱い）に同意したことになります/.test(await p.textContent("#sheet")) && !!(await p.$('#sheet .tmsl [data-terms="use"]')));
+      await p.click('#sheet .tmsl [data-terms]'); await p.waitForTimeout(200);
+      check(tag + " 約束ごと：利用のきまり（8項目・版の日付）", /利用のきまり/.test(await p.textContent("#over h2")) && (await p.$$("#over .tms li")).length === 8 && /jeni はお金ではありません/.test(await p.textContent("#over")) && /2026年12月版/.test(await p.textContent("#over")));
+      await p.click('#over [data-terms="priv"]'); await p.waitForTimeout(150);
+      check(tag + " 約束ごと：上の切りかえで個人情報の扱い（8項目）", /個人情報の扱い/.test(await p.textContent("#over h2")) && (await p.$$("#over .tms li")).length === 8 && /集めないもの/.test(await p.textContent("#over")) && await p.getAttribute('#over [data-terms="priv"]', "aria-pressed") === "true");
+      check(tag + " 約束ごと：画面からはみ出さない", await p.evaluate(() => [...document.querySelectorAll("#over .tmst .pill, #over .tms li")].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })));
+      await p.click("#over [data-overclose]"); await p.waitForTimeout(100);
       check(tag + " 上の「はじめての画面」から、最初の画面：大事な3つと名前の欄", /名前は、みんなに見えます/.test(await p.textContent("#sheet")) && /消せません/.test(await p.textContent("#sheet")) && !!(await p.$("#st-name")));
       await p.fill("#st-name", "ためし"); await p.click("[data-start]"); await p.waitForTimeout(200);
       check(tag + " 始めると、すぐ鍵を守る画面（パスキー・見本の鍵と注意）", !!(await p.$("[data-pksave]")) && /鍵を守る/.test(await p.textContent("#sheet")) && /見本の鍵/.test(await p.textContent("#sheet")) && /人に見せない/.test(await p.textContent("#sheet")));
