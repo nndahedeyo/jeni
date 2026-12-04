@@ -47,4 +47,13 @@ jobs:
           if ! $W pages secret list --project-name jeni | grep -q VAPID; then
             node -e 'crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]).then(k=>crypto.subtle.exportKey("jwk",k.privateKey)).then(j=>process.stdout.write(JSON.stringify({kty:j.kty,crv:j.crv,x:j.x,y:j.y,d:j.d})))' | $W pages secret put VAPID --project-name jeni
           fi
-          $W pages deploy --branch live --commit-dirty=true
+          # jeni 専用の中継（relay/）：先に置き、置けたときだけ jenikai.app/relay からつなぐ（置けなくても、ほかはいつも通り置く）
+          if (cd relay && $W deploy); then printf '\n[[durable_objects.bindings]]\nname = "RELAY"\nclass_name = "Relay"\nscript_name = "jeni-relay"\n' >> wrangler.toml; else echo "中継は置けませんでした"; fi
+          $W pages deploy --branch live --commit-dirty=true || { sed -i '/durable_objects/,$d' wrangler.toml; $W pages deploy --branch live --commit-dirty=true; }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 記録の守り（ほかの中継にある jeni の記録を、専用の中継へ写す）
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node tools/mirror.mjs
