@@ -8,7 +8,9 @@ const log = []; const check = (l, c) => { if (!c) process.exitCode = 1; log.push
   const {onRequest} = await import(tmp);
   const S = crypto.subtle;
   const vk = await S.exportKey("jwk", (await S.generateKey({name: "ECDSA", namedCurve: "P-256"}, true, ["sign", "verify"])).privateKey);
-  const kvm = new Map(), PUSH = {get: async (k, t) => { const v = kvm.has(k) ? kvm.get(k) : null; return v && t === "json" ? JSON.parse(v) : v; }, put: async (k, v) => { kvm.set(k, v); }, delete: async k => { kvm.delete(k); }};
+  let W = 0; const kvm = new Map(), PUSH = {get: async (k, t) => { const v = kvm.has(k) ? kvm.get(k) : null; return v && t === "json" ? JSON.parse(v) : v; }, put: async (k, v) => { W++; kvm.set(k, v); }, delete: async k => { W++; kvm.delete(k); }};
+  // 書き込みに数えない一時置き場（Cloudflare の Cache）のまね
+  const cm = new Map(); globalThis.caches = {default: {match: async u => cm.has(String(u)) ? new Response("1") : undefined, put: async u => { cm.set(String(u), 1); }}};
   const env = {VAPID: JSON.stringify(vk), PUSH};
   const call = async (p, body, m = "POST") => onRequest({request: new Request("https://jenikai.app/push/" + p, {method: m, body: m === "POST" ? (typeof body === "string" ? body : JSON.stringify(body)) : undefined}), env, params: {path: p.split("/")}});
   // 受け取る端末（ブラウザのまね）：知らせを開く鍵
@@ -66,6 +68,25 @@ const log = []; const check = (l, c) => { if (!c) process.exitCode = 1; log.push
     check("表にない切符からは、名前を出さない（jeni の知らせ）", shown[1][0] === "jeni" && shown[1][1].icon === "icon-192.png" && shown[1][1].body === "新しい会話があります");
     map[sha(t1).slice(0, 16)] = {n: "ふたり", i: "javascript:alert(1)"}; await fire({ty: "msg", f: sha(t1).slice(0, 16)});
     check("表のアイコンは、決まった形の画像だけ使う", shown[3][1].icon === "icon-192.png"); }
+  { // 新しい切符（v2）：箱の番号＋しるし。書き込みは箱1つだけ・知らせを送っても書き込まない
+    const id3 = hex(16), sec3 = hex(32), a1 = id3 + hex(32), a2 = id3 + hex(32), sub3 = {...sub, endpoint: "https://web.push.apple.com/v2box"};
+    let w0 = W; check("v2：箱を作る書き込みは1回だけ（切符ごとのしまい場所を作らない）", (await call("sub", {v: 2, id: id3, sec: sec3, sub: sub3, t: [sha(a1), sha(a2)]})).status === 204 && W - w0 === 1 && !kvm.has("t:" + sha(a1)));
+    w0 = W; await call("sub", {v: 2, id: id3, sec: sec3, sub: sub3, t: [sha(a1), sha(a2)]});
+    check("v2：同じ中身で登録し直しても書き込まない", W === w0);
+    globalThis.fetch = async (u, o) => { sent.push({u, o}); return new Response("", {status: 201}); };
+    const n0 = sent.length; w0 = W;
+    check("v2：切符で知らせが届き、窓口は何も書き込まない", (await call("send", {t: a1, ty: "msg"})).status === 204 && sent.length === n0 + 1 && sent[n0].u === sub3.endpoint && W === w0);
+    check("v2：送りすぎ止め（1分に1回）も書き込みなしで効く", (await call("send", {t: a1, ty: "msg"}), sent.length === n0 + 1) && W === w0);
+    check("v2：箱の番号が合っていても、登録していない切符では送らない", (await call("send", {t: id3 + hex(32), ty: "msg"}), sent.length === n0 + 1));
+    check("v2：よその箱の番号を作っても送れない", (await call("send", {t: hex(16) + hex(32), ty: "call"}), sent.length === n0 + 1));
+    await call("sub", {v: 2, id: id3, sec: sec3, sub: sub3, t: [sha(a2)]});
+    check("v2：友達でなくなった人の切符は外れる", (await call("send", {t: a1, ty: "call"}), sent.length === n0 + 1) && (await call("send", {t: a2, ty: "call"}), sent.length === n0 + 2));
+    // 前の形（v1）の箱が、新しいアプリで v2 に変わる：前の切符のしまい場所を片づける
+    const id4 = hex(16), o1 = hex(32);
+    await call("sub", {id: id4, sec: sec3, sub: sub3, t: [sha(o1)]}); const had = kvm.has("t:" + sha(o1));
+    await call("sub", {v: 2, id: id4, sec: sec3, sub: sub3, t: [sha(id4 + "00".repeat(32))]});
+    check("前の形の箱が新しい形に変わると、前の切符のしまい場所を片づける（前の切符では送れない）", had && !kvm.has("t:" + sha(o1)) && (await call("send", {t: o1, ty: "msg"}), sent.length === n0 + 2));
+    check("v2：知らせを止める", (await call("sub", {v: 2, id: id3, sec: sec3, off: true})).status === 204 && !kvm.has("b:" + id3)); }
   check("鍵がないあいだは窓口を開けない", (await onRequest({request: new Request("https://jenikai.app/push/key"), env: {}, params: {path: ["key"]}})).status === 503);
   console.log(log.join("\n"));
 })().catch(e => { console.log(log.join("\n")); console.log("NG  例外: " + e.message); process.exitCode = 1; });

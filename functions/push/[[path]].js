@@ -3,7 +3,15 @@
 // だれからだれへか・中身・名前・公開鍵は知らない。切符は、箱の持ち主が友達ひとりずつに封をした会話で渡す。
 // 友達でなくなったら、その切符の指紋は箱から外れる（その人からは知らせられない）。
 const HOSTS = /^(web\.push\.apple\.com|[a-z0-9-]+\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
-const HEX64 = /^[0-9a-f]{64}$/, HEX32 = /^[0-9a-f]{32}$/, B64U = /^[A-Za-z0-9_-]+$/;
+const HEX64 = /^[0-9a-f]{64}$/, HEX32 = /^[0-9a-f]{32}$/, HEX96 = /^[0-9a-f]{96}$/, B64U = /^[A-Za-z0-9_-]+$/;
+// 書き込みを減らす（無料の範囲を広く使う）：
+// ・新しい切符（v2）は「箱の番号＋しるし」。切符ごとのしまい場所を作らず、箱1つの書き込みで済む
+// ・送りすぎ止めは、書き込みに数えない一時置き場（Cache）で数える
+const RL = "https://jenikai.app/__rl/";
+async function limited(key, sec) {
+  try { const c = globalThis.caches && caches.default; if (!c) return false;
+    if (await c.match(RL + key)) return true;
+    await c.put(RL + key, new Response("1", {headers: {"cache-control": `max-age=${sec}`}})); return false; } catch (e) { return false; } }
 const MAXT = 300;   // 1つの箱に入れられる切符（友達）の数
 const te = new TextEncoder();
 const b64u = u8 => btoa(String.fromCharCode(...new Uint8Array(u8))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -48,29 +56,30 @@ async function box(env, d) {
   const kv = env.PUSH, key = "b:" + d.id, old = await kv.get(key, "json"), s = await sha(d.sec);
   if (old && old.s !== s) return reply(403);   // 箱を変えられるのは、箱を作った端末だけ
   const drop = async ts => { for (const t of ts) await kv.delete("t:" + t); };
-  if (d.off) { if (old) { await drop(old.t || []); await kv.delete(key); } return reply(204); }
+  if (d.off) { if (old) { if (old.v !== 2) await drop(old.t || []); await kv.delete(key); } return reply(204); }
   if (!d.sub || typeof d.sub !== "object" || !d.sub.keys || !subOk(d.sub)) return reply(400);
   const ts = Array.isArray(d.t) ? [...new Set(d.t)] : [];
   if (ts.length > MAXT || !ts.every(t => HEX64.test(t))) return reply(400);
-  const was = old ? old.t || [] : [];
-  await drop(was.filter(t => !ts.includes(t)));
-  for (const t of ts) if (!was.includes(t)) await kv.put("t:" + t, d.id);
-  await kv.put(key, JSON.stringify({s, sub: {endpoint: d.sub.endpoint, keys: {p256dh: d.sub.keys.p256dh, auth: d.sub.keys.auth}}, t: ts}));
+  const was = old ? old.t || [] : [], v2 = d.v === 2, wasV2 = !!(old && old.v === 2);
+  if (v2) { if (old && !wasV2) await drop(was); }   // 新しい切符：前の形の切符のしまい場所は片づける（1回だけ）
+  else { await drop(wasV2 ? [] : was.filter(t => !ts.includes(t))); for (const t of ts) if (wasV2 || !was.includes(t)) await kv.put("t:" + t, d.id); }
+  const rec = JSON.stringify({s, sub: {endpoint: d.sub.endpoint, keys: {p256dh: d.sub.keys.p256dh, auth: d.sub.keys.auth}}, t: ts, ...(v2 ? {v: 2} : {})});
+  if (!old || JSON.stringify(old) !== rec) await kv.put(key, rec);   // 変わっていなければ書かない
   return reply(204);
 }
 async function send(env, d) {
-  if (!HEX64.test(d.t || "") || !["call", "msg"].includes(d.ty)) return reply(400);
-  const kv = env.PUSH, h = await sha(d.t), id = await kv.get("t:" + h);
+  const t = d.t || "";
+  if (!(HEX64.test(t) || HEX96.test(t)) || !["call", "msg"].includes(d.ty)) return reply(400);
+  const kv = env.PUSH, h = await sha(t), id = HEX96.test(t) ? t.slice(0, 32) : await kv.get("t:" + h);
   if (!id) return reply(204);   // 切符が箱にない（友達でない・知らせを止めた）：何もしない（あるかないかも答えない）
-  const rk = "r:" + d.ty + ":" + h;
-  if (await kv.get(rk)) return reply(204);   // 同じ人から同じ種類は、1分に1回まで
-  await kv.put(rk, "1", {expirationTtl: 60});
-  const b = await kv.get("b:" + id, "json"); if (!b) return reply(204);
+  const b = await kv.get("b:" + id, "json");
+  if (!b || !(b.t || []).includes(h)) return reply(204);   // 箱に、その切符の指紋がない
+  if (await limited(d.ty + "/" + h, 60)) return reply(204);   // 同じ人から同じ種類は、1分に1回まで
   const jwk = JSON.parse(env.VAPID);
   const res = await fetch(b.sub.endpoint, {method: "POST", body: await seal(b.sub, JSON.stringify({ty: d.ty, f: h.slice(0, 16)})),   // f：どの切符か（端末の中の表で、だれからかが分かる。封の中なので配達所には読めない）
     headers: {"authorization": await vapid(jwk, b.sub.endpoint), "content-encoding": "aes128gcm", "content-type": "application/octet-stream",
       "ttl": d.ty === "call" ? "60" : "86400", "urgency": "high"}});
-  if (res.status === 404 || res.status === 410) { for (const t of b.t || []) await kv.delete("t:" + t); await kv.delete("b:" + id); }   // 端末が知らせを止めた：箱ごと片づける
+  if (res.status === 404 || res.status === 410) { if (b.v !== 2) for (const x of b.t || []) await kv.delete("t:" + x); await kv.delete("b:" + id); }   // 端末が知らせを止めた：箱ごと片づける
   return reply(204);
 }
 export async function onRequest({request, env, params}) {

@@ -603,6 +603,7 @@ async function relay(page) {
       const boxes = () => [...kvm.keys()].filter(k => k.startsWith("b:")).map(k => JSON.parse(kvm.get(k)));
       const t0 = Date.now(); while (Date.now() - t0 < 15000 && boxes().length < 2) await wait(300);
       check("知らせ：知らせを許した端末は、窓口に箱を作る（届け先と、友達の数だけの切符の指紋）", boxes().length === 2 && boxes().every(x => x.t.length >= 1) && await pa.evaluate(() => window.__appKey === 65));
+      check("知らせ：箱は新しい形（切符ごとのしまい場所を作らない＝書き込みは箱1つ）", boxes().every(x => x.v === 2) && ![...kvm.keys()].some(k => k.startsWith("t:")));
       check("知らせ：窓口には、公開鍵・名前・切符そのものは渡さない", ![...kvm.values()].some(v => v.includes(apk) || v.includes(bpk) || /はじめ|ふたり/.test(v)));
       const tk = store.filter(e => e.kind === 7742 && (e.pubkey === apk || e.pubkey === bpk));
       check("知らせ：切符は友達に、封をした会話で渡す（中継からは読めない）", await until(pb, () => true) && tk.length > 0 && !tk.some(e => /"pt"/.test(e.content)));

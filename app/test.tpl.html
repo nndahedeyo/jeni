@@ -2703,7 +2703,7 @@ function liveRecompute() {
   for (const e of evs) if (e.kind === K.dm && mine) { const to = toOf(e); if (!to || (e.pubkey !== mine && to !== mine)) continue;
     const other = e.pubkey === mine ? to : e.pubkey, d = DMS[e.id];
     if (!/^[0-9a-f]{64}$/.test(other) || (e.pubkey !== mine && !friendsOf(mine).includes(other))) continue;   // 会話は、お互いに友達の人からだけ
-    if (d && typeof d.pt === "string") { if (e.pubkey === other && /^[0-9a-f]{64}$/.test(d.pt) && !(PTAT[other] > e.created_at)) { PT[other] = d.pt; PTAT[other] = e.created_at; } continue; }   // 知らせの切符（会話には出さない）
+    if (d && typeof d.pt === "string") { if (e.pubkey === other && /^[0-9a-f]{64}([0-9a-f]{32})?$/.test(d.pt) && !(PTAT[other] > e.created_at)) { PT[other] = d.pt; PTAT[other] = e.created_at; } continue; }   // 知らせの切符（会話には出さない）
     if (d) { const o = dmClean(d); if (o) (CHAT[pairKey(mine, other)] = CHAT[pairKey(mine, other)] || []).push({by: e.pubkey, ...o, at: e.created_at}); }
     else todo.push(LV.openFrom(other, e.content, "jeni-dm").then(o => { if (o) { DMS[e.id] = o; return true; } })); }
   for (const k in CHAT) CHAT[k].sort((a, b) => a.at - b.at);
@@ -2801,7 +2801,7 @@ const PUSHOK = LIVE && !MOVEFROM && location.protocol === "https:" && "serviceWo
 const PT = {}, PTAT = {};   // 友達から届いた切符（その人に知らせるため）
 const hx = u8 => [...new Uint8Array(u8)].map(b => b.toString(16).padStart(2, "0")).join("");
 async function ticketFor(box, f) { const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(box.sec), {name: "HMAC", hash: "SHA-256"}, false, ["sign"]);
-  return hx(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode("jeni/pt:" + f))); }
+  return box.id + hx(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode("jeni/pt:" + f))); }   // 切符＝箱の番号＋しるし（窓口は箱1つを読むだけで確かめられる）
 let PUSHSIG = "", PUSHBUSY = false;
 async function pushSync(force = false) {
   if (!PUSHOK || !LV.me || Notification.permission !== "granted" || PUSHBUSY) return;
@@ -2816,7 +2816,7 @@ async function pushSync(force = false) {
     const hs = await Promise.all(ts.map(async t => hx(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))));
     const sj = sub.toJSON(), sig = JSON.stringify([sj.endpoint, hs]);
     await pushNames(fs, hs);
-    if (force || sig !== PUSHSIG) { const r = await fetch(HOME_URL + "push/sub", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({id: box.id, sec: box.sec, sub: {endpoint: sj.endpoint, keys: sj.keys}, t: hs})}); if (r.ok) PUSHSIG = sig; }
+    if (force || sig !== PUSHSIG) { const r = await fetch(HOME_URL + "push/sub", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({v: 2, id: box.id, sec: box.sec, sub: {endpoint: sj.endpoint, keys: sj.keys}, t: hs})}); if (r.ok) PUSHSIG = sig; }
     const sent = LV.store.get("jeni.ptsent", {}) || {};
     for (let i = 0; i < fs.length; i++) if (sent[fs[i]] !== ts[i]) { await sendDM(fs[i], {pt: ts[i]}); sent[fs[i]] = ts[i]; LV.store.set("jeni.ptsent", sent); }
   } catch (x) {} finally { PUSHBUSY = false; }
