@@ -1253,7 +1253,7 @@ root.JENI_EN = [
   ["電話（新しい知らせあり）", "Call (new)"], ["話す（新しい知らせあり）", "Chat (new)"], ["お知らせ（新しい知らせあり）", "Notices (new)"],
 
   // ---- はじまり ----
-  ["jeni は、貝のしるし", "jeni is a shell token"], ["お金とは交換できません", "It can't be exchanged for money"],
+  ["jeni は、暗号の貝", "jeni is a crypto shell"], ["お金とは交換できません", "It can't be exchanged for money"],
   ["つくったものを、カードに", "Turn what you make into cards"], ["音楽・写真・パン・体験…なんでも", "Music, photos, bread, experiences… anything"],
   ["カードを持つと、jeni が作った人へ", "Holding a card sends jeni to its maker"], ["人から人へ、めぐります", "It travels from person to person"],
   ["はじめる", "Get started"], ["先に、共有ボタン →「ホーム画面に追加」。そのアイコンから始めます。", "First: Share → \"Add to Home Screen\", then start from that icon."],
@@ -4189,7 +4189,7 @@ function joinWith(inviteId, code) {
 }
 // はじめて開いた人：名前を決めて、この端末にかぎを作る（前のかぎで続けることもできる）
 // はじまり：jeni とは何かを3枚で（貝はまだ待っている）→ 名前を決めて始める。参加して jeni が届くと、貝が動き出す
-const STORY = [["jeni は、貝のしるし", "お金とは交換できません"], ["つくったものを、カードに", "音楽・写真・パン・体験…なんでも"], ["カードを持つと、jeni が作った人へ", "人から人へ、めぐります"]];
+const STORY = [["jeni は、暗号の貝", "お金とは交換できません"], ["つくったものを、カードに", "音楽・写真・パン・体験…なんでも"], ["カードを持つと、jeni が作った人へ", "人から人へ、めぐります"]];
 let storyAt = 0;
 function startSheet(step = 0) {
   storyAt = step;
