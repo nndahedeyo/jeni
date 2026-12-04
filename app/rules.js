@@ -33,7 +33,7 @@
   R.vmax = u => R.vouchBy[Math.min((u && u.depth) || 0, R.vouchBy.length - 1)];   // いまの版で、その人が認められる人数
   const KINDS = ["rwa", "event", "service", "music", "video", "picture", "text", "app", "series", "shop", "org", "project", "other"];
   // つづく（更新されていく1枚）の印：日記・連載・旅の記録・育てる作る・活動報告
-  const MARKS = ["diary", "serial", "travel", "grow", "report"];
+  const MARKS = ["diary", "serial", "travel", "grow", "report", "radio"];
   // つなぐカード：ほかのカードを束ねる。プロジェクトはだれでも自分のカードをつなげる。お店・会社や団体は、作った人だけが自分のカードをつなぐ
   const BUNDLE = ["project", "shop", "org"], OPEN_BUNDLE = ["project"];
   const COUNTED = ["rwa", "event", "service"];   // 数があるもの（持った人に1回）。イベントの定員・サービスの枠もいる

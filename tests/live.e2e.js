@@ -27,6 +27,7 @@ async function blossom(page) {
       if (!ev || ev.kind !== 24242 || !/^[0-9a-f]{128}$/.test(ev.sig || "")) return r.fulfill({status: 401, headers: CORS, body: ""});
       AUTHS.push(ev);
       let body = q.postDataBuffer(), type = q.headers()["content-type"] || "application/octet-stream";
+      if (!body) return r.fulfill({status: 400, headers: CORS, body: ""});
       if (u.pathname === "/mirror") { const from = JSON.parse(body.toString()).url, fu = new U2(from), src = (BLOB[fu.hostname] || {})[fu.pathname.slice(1).split(".")[0]]; if (!src) return r.fulfill({status: 404, headers: CORS, body: ""}); body = src.body; type = src.type; }
       let x = crypto.createHash("sha256").update(body).digest("hex");
       if (!ev.tags.some(t => t[0] === "x" && t[1] === x)) return r.fulfill({status: 403, headers: CORS, body: ""});
@@ -442,6 +443,38 @@ async function relay(page) {
         await bp.evaluate(id => { __jt.closeSheet(); __jt.detail(id); }, sid); await wait(600); await bp.evaluate(id => document.querySelector(`.eps [data-epread="${id}:1"]`).click(), sid);
         return until(bp, () => { const r = document.querySelector(".rdr"); return !!r && /湖のほとりで/.test(r.textContent) && /湖についた/.test((r.querySelector(".rdhist") || {}).textContent || ""); }, 10000); })());
       await bp.evaluate(() => { const x = document.querySelector(".rdr [data-rdclose]"); if (x) x.click(); }); }
+    // ラジオ（つづくの印の1つ）：1回の放送＝1つの回の声。誰でも聞けるものと、輪の中だけのもの
+    for (const inCircle of [false, true]) { const T = inCircle ? "身内ラジオ" : "畑ラジオ", tg = inCircle ? "ラジオ（輪）" : "ラジオ";
+      await a.evaluate(() => { __jt.closeSheet(); const o = document.querySelector("[data-overclose]"); if (o) o.click(); }).catch(() => {});
+      await a.click("[data-make]"); await a.click('.mk-g button:nth-child(3)'); await wait(200); await a.click('[data-mark="radio"]'); await wait(150);
+      await a.fill("#m-title", T); await a.fill("#m-body", "週に一度の放送"); if (inCircle) await a.selectOption("#m-circle", {index: 1}); await a.click("[data-create]"); await wait(1500);
+      const rid = await a.evaluate(t => Object.values(__jt.S.cards).find(c => c.kind === "series" && c.title === t).id, T);
+      check(tg + "：ラジオの印で作られ、相手にもラジオとして見える", await until(bp, id => !!__jt.S.cards[id] && __jt.S.cards[id].mark === "radio", 10000, rid));
+      await bp.evaluate(id => { __jt.closeSheet(); __jt.detail(id); }, rid); await wait(400);
+      await bp.evaluate(id => document.querySelector(`#pg-${id} [data-lp="hold"]`) && document.querySelector(`#pg-${id} [data-lp="hold"]`).dispatchEvent(new PointerEvent("pointerdown", {bubbles: true})), rid); await wait(1500);
+      await a.evaluate(id => { __jt.closeSheet(); __jt.detail(id); }, rid); await wait(300); await a.click(`#pg-${rid} [data-epadd]`); await wait(200);
+      await a.fill("#ep-title", "第一回の放送"); await a.setInputFiles("#ep-aud", path.resolve(__dirname, "..", "app", "media", "rain.mp3"));
+      check(tg + "：選んだ音を整えて置き場へ、声の長さが出る", await until(a, () => !!document.querySelector("#over [data-epauddel]") && !document.querySelector("[data-epgo]").disabled, 30000));
+      await a.click("[data-epgo]"); await wait(1500);
+      const m = store.filter(e => e.kind === 7741 && e.content.includes('"ep"')).pop();
+      check(tg + (inCircle ? "：回の声は封をして置く（置き場の場所も中継からは見えない）" : "：回の声は、置き場の場所を中継へ"), !!m && (inCircle ? !m.content.includes('"aud"') && m.content.includes('"sealed"') : m.content.includes('"aud"')));
+      check(tg + "：持っている人に、新しい放送のお知らせ", await until(bp, () => __jt.news().some(n => n.ep && n.ep.title === "第一回の放送"), 12000));
+      const eid = await until(bp, id => { const c = __jt.S.cards[id]; return !!c && !!c.eps[0] && !!__jt.EPMED[c.eps[0].id] && !!__jt.EPMED[c.eps[0].id].aud; }, 12000, rid) && await bp.evaluate(id => __jt.S.cards[id].eps[0].id, rid);
+      await bp.evaluate(id => { __jt.closeSheet(); __jt.detail(id); }, rid); await wait(500);
+      check(tg + "：聞く人のカードに、いちばん新しい回の再生", !!eid && await bp.getAttribute(`#pg-${rid} .face .cplay`, "data-cplay") === eid);
+      await bp.click(`#pg-${rid} .face .cplay`);
+      check(tg + "：聞く人の端末で流れる" + (inCircle ? "（封を開いて）" : ""), await until(bp, e => __jt.playing === e && !document.getElementById("player").paused && document.getElementById("player").currentTime > .3, 15000, eid));
+      await bp.click(`#pg-${rid} .face .cplay`); await wait(200);
+      await bp.evaluate(id => document.querySelector(`#pg-${id} .eps [data-epread="${id}:1"]`).click(), rid); await wait(300);
+      check(tg + "：回の画面にも、その回の再生", await bp.getAttribute(".rdr .rplay", "data-cplay") === eid);
+      await bp.evaluate(() => { const x = document.querySelector(".rdr [data-rdclose]"); if (x) x.click(); });
+      // 直す：声を外すと、聞く人のカードからも再生が消える（記録は残る）
+      await a.evaluate(id => { __jt.closeSheet(); __jt.detail(id); }, rid); await wait(300);
+      await a.evaluate(id => document.querySelector(`.eps [data-epread="${id}:1"]`).click(), rid); await wait(300); await a.click(".rdr [data-epedit]"); await wait(300);
+      check(tg + "：直す画面に、今の声", !!(await a.$("#over [data-epauddel]")));
+      await a.click("#over [data-epauddel]"); await a.fill("#ep-body", "声は録り直します"); await a.click("[data-epgo]"); await wait(1500);
+      check(tg + "：声を外すと、聞く人のカードから再生が消える", await until(bp, id => { const c = __jt.S.cards[id]; return !!c && !(__jt.EPMED[c.eps[0].id] || {}).aud; }, 12000, rid) && await (async () => { await bp.evaluate(id => { __jt.closeSheet(); __jt.detail(id); }, rid); await wait(400); return !(await bp.$(`#pg-${rid} .face .cplay`)); })());
+      await a.evaluate(() => __jt.closeSheet()).catch(() => {}); await bp.evaluate(() => __jt.closeSheet()).catch(() => {}); }
     // 輪から外すと、作った人の端末が新しいかぎを残りの人にだけ配る：外された人は、そのあとの中身を読めない（前の中身は読める）
     { const cid = await a.evaluate(() => Object.values(__jt.S.circles).find(c => c.name === "身内").id);
       await a.evaluate(([ci, who]) => __jt.emit(__jt.me, {t: "circle-remove", circle: ci, who}), [cid, bpk]);
@@ -453,6 +486,7 @@ async function relay(page) {
       check("外された人には、そのあとの輪のカードが読めない（前のカードは読める）", await until(bp, () => { const cs = Object.values(__jt.S.cards); return cs.some(c => c.circle && c.title === "（輪の人だけが読めます）") && cs.some(c => c.title === "輪だけの話") && !cs.some(c => c.title === "外したあとの話"); }, 8000));
       check("作った人は、新しいかぎで書いた中身も前の中身も読める", await until(a, () => { const cs = Object.values(__jt.S.cards); return cs.some(c => c.title === "外したあとの話") && cs.some(c => c.title === "輪だけの話"); }, 8000)); }
     // お気に入りは、この端末の中だけ（開き直しても残る・中継には出さない）
+    await bp.evaluate(id => { __jt.closeSheet(); __jt.detail(id); }, ccard); await wait(400);
     await bp.click(`#pg-${ccard} [data-fav]`); await wait(300);
     const nEv = store.length; const bp3 = await open(B); await wait(800);
     check("お気に入りは開き直しても残り、中継には出ない", await bp3.evaluate(id => JSON.parse(localStorage.getItem("jeni.fav") || "{}")[__jt.me][id] > 0, ccard) && store.length === nEv);
