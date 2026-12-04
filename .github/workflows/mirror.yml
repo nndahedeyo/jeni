@@ -1,0 +1,28 @@
+name: mirror
+
+# 記録の守り：毎日1回、だれかが立てている中継にある jeni の記録を、jeni 専用の中継（jenikai.app/relay）へ写す
+on:
+  schedule:
+    - cron: "41 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: live
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 写す
+        run: node tools/mirror.mjs
