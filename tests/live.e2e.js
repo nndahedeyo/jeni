@@ -78,7 +78,7 @@ async function relay(page) {
     // はじまりの人
     const A = await b.newContext({locale: "ja-JP", permissions: ["microphone", "geolocation"], geolocation: {latitude: 35.68, longitude: 139.76}});
     const a = await open(A, "#genesis=" + GEN);
-    check("はじまり：jeni とは（貝は待っている）", /jeni は、貝のしるし/.test(await a.textContent("#sheet")) && !!(await a.$("#sheet .coin.idle"))); await a.click('[data-story="3"]'); await a.waitForTimeout(150);
+    check("はじまり：jeni とは（貝は待っている）", /jeni は、暗号の貝/.test(await a.textContent("#sheet")) && !!(await a.$("#sheet .coin.idle"))); await a.click('[data-story="3"]'); await a.waitForTimeout(150);
     check("はじめて開くと、はじめての人が判断できる3つ（名前は見える・消せない・鍵の控え）と名前の欄", /名前は、みんなに見えます/.test(await a.textContent("#sheet")) && /消せません/.test(await a.textContent("#sheet")) && /Face ID で守ります/.test(await a.textContent("#sheet")) && !!(await a.$("#st-name")));
     await a.fill("#st-name", "はじめ"); await a.click("[data-start]"); await wait(1200);
     let s = await st(a);
@@ -550,7 +550,7 @@ async function relay(page) {
       const n2 = await go(M1, "https://jeni-h5f.pages.dev/");
       check("引っ越し：途中の住所（pages.dev）も新しい住所へ", n2.url() === "https://jenikai.app/");
       const n3 = await go(M1, "https://jenikai.app/");
-      check("引っ越し：新しい住所では、そのまま始める画面（よそへは送らない）", n3.url() === "https://jenikai.app/" && /jeni は、貝のしるし/.test(await n3.textContent("#sheet")));
+      check("引っ越し：新しい住所では、そのまま始める画面（よそへは送らない）", n3.url() === "https://jenikai.app/" && /jeni は、暗号の貝/.test(await n3.textContent("#sheet")));
       await M1.close();
       // 前の住所で使っていた人
       const M2 = await ctx(); const o = await go(M2, "https://nndahedeyo.github.io/jeni/blank.html");
@@ -650,7 +650,7 @@ async function relay(page) {
       await g3.click("[data-me]"); await wait(300); await g3.click("[data-logout]"); await wait(200);
       check("この端末から出る：長押しで決める（戻り方の一言つき）", /前に使っていた人/.test(await g3.textContent("#over")) && !!(await g3.$('#over [data-lp="logout"]')));
       const lo = await g3.$('#over [data-lp="logout"]'), lb = await lo.boundingBox(); await g3.mouse.move(lb.x + lb.width / 2, lb.y + lb.height / 2); await g3.mouse.down(); await wait(1300); await g3.mouse.up(); await wait(1500);
-      check("出ると、始める画面に戻る（この端末に鍵はない）", await g3.evaluate(() => !localStorage.getItem("jeni.me")) && /jeni は、貝のしるし/.test(await g3.textContent("#sheet")));
+      check("出ると、始める画面に戻る（この端末に鍵はない）", await g3.evaluate(() => !localStorage.getItem("jeni.me")) && /jeni は、暗号の貝/.test(await g3.textContent("#sheet")));
       await C3.close(); }
     { const C2 = await b.newContext({locale: "ja-JP"}); const e2 = await open(C2); await e2.click('[data-story="3"]'); await e2.fill("#st-name", "べつのばしょ"); await e2.click("[data-start]"); await wait(800);
       await e2.evaluate(() => document.querySelector("[data-keysaved]").click()); await wait(200);
