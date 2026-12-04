@@ -7,7 +7,7 @@
   const TAG = "jeni-trial-1";
   // 出来事の種類：決まり（だれでも読める）・カードの中身（画像など）・2人だけの会話・通話のつなぎ・輪のかぎ
   const K = {rule: 7740, media: 7741, dm: 7742, call: 7743, ckey: 7744, kbak: 7745};   // kbak：パスキーで封をした鍵の控え（本人のパスキーでしか開けない）
-  const RELAYS = ["wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net", "wss://relay.nostr.band"];
+  const RELAYS = ["wss://jenikai.app/relay", "wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net", "wss://relay.nostr.band"];   // いちばん前は jeni 専用の中継（relay/）。ほかは、だれかが立てている中継
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
