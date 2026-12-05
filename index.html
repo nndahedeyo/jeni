@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-4d+ZZOUUDWhkEYgMVKLZS579A1AVS17uVtzOo3ly5nY=' 'sha256-D3ysCesA8dOlEFRWM98Bx8nb1QorBP5b3te0WBtY8Vk=' 'sha256-IUBifLJKGiHLFS9Z3T+doATDxiBRPHNL6TAmF81gRkU=' 'sha256-LG8Egqnl886/wggXdezRCRdhwEn+JLWpneNj13oEn24=' 'sha256-M9IrMMb5IdgQm/G/K5MnYDQzwNeajVxePR3lq8Y7MSQ=' 'sha256-ev9j3XFq6+HvMhDbEmQsa3Z1TWKtcyGjj5OkZkEh83c=' 'sha256-sfz+qLMa7iIgWthDi3JWMDDU4ANyTXwRcFPJ1X7QsV0=' 'sha256-vCWeAvj5mNUsGAJB7TBXiTp5AoqG644QS/p1PGQs4Wc=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: wss:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>jeni 試験運用</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#efe9dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="jeni"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style><script>window.JENI_LIVE = true; if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} throw new Error("framed"); }</script><script>"use strict";
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2aqt9J3LZPA129z5zPvMhenEk2YbSA8mjhgAnkinIvw=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-4d+ZZOUUDWhkEYgMVKLZS579A1AVS17uVtzOo3ly5nY=' 'sha256-D3ysCesA8dOlEFRWM98Bx8nb1QorBP5b3te0WBtY8Vk=' 'sha256-IUBifLJKGiHLFS9Z3T+doATDxiBRPHNL6TAmF81gRkU=' 'sha256-LG8Egqnl886/wggXdezRCRdhwEn+JLWpneNj13oEn24=' 'sha256-M9IrMMb5IdgQm/G/K5MnYDQzwNeajVxePR3lq8Y7MSQ=' 'sha256-sfz+qLMa7iIgWthDi3JWMDDU4ANyTXwRcFPJ1X7QsV0=' 'sha256-vCWeAvj5mNUsGAJB7TBXiTp5AoqG644QS/p1PGQs4Wc=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: wss:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>jeni 試験運用</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#efe9dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="jeni"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style><script>window.JENI_LIVE = true; if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} throw new Error("framed"); }</script><script>"use strict";
 (function (root) {
 const P = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn;
 const N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
@@ -2377,15 +2377,23 @@ ${LIVE && !MOVEFROM ? `<button type="button" class="big ghost" data-movein>前�
 }
 const INV = {};
 function inviteSheet() {
-const code = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, "0")).join("");
+const kept = LIVE ? (LV.store.get("jeni.inv", {}) || {}) : INV;
+const open = U().invites.filter(x => !x.used && x.until >= clock && typeof kept[x.id] === "string" && sha256hex(kept[x.id]) === x.lock).sort((a, b) => b.until - a.until)[0];
+let id, code, until;
+if (open) { id = open.id; code = kept[id]; until = open.until; }
+else {
+code = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, "0")).join("");
 const e = emit(me, {t: "invite", lock: sha256hex(code), until: clock + 7 * 86400});
 if (!U().invites.some(x => x.id === e.id)) return toast("招待できません（あなたが認められるのは" + RULE.vmax(U()) + "人まで）");
-INV[e.id] = code;
-const link = `${BASE}#join=${e.id}..${code}`;
-openOver(`<h2 class="rh">招待する</h2><p class="sub">身内にだけ送ってください（7日間・1人）。</p>
+id = e.id; until = clock + 7 * 86400;
+}
+INV[id] = code;
+if (LIVE) { const k = {}; for (const x of U().invites) if (!x.used && x.until >= clock && (x.id === id || typeof kept[x.id] === "string")) k[x.id] = x.id === id ? code : kept[x.id]; LV.store.set("jeni.inv", k); }
+const link = `${BASE}#join=${id}..${code}`;
+openOver(`<h2 class="rh">招待する</h2><p class="sub">身内にだけ送ってください（${LIVE ? dateOf(until) + "まで" : "7日間"}・1人）。</p>
 <div class="qrbox">${qrSvg(link)}</div><p class="sub" style="word-break:break-all;font-size:11px">${esc(link)}</p>
 <button type="button" class="pill" data-copy="${esc(link)}">リンクをコピー</button>
-${LIVE ? "" : `<button type="button" class="link" data-joinas="${e.id}">見本：まだ参加していない「ゆず」として開く</button>`}`);
+${LIVE ? "" : `<button type="button" class="link" data-joinas="${id}">見本：まだ参加していない「ゆず」として開く</button>`}`);
 }
 function joined() {
 openSheet(`<div class="done">${coin()}<h2 class="rh">${RULE.start.toLocaleString("ja-JP")} jeni が届きました</h2>
@@ -3313,7 +3321,7 @@ const tipRow = c.hidden ? "" : `<div class="acts2"><span class="tipc"><button ty
 openOver(`<h2 class="rh">QRで払う</h2>${head}${holdRow}${hold ? `<p class="fline">${flowLine(c)}</p>` : ""}${tipRow}${tipRow && !hold ? `<p class="fline">投げ銭は${tipTo(c)}・額を押すと変わります</p>` : ""}<button type="button" class="link" data-detail="${id}" style="justify-self:start">カードを見る</button>`);
 }
 function lpDo(act, id) {
-if (act === "logout") { pushOff(); for (const k of ["jeni.me", "jeni.kbak", "jeni.keysaved", "jeni.outbox", "jeni.ck", "jeni.read", "jeni.cseen", "jeni.nseen", "jeni.fav", "jeni.pref", "jeni.pbox", "jeni.ptsent"]) { try { localStorage.removeItem(k); } catch (x) {} } location.replace(location.pathname); return; }
+if (act === "logout") { pushOff(); for (const k of ["jeni.me", "jeni.kbak", "jeni.keysaved", "jeni.outbox", "jeni.ck", "jeni.read", "jeni.cseen", "jeni.nseen", "jeni.fav", "jeni.pref", "jeni.pbox", "jeni.ptsent", "jeni.inv"]) { try { localStorage.removeItem(k); } catch (x) {} } location.replace(location.pathname); return; }
 if (act === "gsend") { const n = parseInt(($("g-amt") || {}).value, 10), bal = U().bal;
 if (!Number.isInteger(n) || n < 1) return toast("贈る jeni の数を入れてください"); if (n > bal) return toast("jeni が足りません");
 const before = (S.sends || []).length; emit(me, {t: "send", to: id, amount: n});

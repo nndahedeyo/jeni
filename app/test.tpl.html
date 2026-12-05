@@ -1561,16 +1561,26 @@ function meCard(edit = false) {
 }
 // 招待：一度きりの番号を作り、その要約だけを記録に出す。番号はリンクと QR にだけ入る（身内に LINE などで送る）
 const INV = {};
+// まだ使われていない招待が残っていれば、新しく作らずに同じものをもう一度見せる（押すたびに1人分の枠を使わない）。
+// そのために、まだ使われていない招待の番号だけを、期限が切れるまでこの端末に覚えておく
 function inviteSheet() {
-  const code = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, "0")).join("");
-  const e = emit(me, {t: "invite", lock: sha256hex(code), until: clock + 7 * 86400});
-  if (!U().invites.some(x => x.id === e.id)) return toast("招待できません（あなたが認められるのは" + RULE.vmax(U()) + "人まで）");
-  INV[e.id] = code;
-  const link = `${BASE}#join=${e.id}..${code}`;
-  openOver(`<h2 class="rh">招待する</h2><p class="sub">身内にだけ送ってください（7日間・1人）。</p>
+  const kept = LIVE ? (LV.store.get("jeni.inv", {}) || {}) : INV;
+  const open = U().invites.filter(x => !x.used && x.until >= clock && typeof kept[x.id] === "string" && sha256hex(kept[x.id]) === x.lock).sort((a, b) => b.until - a.until)[0];
+  let id, code, until;
+  if (open) { id = open.id; code = kept[id]; until = open.until; }
+  else {
+    code = Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, "0")).join("");
+    const e = emit(me, {t: "invite", lock: sha256hex(code), until: clock + 7 * 86400});
+    if (!U().invites.some(x => x.id === e.id)) return toast("招待できません（あなたが認められるのは" + RULE.vmax(U()) + "人まで）");
+    id = e.id; until = clock + 7 * 86400;
+  }
+  INV[id] = code;
+  if (LIVE) { const k = {}; for (const x of U().invites) if (!x.used && x.until >= clock && (x.id === id || typeof kept[x.id] === "string")) k[x.id] = x.id === id ? code : kept[x.id]; LV.store.set("jeni.inv", k); }
+  const link = `${BASE}#join=${id}..${code}`;
+  openOver(`<h2 class="rh">招待する</h2><p class="sub">身内にだけ送ってください（${LIVE ? dateOf(until) + "まで" : "7日間"}・1人）。</p>
     <div class="qrbox">${qrSvg(link)}</div><p class="sub" style="word-break:break-all;font-size:11px">${esc(link)}</p>
     <button type="button" class="pill" data-copy="${esc(link)}">リンクをコピー</button>
-    ${LIVE ? "" : `<button type="button" class="link" data-joinas="${e.id}">見本：まだ参加していない「ゆず」として開く</button>`}`);
+    ${LIVE ? "" : `<button type="button" class="link" data-joinas="${id}">見本：まだ参加していない「ゆず」として開く</button>`}`);
 }
 function joined() {
   openSheet(`<div class="done">${coin()}<h2 class="rh">${RULE.start.toLocaleString("ja-JP")} jeni が届きました</h2>
@@ -2550,7 +2560,7 @@ function quickSheet(id) {
   openOver(`<h2 class="rh">QRで払う</h2>${head}${holdRow}${hold ? `<p class="fline">${flowLine(c)}</p>` : ""}${tipRow}${tipRow && !hold ? `<p class="fline">投げ銭は${tipTo(c)}・額を押すと変わります</p>` : ""}<button type="button" class="link" data-detail="${id}" style="justify-self:start">カードを見る</button>`);
 }
 function lpDo(act, id) {
-  if (act === "logout") { pushOff(); for (const k of ["jeni.me", "jeni.kbak", "jeni.keysaved", "jeni.outbox", "jeni.ck", "jeni.read", "jeni.cseen", "jeni.nseen", "jeni.fav", "jeni.pref", "jeni.pbox", "jeni.ptsent"]) { try { localStorage.removeItem(k); } catch (x) {} } location.replace(location.pathname); return; }
+  if (act === "logout") { pushOff(); for (const k of ["jeni.me", "jeni.kbak", "jeni.keysaved", "jeni.outbox", "jeni.ck", "jeni.read", "jeni.cseen", "jeni.nseen", "jeni.fav", "jeni.pref", "jeni.pbox", "jeni.ptsent", "jeni.inv"]) { try { localStorage.removeItem(k); } catch (x) {} } location.replace(location.pathname); return; }
   if (act === "gsend") { const n = parseInt(($("g-amt") || {}).value, 10), bal = U().bal;
     if (!Number.isInteger(n) || n < 1) return toast("贈る jeni の数を入れてください"); if (n > bal) return toast("jeni が足りません");
     const before = (S.sends || []).length; emit(me, {t: "send", to: id, amount: n});
