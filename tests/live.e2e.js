@@ -104,6 +104,12 @@ async function relay(page) {
     await a.click("#sheet [data-close]"); await a.click(".me [data-me]"); await wait(200); await a.click("[data-invite]"); await wait(400);
     const link = await a.$eval("#over .sub[style*='break-all']", e => e.textContent);
     check("招待のリンク（このページの #join=）", /#join=[0-9a-f]{64}\.\.[0-9a-f]{24}$/.test(link));
+    { const invN = () => store.filter(e => e.kind === 7740 && /"t":"invite"/.test(e.content)).length, n0 = invN();
+      await a.click("[data-overclose]"); await wait(200); const left0 = await a.textContent("#sheet [data-invite]");
+      await a.click("[data-invite]"); await wait(400); const again = await a.$eval("#over .sub[style*='break-all']", e => e.textContent);
+      await a.click("[data-overclose]"); await wait(200);
+      check("招待：まだ使われていない招待があれば、押し直しても同じリンク（新しく作らず、枠も減らない）", again === link && invN() === n0 && await a.textContent("#sheet [data-invite]") === left0 && /まで・1人/.test(await (async () => { await a.click("[data-invite]"); await wait(300); return a.textContent("#over"); })()));
+      check("招待：まだ使われていない招待の番号は、この端末にだけ覚えておく（中継には要約だけ）", await a.evaluate(l => { const k = JSON.parse(localStorage.getItem("jeni.inv") || "{}"); return Object.values(k).length === 1 && l.endsWith(Object.values(k)[0]); }, link) && !store.some(e => e.content.includes(link.split("..")[1]))); }
     // 招待された人
     const B = await b.newContext({locale: "ja-JP", permissions: ["microphone"]});
     const bp = await open(B, link.slice(link.indexOf("#")));
