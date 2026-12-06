@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2aqt9J3LZPA129z5zPvMhenEk2YbSA8mjhgAnkinIvw=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-4d+ZZOUUDWhkEYgMVKLZS579A1AVS17uVtzOo3ly5nY=' 'sha256-D3ysCesA8dOlEFRWM98Bx8nb1QorBP5b3te0WBtY8Vk=' 'sha256-IUBifLJKGiHLFS9Z3T+doATDxiBRPHNL6TAmF81gRkU=' 'sha256-LG8Egqnl886/wggXdezRCRdhwEn+JLWpneNj13oEn24=' 'sha256-M9IrMMb5IdgQm/G/K5MnYDQzwNeajVxePR3lq8Y7MSQ=' 'sha256-sfz+qLMa7iIgWthDi3JWMDDU4ANyTXwRcFPJ1X7QsV0=' 'sha256-vCWeAvj5mNUsGAJB7TBXiTp5AoqG644QS/p1PGQs4Wc=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: wss:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>jeni 試験運用</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#efe9dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="jeni"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style><script>window.JENI_LIVE = true; if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} throw new Error("framed"); }</script><script>"use strict";
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-4d+ZZOUUDWhkEYgMVKLZS579A1AVS17uVtzOo3ly5nY=' 'sha256-D3ysCesA8dOlEFRWM98Bx8nb1QorBP5b3te0WBtY8Vk=' 'sha256-IUBifLJKGiHLFS9Z3T+doATDxiBRPHNL6TAmF81gRkU=' 'sha256-LG8Egqnl886/wggXdezRCRdhwEn+JLWpneNj13oEn24=' 'sha256-M9IrMMb5IdgQm/G/K5MnYDQzwNeajVxePR3lq8Y7MSQ=' 'sha256-YxQILRfi0YW6fXE1zb9Avf50CPMch/huXyJscKo33o0=' 'sha256-sfz+qLMa7iIgWthDi3JWMDDU4ANyTXwRcFPJ1X7QsV0=' 'sha256-vCWeAvj5mNUsGAJB7TBXiTp5AoqG644QS/p1PGQs4Wc=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: wss:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>jeni 試験運用</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#efe9dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="jeni"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style><script>window.JENI_LIVE = true; if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} throw new Error("framed"); }</script><script>"use strict";
 (function (root) {
 const P = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn;
 const N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
@@ -3617,6 +3617,12 @@ function liveProof(id) { if (!STAMPS) return null; for (const d of Object.keys(S
 const RTC = {pc: null, cid: null, peer: null, stream: null, done: new Set(), pend: []};
 const ICE = [{urls: "stun:stun.l.google.com:19302"}, {urls: "stun:stun.cloudflare.com:3478"}];
 async function iceServers() {
+if (LIVE) try { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 2500);
+const r = await fetch(HOME_URL + "turn", {cache: "no-store", signal: ac.signal}); clearTimeout(t);
+if (r.ok) { const j = await r.json(), sv = Array.isArray(j && j.iceServers) ? j.iceServers.filter(x => x && (typeof x.urls === "string" || Array.isArray(x.urls))) : [];
+if (sv.some(x => x.username && x.credential)) return [...ICE, ...sv]; } } catch (e) {}
+return openRelay(); }
+async function openRelay() {
 try { const te = new TextEncoder(), user = (Math.floor(Date.now() / 1000) + 6 * 3600) + ":jeni";
 const key = await crypto.subtle.importKey("raw", te.encode("openrelayprojectsecret"), {name: "HMAC", hash: "SHA-1"}, false, ["sign"]);
 const cred = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC", key, te.encode(user)))));
@@ -3634,7 +3640,7 @@ showMe();
 RTC.peer = pk; RTC.cid = LV.randHex(8); RTC.pc = rtcPc(pk, await iceServers()); const pc = RTC.pc;
 RTC.stream.getTracks().forEach(t => pc.addTrack(t, RTC.stream));
 const off = await pc.createOffer(); await pc.setLocalDescription(off); await gathered(pc); if (RTC.pc !== pc) return false;
-await sendCall(pk, {cid: RTC.cid, ty: "offer", sdp: pc.localDescription.sdp, video: !!video}); return true;
+await sendCall(pk, {cid: RTC.cid, ty: "offer", sdp: pc.localDescription.sdp, video: !!video}); pc.__sent = true; return true;
 }
 function rtcPc(pk, servers = ICE) {
 const pc = new RTCPeerConnection({iceServers: servers});
@@ -3642,6 +3648,7 @@ pc.ontrack = ev => {
 const v = $("rtc-v");
 if (ev.track.kind === "video" && v) { v.srcObject = ev.streams[0]; v.muted = true; v.play().catch(() => {}); const n = $("vnote"); if (n) n.textContent = ""; }
 let a = $("rtc-audio"); if (!a) { a = document.createElement("audio"); a.id = "rtc-audio"; a.autoplay = true; document.body.appendChild(a); } a.srcObject = ev.streams[0]; };
+pc.onicecandidate = ev => { if (!ev.candidate || !pc.__sent || RTC.pc !== pc || (pc.__late = (pc.__late || 0) + 1) > 12) return; sendCall(pk, {cid: RTC.cid, ty: "ice", c: ev.candidate.toJSON()}); };
 pc.onconnectionstatechange = () => { const s = $("call-s"); if (!s) return; if (pc.connectionState === "connected") s.textContent = "話しています"; if (["failed", "disconnected"].includes(pc.connectionState)) s.textContent = "つながりませんでした（電波や回線の具合で、つながらないことがあります）"; };
 return pc;
 }
@@ -3651,6 +3658,7 @@ if (e.pubkey === mine) return;
 if (!friendsOf(mine).includes(e.pubkey)) return;   // 通話は、お互いに友達の人からだけ（知らない人からは鳴らさない）
 const fresh = clock - e.created_at < 60;
 if (typeof d.cid !== "string" || !/^[0-9a-f]{16}$/.test(d.cid)) return;
+if (d.ty === "ice" && !(d.c && typeof d.c === "object" && typeof d.c.candidate === "string" && d.c.candidate.length < 1000)) return;   // 道すじは決まった形だけ
 if (d.ty === "offer" && fresh) {
 if (typeof d.sdp !== "string" || d.sdp.length > 60000) return;
 if (RTC.pc && RTC.peer === e.pubkey && !RTC.pc.remoteDescription && mine > e.pubkey) rtcEnd(false);   // お互いに同時にかけたとき：決まった片方だけが受ける側になる
@@ -3679,7 +3687,7 @@ RTC.stream.getTracks().forEach(t => pc.addTrack(t, RTC.stream));
 await pc.setRemoteDescription({type: "offer", sdp: i.sdp});
 for (const c of RTC.pend.splice(0)) pc.addIceCandidate(c).catch(() => {});
 const ans = await pc.createAnswer(); await pc.setLocalDescription(ans); await gathered(pc); if (RTC.pc !== pc) return;
-await sendCall(i.from, {cid: i.cid, ty: "answer", sdp: pc.localDescription.sdp});
+await sendCall(i.from, {cid: i.cid, ty: "answer", sdp: pc.localDescription.sdp}); pc.__sent = true;
 if (i.video) { const s = $("call-s"); if (s) s.textContent = "つないでいます…"; return; }
 openOver(`<div class="call">${callAv(i.from)}<b>${esc(nameOf(i.from))}</b><span class="sub" id="call-s">つないでいます…</span><button type="button" class="pill warn" data-hang="${i.from}">終える</button></div>`);
 }

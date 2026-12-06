@@ -154,11 +154,16 @@ async function relay(page) {
       await a.evaluate(() => { const L = window.JeniLive; L.publish(L.K.rule, {v: 4, t: "profile", ...window.__oldp}); }); await wait(800); }
     await a.evaluate(pk => __jt.person(pk), bpk); await wait(300);
     check("相手のカードの連絡は吹き出しひとつ（電話は会話の中から）", !!(await a.$("#sheet .pcomm [data-chat]")) && !(await a.$("#sheet .pcomm [data-call]")));
+    // 中継（TURN）の合言葉：jenikai.app/turn がくれる（試験では手元のまね。中継そのものへはつながない）
+    let turnAsked = 0;
+    for (const p of [a, bp]) { await p.route("https://jenikai.app/turn", r => { turnAsked++; r.fulfill({status: 200, contentType: "application/json", headers: {"access-control-allow-origin": "*"}, body: JSON.stringify({iceServers: [{urls: ["turn:turn.example.invalid:3478?transport=udp"], username: "u-test", credential: "c-test"}]})}); });
+      await p.evaluate(() => { const O = window.RTCPeerConnection; window.__pcs = []; window.RTCPeerConnection = function (cfg) { window.__pcs.push(cfg); return new O(cfg); }; window.RTCPeerConnection.prototype = O.prototype; }); }
     await a.click("#sheet .pcomm [data-chat]"); await wait(300);
     await a.click("#over .chead [data-call]"); await wait(1500);
     check("電話をかけると、相手に着信", await until(bp, () => !!document.querySelector("[data-pickup]"), 8000));
     await bp.click("[data-pickup]");
     check("出ると、2人がつながる", await until(a, () => /話しています/.test((document.getElementById("call-s") || {}).textContent || ""), 15000));
+    check("電話：かける人も出る人も、jenikai.app/turn の合言葉つきの中継を使う（携帯の回線どうしでもつながるように）", turnAsked >= 2 && await a.evaluate(() => window.__pcs.some(c => c.iceServers.some(x => x.username === "u-test"))) && await bp.evaluate(() => window.__pcs.some(c => c.iceServers.some(x => x.username === "u-test"))));
     await a.click("[data-hang]"); await wait(800);
     check("終えると、相手の画面も閉じる", await until(bp, () => document.getElementById("over").hidden, 8000));
     check("かけた人は会話に戻り、電話の記録が会話の中に並ぶ", await until(a, () => /電話をかけました/.test((document.getElementById("c-talk") || {}).textContent || ""), 8000));

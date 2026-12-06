@@ -4074,8 +4074,15 @@ function liveProof(id) { if (!STAMPS) return null; for (const d of Object.keys(S
 const RTC = {pc: null, cid: null, peer: null, stream: null, done: new Set(), pend: []};
 const ICE = [{urls: "stun:stun.l.google.com:19302"}, {urls: "stun:stun.cloudflare.com:3478"}];
 // 携帯の回線どうし（4G・5G）は、直接つながらないことが多い。そのときだけ、中継（TURN）を通す。
-// 中身は2人のあいだで暗号化されたまま（中継は読めない）。Open Relay（無料の公開 TURN）の時間つき合言葉をこの場で作る
+// 中身は2人のあいだで暗号化されたまま（中継は読めない）。中継は jenikai.app/turn がくれる1時間だけの合言葉（Cloudflare の TURN）。
+// 取れないときは、Open Relay（無料の公開 TURN）の時間つき合言葉をこの場で作る
 async function iceServers() {
+  if (LIVE) try { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 2500);
+    const r = await fetch(HOME_URL + "turn", {cache: "no-store", signal: ac.signal}); clearTimeout(t);
+    if (r.ok) { const j = await r.json(), sv = Array.isArray(j && j.iceServers) ? j.iceServers.filter(x => x && (typeof x.urls === "string" || Array.isArray(x.urls))) : [];
+      if (sv.some(x => x.username && x.credential)) return [...ICE, ...sv]; } } catch (e) {}
+  return openRelay(); }
+async function openRelay() {
   try { const te = new TextEncoder(), user = (Math.floor(Date.now() / 1000) + 6 * 3600) + ":jeni";
     const key = await crypto.subtle.importKey("raw", te.encode("openrelayprojectsecret"), {name: "HMAC", hash: "SHA-1"}, false, ["sign"]);
     const cred = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC", key, te.encode(user)))));
@@ -4094,7 +4101,7 @@ async function rtcStart(pk, video = false) {
   RTC.peer = pk; RTC.cid = LV.randHex(8); RTC.pc = rtcPc(pk, await iceServers()); const pc = RTC.pc;
   RTC.stream.getTracks().forEach(t => pc.addTrack(t, RTC.stream));
   const off = await pc.createOffer(); await pc.setLocalDescription(off); await gathered(pc); if (RTC.pc !== pc) return false;
-  await sendCall(pk, {cid: RTC.cid, ty: "offer", sdp: pc.localDescription.sdp, video: !!video}); return true;
+  await sendCall(pk, {cid: RTC.cid, ty: "offer", sdp: pc.localDescription.sdp, video: !!video}); pc.__sent = true; return true;
 }
 function rtcPc(pk, servers = ICE) {
   const pc = new RTCPeerConnection({iceServers: servers});
@@ -4102,6 +4109,8 @@ function rtcPc(pk, servers = ICE) {
     const v = $("rtc-v");
     if (ev.track.kind === "video" && v) { v.srcObject = ev.streams[0]; v.muted = true; v.play().catch(() => {}); const n = $("vnote"); if (n) n.textContent = ""; }
     let a = $("rtc-audio"); if (!a) { a = document.createElement("audio"); a.id = "rtc-audio"; a.autoplay = true; document.body.appendChild(a); } a.srcObject = ev.streams[0]; };
+  // 渡したあとで見つかった道すじ（遅れて届く中継の道など）も、あとから相手に渡す（12個まで）
+  pc.onicecandidate = ev => { if (!ev.candidate || !pc.__sent || RTC.pc !== pc || (pc.__late = (pc.__late || 0) + 1) > 12) return; sendCall(pk, {cid: RTC.cid, ty: "ice", c: ev.candidate.toJSON()}); };
   pc.onconnectionstatechange = () => { const s = $("call-s"); if (!s) return; if (pc.connectionState === "connected") s.textContent = "話しています"; if (["failed", "disconnected"].includes(pc.connectionState)) s.textContent = "つながりませんでした（電波や回線の具合で、つながらないことがあります）"; };
   return pc;
 }
@@ -4111,6 +4120,7 @@ function rtcSignal(e, d) {
   if (!friendsOf(mine).includes(e.pubkey)) return;   // 通話は、お互いに友達の人からだけ（知らない人からは鳴らさない）
   const fresh = clock - e.created_at < 60;
   if (typeof d.cid !== "string" || !/^[0-9a-f]{16}$/.test(d.cid)) return;
+  if (d.ty === "ice" && !(d.c && typeof d.c === "object" && typeof d.c.candidate === "string" && d.c.candidate.length < 1000)) return;   // 道すじは決まった形だけ
   if (d.ty === "offer" && fresh) {
     if (typeof d.sdp !== "string" || d.sdp.length > 60000) return;
     if (RTC.pc && RTC.peer === e.pubkey && !RTC.pc.remoteDescription && mine > e.pubkey) rtcEnd(false);   // お互いに同時にかけたとき：決まった片方だけが受ける側になる
@@ -4139,7 +4149,7 @@ async function rtcAnswer(video = false) {
   await pc.setRemoteDescription({type: "offer", sdp: i.sdp});
   for (const c of RTC.pend.splice(0)) pc.addIceCandidate(c).catch(() => {});
   const ans = await pc.createAnswer(); await pc.setLocalDescription(ans); await gathered(pc); if (RTC.pc !== pc) return;
-  await sendCall(i.from, {cid: i.cid, ty: "answer", sdp: pc.localDescription.sdp});
+  await sendCall(i.from, {cid: i.cid, ty: "answer", sdp: pc.localDescription.sdp}); pc.__sent = true;
   if (i.video) { const s = $("call-s"); if (s) s.textContent = "つないでいます…"; return; }
   openOver(`<div class="call">${callAv(i.from)}<b>${esc(nameOf(i.from))}</b><span class="sub" id="call-s">つないでいます…</span><button type="button" class="pill warn" data-hang="${i.from}">終える</button></div>`);
 }
