@@ -35,6 +35,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TURN_KEY_ID: ${{ secrets.TURN_KEY_ID }}
+          TURN_KEY_API_TOKEN: ${{ secrets.TURN_KEY_API_TOKEN }}
         run: |
           W="npx --yes wrangler@4.20.0"
           $W pages project create jeni --production-branch live || true
@@ -49,6 +51,10 @@ jobs:
           fi
           # jeni 専用の中継（relay/）：先に置き、置けたときだけ jenikai.app/relay からつなぐ（置けなくても、ほかはいつも通り置く）
           if (cd relay && $W deploy); then printf '\n[[durable_objects.bindings]]\nname = "RELAY"\nclass_name = "Relay"\nscript_name = "jeni-relay"\n' >> wrangler.toml; else echo "中継は置けませんでした"; fi
+          # 通話の中継（Cloudflare の TURN）の鍵：GitHub の秘密の欄にあるときだけ、Cloudflare の秘密の欄へ写す（どこにも書き出さない）
+          if [ -n "$TURN_KEY_ID" ] && [ -n "$TURN_KEY_API_TOKEN" ]; then
+            printf %s "$TURN_KEY_ID" | $W pages secret put TURN_KEY_ID --project-name jeni && printf %s "$TURN_KEY_API_TOKEN" | $W pages secret put TURN_KEY_TOKEN --project-name jeni || echo "中継の鍵を置けませんでした"
+          fi
           $W pages deploy --branch live --commit-dirty=true || { sed -i '/durable_objects/,$d' wrangler.toml; $W pages deploy --branch live --commit-dirty=true; }
       - uses: actions/setup-node@v4
         with:
