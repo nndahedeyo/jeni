@@ -407,5 +407,8 @@ root.JENI_EN_SAMPLE = [
   ["登録せずに見てみる", "Just look around"], ["見ている人", "Visitor"], ["登録せずに見ています", "Browsing without signing up"],
   ["登録せずに見ています。持つ・作る・送るは、", "You're browsing without signing up. To hold, make or send,"], ["名前を決めて始める", "pick a name and start"], ["と使えます。", "."],
   ["続けるには、名前を決めて始めます", "To continue, pick a name and start"],
+  ["音・動画を選ぶ", "Choose audio or video"], ["見る・止める", "Play / pause"], ["題か本文、写真・音・動画のどれかを入れてください", "Add a title, text, a photo, audio or video"],
+  ["写真・声・動画を置いています。終わるまでお待ちください", "Still uploading. Please wait"], ["動画を置けませんでした", "Couldn't upload the video"],
+  ["動画を軽くして置いています（{#}%）", "Compressing and uploading the video ($1%)"], ["声を整えて置いています（{#}%）", "Preparing and uploading the voice ($1%)"],
 ];
 })(typeof globalThis !== "undefined" ? globalThis : this);

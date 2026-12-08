@@ -127,6 +127,7 @@ body.lite .mods,body.lite .menu [data-f]:not([data-f="all"]):not([data-f="people
 .rdr{position:fixed;inset:0;z-index:85;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .rdh{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:13px;transition:opacity .25s}
 .rdh span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rdh .x{position:static;flex:none}.rdh .pgc{font-variant-numeric:tabular-nums;color:var(--mute)}
+.rdv{margin:4px 0 8px;border-radius:12px;overflow:hidden;background:#000}.rdv video{display:block;width:100%;max-height:70vh;aspect-ratio:16/9;object-fit:contain}
 .rpl{display:flex;align-items:center;gap:8px;margin:4px 0 16px}.rpl .rplay{width:44px;height:44px;border-radius:50%;border:0;background:var(--leaf);color:var(--bg);display:grid;place-items:center;flex:none}
 .rpl .rplay .i-pz,.rpl .rplay.on .i-pl{display:none}.rpl .rplay.on .i-pz{display:block}.rpl .rplay svg{width:20px;height:20px}
 .rpl .rsk{border:0;background:none;color:var(--ink);padding:6px;flex:none}.rpl .rsk svg{width:20px;height:20px}.rpl .rbar{flex:1;height:4px;border-radius:2px;background:var(--line);position:relative;cursor:pointer;min-width:0}
@@ -593,7 +594,8 @@ function seed() {
   const diary = card(B, {kind: "series", mark: "grow", title: "在来大根の一年", price: 0, body: "種まきから収穫、種取りまで。畑の大根を一年かけて記録します。"});
   const ep1 = emit(B.pk, {t: "ep", card: diary, title: "種をまいた", body: "去年の大根から取った種を、畝に一粒ずつ。土はまだ冷たい。"});
   EPMED[ep1.id] = {img: "media/field.jpg", pics: [{u: "media/field.jpg"}], rtl: false};
-  emit(B.pk, {t: "ep", card: diary, title: "芽が出た", body: "十日で双葉がそろいました。間引きは来週。"});
+  const ep2 = emit(B.pk, {t: "ep", card: diary, title: "芽が出た", body: "十日で双葉がそろいました。間引きは来週。"});
+  EPMED[ep2.id] = {img: "media/field.jpg", pics: [], rtl: false, vid: {parts: [{u: "media/field-1.mp4", d: 4}, {u: "media/field-2.mp4", d: 4}], dur: 8, len: "0:08"}};   // 動画の回
   emit(A.pk, {t: "hold", card: diary, vis: "show"});
   const ep3 = emit(B.pk, {t: "ep", card: diary, title: "間引き菜を食べた", body: "間引いた葉はおひたしに。少し辛くて、春の味でした。"});
   EPMED[ep3.id] = {img: "media/radish.jpg", pics: [{u: "media/radish.jpg"}, {u: "media/paddy.jpg"}], rtl: false};
@@ -931,7 +933,7 @@ function pageHtml(c) {
   const eps = c.kind === "series" ? (() => { const all = [...(c.eps || [])].map((x, i) => ({...epOf(x), id: x.id, n: i + 1, at: x.at})).reverse(), open = EPOPEN.has(c.id), shown = open ? all : all.slice(0, 2);
     return `<section class="box eps"><h3>${icon("m-" + (MARK[c.mark] ? c.mark : "diary"))}${MARK[c.mark] || "つづく"}<small class="sub">${all.length ? `第${all.length}回まで・${dateOf(all[0].at)}` : "まだ回がありません"}</small></h3>
       ${shown.map(x => { const em = EPMED[x.id], np = em ? em.pics.length : 0;
-        return `<button type="button" class="ep" data-epread="${c.id}:${x.n}">${em && em.img ? `<span class="epth" style="background-image:url('${em.img}')">${np > 1 ? `<i>${em.rtl ? "漫画 " : "＋"}${em.rtl ? np + "p" : np - 1}</i>` : ""}</span>` : ""}<span class="epx"><span class="eph"><b>第${x.n}回</b><small>${dateOf(x.at)}${em && em.aud ? `・${icon("m-radio")}${em.aud.len}` : ""}${epEdits(c.eps[x.n - 1]).length ? "・直しあり" : ""}</small></span>${x.title ? `<span class="ept">${esc(x.title)}</span>` : ""}${x.body ? `<span class="epb">${esc(x.body)}</span>` : ""}</span></button>`; }).join("")}
+        return `<button type="button" class="ep" data-epread="${c.id}:${x.n}">${em && em.img ? `<span class="epth" style="background-image:url('${em.img}')">${np > 1 ? `<i>${em.rtl ? "漫画 " : "＋"}${em.rtl ? np + "p" : np - 1}</i>` : ""}</span>` : ""}<span class="epx"><span class="eph"><b>第${x.n}回</b><small>${dateOf(x.at)}${em && em.aud ? `・${icon("m-radio")}${em.aud.len}` : ""}${em && em.vid ? `・${icon("video")}${em.vid.len}` : ""}${epEdits(c.eps[x.n - 1]).length ? "・直しあり" : ""}</small></span>${x.title ? `<span class="ept">${esc(x.title)}</span>` : ""}${x.body ? `<span class="epb">${esc(x.body)}</span>` : ""}</span></button>`; }).join("")}
       ${all.length > 2 && !open ? `<button type="button" class="link" data-epall="${c.id}">前の回（${all.length - 2}回）</button>` : ""}
       ${isMe && !c.gone ? `<button type="button" class="pill" data-epadd="${c.id}">${icon("plus")}回を足す</button>` : ""}</section>`; })() : "";
   return `<section class="pg" id="pg-${c.id}" data-pg="${c.id}">
@@ -949,11 +951,11 @@ function pageHtml(c) {
 const OPENED = new Set(), EPOPEN = new Set(); let RETIRE = null;
 // つづくの回の写真・漫画のページ（回ごと）：{img: 小さな表, pics: [...], rtl: 右から左へめくる}
 const EPMED = Object.create(null), EPMT = Object.create(null);   // EPMT：回の写真を置いた・直した時刻（はじめの1つのあとは「直した」）
-const cleanEp = m => ({img: dataImgOk(m.img, 120000) ? m.img : "", pics: Array.isArray(m.pics) ? m.pics.slice(0, 30).map(cleanPart).filter(Boolean) : [], rtl: !!m.rtl, aud: cleanAud(m.aud)});
+const cleanEp = m => ({img: dataImgOk(m.img, 120000) ? m.img : "", pics: Array.isArray(m.pics) ? m.pics.slice(0, 30).map(cleanPart).filter(Boolean) : [], rtl: !!m.rtl, aud: cleanAud(m.aud), vid: cleanAud(m.vid)});
 // ラジオの回の声：音楽のカードと同じ形（区切った音のつながり）。回の id で MEDIA にも置き、音楽と同じ再生の部品で流す
 const cleanAud = a => { if (!a || !Array.isArray(a.parts)) return null; const ps = a.parts.slice(0, 120).map(cleanPart).filter(Boolean); if (!ps.length) return null;
   const dur = Math.max(0, Math.min(7300, +a.dur || ps.reduce((t, p) => t + p.d, 0))); return {parts: ps, dur, len: JeniMedia.fmtLen(dur)}; };
-const epLocal = med => ({...med, aud: med.aud ? {...med.aud, len: JeniMedia.fmtLen(med.aud.dur)} : null});   // 置いたばかりの回を、手元ですぐ見せる形に
+const epLocal = med => ({...med, aud: med.aud ? {...med.aud, len: JeniMedia.fmtLen(med.aud.dur)} : null, vid: med.vid ? {...med.vid, len: JeniMedia.fmtLen(med.vid.dur)} : null});   // 置いたばかりの回を、手元ですぐ見せる形に
 function epMedia(epId) { const em = EPMED[epId]; if (em && em.aud) MEDIA[epId] = {parts: em.aud.parts, src: em.aud.parts[0].u, dur: em.aud.dur, len: em.aud.len, img: em.img || ""}; else delete MEDIA[epId]; }
 const epOfId = epId => { for (const c of Object.values(S.cards)) if (c.kind === "series" && c.eps) { const i = c.eps.findIndex(x => x.id === epId); if (i >= 0) return {c, n: i + 1}; } return null; };
 const radioLast = c => { if (c.kind !== "series" || !c.eps) return null; for (let i = c.eps.length - 1; i >= 0; i--) if (EPMED[c.eps[i].id] && EPMED[c.eps[i].id].aud) return c.eps[i].id; return null; };
@@ -1331,8 +1333,8 @@ function epForm() {
       ${np < 30 ? `<label class="ali add">${icon("plus")}<input type="file" id="ep-pics" accept="image/*" multiple ${EPF.busy ? "disabled" : ""}></label>` : ""}</div>
     <p class="sub ep-busy" style="font-size:12px;margin:-2px 0 0">${EPF.busy ? esc(EPF.busy) : `写真・漫画のページ（${np}枚・30枚まで）`}</p>
     ${np > 1 ? `<button type="button" class="pill${EPF.rtl ? " on" : ""}" data-eprtl aria-pressed="${EPF.rtl}">${EPF.rtl ? "✓ " : ""}漫画として読む（1ページずつ右から左へめくる）</button>` : ""}
-    ${c.mark === "radio" ? `<div class="cpl epa"><button type="button" class="pill${EPREC ? " warn" : ""}" data-eprec ${EPF.busy && !EPREC ? "disabled" : ""}>${EPREC ? `● 録音をとめる <span id="ep-rect">${epRecLen()}</span>` : `${icon("m-radio")} ${EPF.aud ? "録り直す" : "声を録る"}`}</button><label class="pill">${icon("music")} 音を選ぶ<input type="file" id="ep-aud" accept="audio/*,.m4a,.mp3,.aac,.wav" ${EPF.busy || EPREC ? "disabled" : ""}></label></div>
-      ${EPF.aud ? `<p class="sub" style="font-size:12px;margin:-2px 0 0">声 ${EPF.aud.len}<button type="button" class="link" data-epauddel style="margin-left:8px">外す</button></p>` : ""}` : ""}
+    ${`<div class="cpl epa"><button type="button" class="pill${EPREC ? " warn" : ""}" data-eprec ${EPF.busy && !EPREC ? "disabled" : ""}>${EPREC ? `● 録音をとめる <span id="ep-rect">${epRecLen()}</span>` : `${icon("m-radio")} ${EPF.aud ? "録り直す" : "声を録る"}`}</button><label class="pill">${icon("music")} ${c.mark === "radio" ? "音を選ぶ" : "音・動画を選ぶ"}<input type="file" id="ep-aud" accept="audio/*,.m4a,.mp3,.aac,.wav${c.mark === "radio" ? "" : ",video/*"}" ${EPF.busy || EPREC ? "disabled" : ""}></label></div>
+      ${EPF.aud ? `<p class="sub" style="font-size:12px;margin:-2px 0 0">声 ${EPF.aud.len}<button type="button" class="link" data-epauddel style="margin-left:8px">外す</button></p>` : ""}${EPF.vid ? `<p class="sub" style="font-size:12px;margin:-2px 0 0">動画 ${EPF.vid.len}<button type="button" class="link" data-epviddel style="margin-left:8px">外す</button></p>` : ""}`}
     <button type="button" class="big" data-epgo="${c.id}" ${EPF.busy || EPREC ? "disabled" : ""}>${EPF.edit ? "直す" : "足す"}</button>`);
 }
 async function epPicsJob(files) {
@@ -1380,8 +1382,21 @@ async function epAudJob(file) {
       r = {parts: [{...(await onPart(mem, 0, 1)), d: dd, size: file.size}], dur: d};
     }
     const parts = r.parts.map(({u, x, m, e, d, k, t, c: cc}) => ({u, x, m, e, d, k, t, ...segOf(cc, x, k)}));
-    if (EPF) EPF.aud = {parts, dur: Math.round(r.dur), len: JeniMedia.fmtLen(r.dur)};
+    if (EPF) { EPF.aud = {parts, dur: Math.round(r.dur), len: JeniMedia.fmtLen(r.dur)}; EPF.vid = null; }   // 1回に、声か動画のどちらか1つ
   } catch (e) { toast((e && e.message) || "声を置けませんでした"); }
+  if (EPF) { EPF.busy = ""; if ($("ep-title")) epForm(); }
+}
+// 回の動画：動画のカードと同じように軽くして、区切って置き場へ（輪のカードなら封をしてから）。変換の部品がないときは置かない（位置などの情報が残ることがあるので）
+async function epVidJob(file) {
+  if (!EPF) return; epKeep(); const c = S.cards[EPF.id];
+  if (LIVE && c.circle && !CK[c.circle]) return toast("輪のかぎがまだ届いていません");
+  const say = t => { if (!EPF) return; EPF.busy = t; const el = document.querySelector("#over .ep-busy"); if (el) el.textContent = t; else if ($("ep-title")) epForm(); };
+  say("動画を軽くして置いています");
+  try {
+    const r = await JeniMedia.prepare(file, "video", p => say(`動画を軽くして置いています（${Math.round(p * 100)}%）`), blob => putFile(blob, () => {}, c.circle || ""));
+    const poster = r.poster ? await shrink(URL.createObjectURL(r.poster), 640).catch(() => "") : "";
+    if (EPF) { EPF.vid = {parts: r.parts.map(({u, x, m, e, d, k, t, c: cc}) => ({u, x, m, e, d, k, t, ...segOf(cc, x, k)})), dur: Math.round(r.dur), len: JeniMedia.fmtLen(r.dur), poster}; EPF.aud = null; }
+  } catch (e) { toast(/Failed to fetch|import|module/i.test(String(e && e.message)) ? "変換の部品を読み込めませんでした（回線を確かめて、もう一度）" : (e && e.message) || "動画を置けませんでした"); }
   if (EPF) { EPF.busy = ""; if ($("ep-title")) epForm(); }
 }
 // 読む画面：全画面。文字は読みやすい大きさと幅に。漫画は1ページずつ（右から左）、たたくと操作が消える。最後に「次の回へ」
@@ -1394,7 +1409,7 @@ function epRead(id, n) {
   r.innerHTML = `<div class="rdh"><button type="button" class="x" data-rdclose aria-label="閉じる">×</button><span><b>第${n}回</b>・${esc(c.title)}</span>${manga ? `<small class="pgc">1 / ${em.pics.length}</small>` : ""}</div>
     ${manga ? `<div class="mpg" dir="rtl">${pics}</div>` : ""}
     <div class="rdb">${dateOf(x.at) ? `<small class="sub">${dateOf(x.at)}${epEdits(x).length ? `・直した日 ${epEdits(x).map(dateOf).join("・")}` : ""}</small>` : ""}${d.title ? `<h2>${esc(d.title)}</h2>` : ""}
-      ${em.aud ? `<div class="rpl"><button type="button" class="rplay${playing === x.id ? " on" : ""}" data-cplay="${x.id}" aria-label="聞く・止める"><span class="i-pl">${icon("play")}</span><span class="i-pz">${icon("pause")}</span></button><button type="button" class="rsk" data-skip="${x.id}" data-d="-10" aria-label="10秒もどす">${icon("back10")}</button><div class="cbar rbar" data-seek="${x.id}"><i id="bar${x.id}"></i></div><button type="button" class="rsk" data-skip="${x.id}" data-d="10" aria-label="10秒すすめる">${icon("fwd10")}</button><small class="sub">${em.aud.len}</small></div>` : ""}${!manga && em.pics.length ? `<div class="rdp">${pics}</div>` : ""}${d.body ? `<p>${esc(d.body)}</p>` : ""}
+      ${em.vid ? `<div class="rdv"><video playsinline preload="none" ${em.img ? `poster="${esc(em.img)}"` : ""} data-epv="${x.id}"></video></div><div class="rpl"><button type="button" class="rplay" data-epvplay="${x.id}" aria-label="見る・止める"><span class="i-pl">${icon("play")}</span><span class="i-pz">${icon("pause")}</span></button><div class="cbar rbar" data-seek="${x.id}"><i id="bar${x.id}"></i></div><small class="sub">${em.vid.len}</small></div>` : ""}${em.aud ? `<div class="rpl"><button type="button" class="rplay${playing === x.id ? " on" : ""}" data-cplay="${x.id}" aria-label="聞く・止める"><span class="i-pl">${icon("play")}</span><span class="i-pz">${icon("pause")}</span></button><button type="button" class="rsk" data-skip="${x.id}" data-d="-10" aria-label="10秒もどす">${icon("back10")}</button><div class="cbar rbar" data-seek="${x.id}"><i id="bar${x.id}"></i></div><button type="button" class="rsk" data-skip="${x.id}" data-d="10" aria-label="10秒すすめる">${icon("fwd10")}</button><small class="sub">${em.aud.len}</small></div>` : ""}${!manga && em.pics.length ? `<div class="rdp">${pics}</div>` : ""}${d.body ? `<p>${esc(d.body)}</p>` : ""}
       ${(x.history || []).length ? `<details class="rdhist"><summary>直す前を見る（${x.history.length}）</summary>${[...x.history].reverse().map(h => { const hd = epDec(c, h); return `<div><small class="sub">${dateOf(h.at)}に直す前</small>${hd.title ? `<b>${esc(hd.title)}</b>` : ""}${hd.body ? `<p>${esc(hd.body)}</p>` : ""}</div>`; }).join("")}</details>` : ""}
       ${c.by === me && !c.gone ? `<button type="button" class="pill" data-epedit="${id}:${n}" style="margin:0 0 16px">この回を直す</button>` : ""}
       <div class="rdn">${n > 1 ? `<button type="button" class="pill" data-rdgo="${id}:${n - 1}">前の回へ</button>` : "<span></span>"}${n < last ? `<button type="button" class="pill go" data-rdgo="${id}:${n + 1}">次の回へ</button>` : `<span class="sub">いちばん新しい回です</span>`}</div></div>`;
@@ -1405,7 +1420,15 @@ function epRead(id, n) {
     pg.addEventListener("scroll", () => { const i = Math.round(Math.abs(pg.scrollLeft) / pg.clientWidth); cnt.textContent = `${i + 1} / ${em.pics.length}`; load(i + 1); load(i + 2); }, {passive: true}); }
   else em.pics.forEach((_, i) => load(i));   // 写真は回の中に並べる（ふつうの読み物）
 }
-function rdClose() { document.querySelectorAll(".rdr").forEach(x => x.remove()); if ($("sheet").hidden) document.body.style.overflow = ""; }
+function epVidPlay(epId, btn) {   // 回の動画：読む画面の中で、区切った部分を続けて流す
+  const em = EPMED[epId], v = document.querySelector(`.rdr video[data-epv="${epId}"]`); if (!em || !em.vid || !v) return;
+  let ch = VCH[epId];
+  if (!ch) { pauseMusic(); ch = VCH[epId] = new Chain(v, partsOf(em.vid), {tick: f => { const b = $("bar" + epId); if (b) b.style.width = (f * 100) + "%"; }, end: () => btn.classList.remove("on"),
+    fail: () => { toast("再生できませんでした（もう一度押すと、取り直します）"); btn.classList.remove("on"); if (VCH[epId]) { VCH[epId].dispose(); delete VCH[epId]; } }}); }
+  if (ch.paused) { ch.play().catch(() => {}); btn.classList.add("on"); } else { ch.pause(); btn.classList.remove("on"); }
+}
+function rdClose() { document.querySelectorAll(".rdr video[data-epv]").forEach(v => { const id = v.dataset.epv; if (VCH[id]) { VCH[id].dispose(); delete VCH[id]; } v.pause(); v.removeAttribute("src"); v.load(); });
+  document.querySelectorAll(".rdr").forEach(x => x.remove()); if ($("sheet").hidden) document.body.style.overflow = ""; }
 // 手渡しのQR：署名つきの出来事そのものをQRに入れる。読んだ端末は中継を待たずにその場で記録できる（電波がなくても）。
 // 中身は小さく詰める（1：受け取りの番号 2：その場で売るカード）。読んだ端末が同じ出来事を組み立て直し、署名で本物か確かめる
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
@@ -2215,7 +2238,7 @@ document.addEventListener("change", e => {
   if (e.target.id === "m-media" && e.target.files[0]) { readMK(); return mediaJob(e.target.files[0], MK.mode); }
   if (e.target.id === "m-pics" && e.target.files.length) { readMK(); return picsJob(e.target.files); }
   if (e.target.id === "ep-pics" && e.target.files.length) return epPicsJob(e.target.files);
-  if (e.target.id === "ep-aud" && e.target.files.length) return epAudJob(e.target.files[0]);
+  if (e.target.id === "ep-aud" && e.target.files.length) { const f = e.target.files[0]; return /^video\//.test(f.type) && S.cards[EPF.id].mark !== "radio" ? epVidJob(f) : epAudJob(f); }
   if (e.target.id === "who") { me = e.target.value; field = "all"; MOD.mine = MOD.fav = MOD.near = false; pauseMusic(); return home(); }
   if (e.target.id === "m-photo" && e.target.files[0]) {
     readMK(); const fr = new FileReader();
@@ -2261,7 +2284,7 @@ function immToggle() {
   try { if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen(); } catch (x) {}
 }
 const GUEST = () => LIVE && !LV.me && !LV.locked;   // 登録せずに見ている人
-const NEEDME = "[data-anchor],[data-attach],[data-attachask],[data-buyas],[data-call],[data-camoff],[data-ccard],[data-cfile],[data-cgift],[data-chat],[data-cleave],[data-cplus],[data-create],[data-cremove],[data-cropok],[data-csendcard],[data-decline],[data-edit],[data-editme],[data-epadd],[data-epauddel],[data-epedit],[data-epgo],[data-epicdel],[data-eppicdel],[data-eprec],[data-eprtl],[data-esample],[data-esave],[data-export],[data-fav],[data-flagcard],[data-flagcm],[data-friend],[data-fx],[data-gamt],[data-geoclear],[data-giftask],[data-giftp],[data-giftto],[data-hang],[data-invite],[data-joinas],[data-keycopy],[data-keyexp],[data-keysaved],[data-leave],[data-logout],[data-make],[data-mappick],[data-mark],[data-me],[data-mk],[data-mkcircle],[data-move],[data-mrec],[data-msample],[data-newcircle],[data-notify],[data-orig],[data-passask],[data-passto],[data-pay],[data-picdel],[data-pickup],[data-pjstate],[data-pksave],[data-qas],[data-rec],[data-redeem],[data-refund],[data-retire],[data-retireask],[data-retireno],[data-sample],[data-saveme],[data-say],[data-send],[data-shopread],[data-tipstep],[data-uncm],[data-unfriend],[data-unwant],[data-vcall],[data-vis],[data-voice],[data-vouch],[data-vouchby],[data-wallet]";
+const NEEDME = "[data-epviddel],[data-anchor],[data-attach],[data-attachask],[data-buyas],[data-call],[data-camoff],[data-ccard],[data-cfile],[data-cgift],[data-chat],[data-cleave],[data-cplus],[data-create],[data-cremove],[data-cropok],[data-csendcard],[data-decline],[data-edit],[data-editme],[data-epadd],[data-epauddel],[data-epedit],[data-epgo],[data-epicdel],[data-eppicdel],[data-eprec],[data-eprtl],[data-esample],[data-esave],[data-export],[data-fav],[data-flagcard],[data-flagcm],[data-friend],[data-fx],[data-gamt],[data-geoclear],[data-giftask],[data-giftp],[data-giftto],[data-hang],[data-invite],[data-joinas],[data-keycopy],[data-keyexp],[data-keysaved],[data-leave],[data-logout],[data-make],[data-mappick],[data-mark],[data-me],[data-mk],[data-mkcircle],[data-move],[data-mrec],[data-msample],[data-newcircle],[data-notify],[data-orig],[data-passask],[data-passto],[data-pay],[data-picdel],[data-pickup],[data-pjstate],[data-pksave],[data-qas],[data-rec],[data-redeem],[data-refund],[data-retire],[data-retireask],[data-retireno],[data-sample],[data-saveme],[data-say],[data-send],[data-shopread],[data-tipstep],[data-uncm],[data-unfriend],[data-unwant],[data-vcall],[data-vis],[data-voice],[data-vouch],[data-vouchby],[data-wallet]";
 document.addEventListener("click", e => {
   { const f = e.target.closest && e.target.closest("#sheet .jc2 .face"); if (f && document.querySelector("#sheet [data-imm]") && !e.target.closest("button:not(.cview),[data-seek],a,iframe,input,[data-flip],.gfield,.cbw")) {
       const now = Date.now(), L = DTAP; DTAP = {t: now, x: e.clientX, y: e.clientY};
@@ -2291,10 +2314,12 @@ document.addEventListener("click", e => {
   if ((b = q("[data-epall]"))) { EPOPEN.add(b.dataset.epall); return refreshPage(b.dataset.epall); }
   if ((b = q("[data-epadd]"))) { EPF = {id: b.dataset.epadd, title: "", body: "", pics: [], rtl: false, busy: ""}; return epForm(); }
   if ((b = q("[data-epedit]"))) { const [id, n] = b.dataset.epedit.split(":"), c = S.cards[id], x = c.eps[+n - 1], d = epDec(c, x), em = EPMED[x.id] || {pics: []};
-    rdClose(); EPF = {id, edit: x.id, n: +n, title: d.title || "", body: d.body || "", pics: em.pics.map((p, i) => ({...p, thumb: i === 0 && em.img ? em.img : picSafe(p) ? "" : p.u})), rtl: !!em.rtl, busy: "", pics0: JSON.stringify(em.pics.map(p => p.u)), rtl0: !!em.rtl, t0: d.title || "", b0: d.body || "", aud: em.aud || null, aud0: JSON.stringify(em.aud ? em.aud.parts.map(p => p.u) : [])};
+    rdClose(); EPF = {id, edit: x.id, n: +n, title: d.title || "", body: d.body || "", pics: em.pics.map((p, i) => ({...p, thumb: i === 0 && em.img ? em.img : picSafe(p) ? "" : p.u})), rtl: !!em.rtl, busy: "", pics0: JSON.stringify(em.pics.map(p => p.u)), rtl0: !!em.rtl, t0: d.title || "", b0: d.body || "", aud: em.aud || null, aud0: JSON.stringify(em.aud ? em.aud.parts.map(p => p.u) : []), vid: em.vid ? {...em.vid, poster: em.pics.length ? "" : em.img} : null, vid0: JSON.stringify(em.vid ? em.vid.parts.map(p => p.u) : [])};
     epForm(); EPF.pics.forEach((p, i) => { if (!p.thumb && picSafe(p)) picSrc(em, i).then(u => { p.thumb = u; const el = document.querySelectorAll("#over .alb .ali:not(.add)")[i]; if (el) el.style.backgroundImage = `url('${u}')`; }, () => {}); }); return; }
   if (q("[data-eprec]")) return epRecToggle();
   if (q("[data-epauddel]")) { epKeep(); EPF.aud = null; return epForm(); }
+  if (q("[data-epviddel]")) { epKeep(); EPF.vid = null; return epForm(); }
+  if ((b = q("[data-epvplay]"))) return epVidPlay(b.dataset.epvplay, b);
   if ((b = q("[data-eppicdel]"))) { epKeep(); EPF.pics.splice(+b.dataset.eppicdel, 1); return epForm(); }
   if ((b = q("[data-eprtl]"))) { epKeep(); EPF.rtl = !EPF.rtl; return epForm(); }
   if ((b = q("[data-epread]"))) { const [id, n] = b.dataset.epread.split(":"); return epRead(id, +n); }
@@ -2302,16 +2327,16 @@ document.addEventListener("click", e => {
   if ((b = q("[data-rdgo]"))) { const [id, n] = b.dataset.rdgo.split(":"); return epRead(id, +n); }
   if (q(".rdr .mpg")) { const r = document.querySelector(".rdr"); if (r) r.classList.toggle("bare"); return; }
   if ((b = q("[data-epgo]"))) { const id = b.dataset.epgo, c = S.cards[id], title = ($("ep-title").value || "").trim().slice(0, 80), body = ($("ep-body").value || "").trim();
-    if (EPF && EPF.busy) return toast("写真・声を置いています。終わるまでお待ちください");
+    if (EPF && EPF.busy) return toast("写真・声・動画を置いています。終わるまでお待ちください");
     if (EPREC) return toast("録音をとめてから");
-    const aud = EPF && EPF.id === id && EPF.aud ? {parts: EPF.aud.parts, dur: EPF.aud.dur} : null;
-    if (!title && !body && !(EPF && EPF.pics.length) && !aud) return toast(c.mark === "radio" ? "声か題、本文、写真のどれかを入れてください" : "題か本文、写真のどれかを入れてください");
+    const aud = EPF && EPF.id === id && EPF.aud ? {parts: EPF.aud.parts, dur: EPF.aud.dur} : null, vid = EPF && EPF.id === id && EPF.vid ? {parts: EPF.vid.parts, dur: EPF.vid.dur} : null, vposter = vid ? EPF.vid.poster || "" : "";
+    if (!title && !body && !(EPF && EPF.pics.length) && !aud && !vid) return toast(c.mark === "radio" ? "声か題、本文、写真のどれかを入れてください" : "題か本文、写真・音・動画のどれかを入れてください");
     const pics = EPF && EPF.id === id ? EPF.pics : [], rtl = !!(EPF && EPF.rtl && pics.length > 1);
-    if (EPF && EPF.edit) { const F = EPF, x = c.eps.find(y => y.id === F.edit), picsCh = JSON.stringify(pics.map(p => p.u)) !== F.pics0 || rtl !== F.rtl0 || JSON.stringify(aud ? aud.parts.map(p => p.u) : []) !== F.aud0, textCh = title !== F.t0 || body !== F.b0;
+    if (EPF && EPF.edit) { const F = EPF, x = c.eps.find(y => y.id === F.edit), picsCh = JSON.stringify(pics.map(p => p.u)) !== F.pics0 || rtl !== F.rtl0 || JSON.stringify(aud ? aud.parts.map(p => p.u) : []) !== F.aud0 || JSON.stringify(vid ? vid.parts.map(p => p.u) : []) !== F.vid0, textCh = title !== F.t0 || body !== F.b0;
       if (!picsCh && !textCh) { EPF = null; closeOver(); return toast("変わったところがありません"); }
-      const old = EPMED[x.id] || {pics: []}, med = {img: "", pics: pics.map(({u, x, m, e, k, t}) => ({u, x, m, e, k, t})), rtl, ...(aud ? {aud} : {})};
+      const old = EPMED[x.id] || {pics: []}, med = {img: "", pics: pics.map(({u, x, m, e, k, t}) => ({u, x, m, e, k, t})), rtl, ...(aud ? {aud} : {}), ...(vid ? {vid} : {})};
       const putMed2 = async () => { if (!picsCh) return;
-        const p0 = pics[0]; med.img = !p0 ? "" : old.pics[0] && old.pics[0].u === p0.u && old.img ? old.img : /^data:/.test(p0.thumb || "") ? p0.thumb : await shrink(p0.thumb || p0.u, 640).catch(() => old.img || "");   // 表紙は1枚目の写真
+        const p0 = pics[0]; med.img = !p0 ? vposter : old.pics[0] && old.pics[0].u === p0.u && old.img ? old.img : /^data:/.test(p0.thumb || "") ? p0.thumb : await shrink(p0.thumb || p0.u, 640).catch(() => old.img || "");   // 表紙は1枚目の写真
         if (!LIVE) { EPMED[x.id] = epLocal(med); epMedia(x.id); (EPMT[x.id] = EPMT[x.id] || [x.at]).push(clock); refreshPage(id); return; }
         if (c.circle && CK[c.circle]) return void LV.sealWith(CK[c.circle], med, "jeni-m:" + c.circle).then(sealed => { LV.publish(LV.K.media, {card: id, ep: x.id, sealed}); liveRefresh(); });
         LV.publish(LV.K.media, {card: id, ep: x.id, ...med}); };
@@ -2320,7 +2345,7 @@ document.addEventListener("click", e => {
       if (LIVE && c.circle) { if (!CK[c.circle]) return toast("輪のかぎがまだ届いていません"); b.disabled = true;
         return void LV.sealWith(CK[c.circle], {title, body}, "jeni-c:" + c.circle).then(sealed => { emit(me, {t: "epedit", card: id, ep: x.id, title: "", body: sealed}); DEC[sealed] = {title, body}; putMed2(); liveRecompute(); done(); }); }
       emit(me, {t: "epedit", card: id, ep: x.id, title, body: body.slice(0, 6000)}); putMed2(); if (LIVE) liveRecompute(); return done(); }
-    const med = pics.length || aud ? {img: pics.length ? pics[0].thumb : "", pics: pics.map(({u, x, m, e, k, t}) => ({u, x, m, e, k, t})), rtl, ...(aud ? {aud} : {})} : null;
+    const med = pics.length || aud || vid ? {img: pics.length ? pics[0].thumb : vposter, pics: pics.map(({u, x, m, e, k, t}) => ({u, x, m, e, k, t})), rtl, ...(aud ? {aud} : {}), ...(vid ? {vid} : {})} : null;   // 表紙は1枚目の写真（なければ動画の1コマ）
     const putMed = epId => { if (!med) return; const keep = () => { EPMED[epId] = epLocal(med); epMedia(epId); }; if (!LIVE) return keep();
       if (c.circle && CK[c.circle]) return void LV.sealWith(CK[c.circle], med, "jeni-m:" + c.circle).then(sealed => { LV.publish(LV.K.media, {card: id, ep: epId, sealed}); keep(); liveRefresh(); });
       LV.publish(LV.K.media, {card: id, ep: epId, ...med}); keep(); };

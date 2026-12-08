@@ -456,6 +456,26 @@ async function relay(page) {
         await bp.evaluate(id => { __jt.closeSheet(); __jt.detail(id); }, sid); await wait(600); await bp.evaluate(id => document.querySelector(`.eps [data-epread="${id}:1"]`).click(), sid);
         return until(bp, () => { const r = document.querySelector(".rdr"); return !!r && /湖のほとりで/.test(r.textContent) && /湖についた/.test((r.querySelector(".rdhist") || {}).textContent || ""); }, 10000); })());
       await bp.evaluate(() => { const x = document.querySelector(".rdr [data-rdclose]"); if (x) x.click(); }); }
+    // つづく（日記）：回に動画。軽くした動画を置き場へ、回の中身の記録に部分の表。見る人はその場で流せる
+    { await a.evaluate(() => __jt.closeSheet()).catch(() => {});
+      await a.click("[data-make]"); await a.click('.mk-g button:nth-child(3)'); await wait(200); await a.click('[data-mark="diary"]'); await wait(150);
+      await a.fill("#m-title", "まいにちの畑"); await a.fill("#m-body", "毎日すこしずつ"); await a.click("[data-create]"); await wait(1500);
+      const did = await a.evaluate(() => Object.values(__jt.S.cards).find(c => c.kind === "series" && c.title === "まいにちの畑").id);
+      await a.evaluate(id => __jt.detail(id), did); await wait(300); await a.click(`#pg-${did} [data-epadd]`); await wait(200);
+      check("つづく（日記）：回を足す画面に「声を録る」「音・動画を選ぶ」", !!(await a.$("#over [data-eprec]")) && /video/.test(await a.getAttribute("#over #ep-aud", "accept")));
+      // 変換の部品はこの試験の中にないので、軽くしたあとの形だけまねる（置き場への送り・記録・再生は本物の道筋）
+      await a.evaluate(() => { window.__prep0 = JeniMedia.prepare; JeniMedia.prepare = async (file, kind, prog, onPart) => { if (kind !== "video") return window.__prep0(file, kind, prog, onPart); const b = new Blob([await file.arrayBuffer()], {type: "video/mp4"}); const p = await onPart(b, 0, 1); return {parts: [{...p, d: 4, size: b.size}], dur: 4, poster: null}; }; });
+      await a.fill("#ep-title", "けさの畑"); await a.setInputFiles("#ep-aud", path.resolve(__dirname, "..", "app", "media", "field-1.mp4"));
+      await until(a, () => /動画 0:04/.test(document.getElementById("over").textContent) && !document.querySelector("[data-epgo]").disabled, 15000);
+      check("つづく（日記）：選んだ動画が回に入る（長さが出る）", /動画 0:04/.test(await a.textContent("#over")));
+      await a.click("[data-epgo]"); await wait(1500); await a.evaluate(() => { JeniMedia.prepare = window.__prep0; });
+      check("つづく（日記）：回の中身の記録に動画の部分の表（中身は置き場）", store.some(e => e.kind === 7741 && /"ep"/.test(e.content) && /"vid"/.test(e.content)));
+      await bp.evaluate(id => { __jt.closeSheet(); __jt.detail(id); }, did).catch(() => {}); await wait(300);
+      check("つづく（日記）：見る人の回の一覧に動画の長さ", await until(bp, id => /0:04/.test(((document.getElementById("pg-" + id) || {}).querySelector || (() => null)).call(document.getElementById("pg-" + id), ".eps")?.textContent || ""), 10000, did));
+      await bp.evaluate(id => document.querySelector(`#pg-${id} .eps [data-epread="${id}:1"]`).click(), did); await wait(300);
+      await bp.click(".rdr [data-epvplay]");
+      check("つづく（日記）：見る人は、読む画面でその場で流せる", await until(bp, () => { const v = document.querySelector(".rdr .rdv video"); return !!v && v.currentTime > 0; }, 10000));
+      await bp.evaluate(() => { const x = document.querySelector(".rdr [data-rdclose]"); if (x) x.click(); }); }
     // ラジオ（つづくの印の1つ）：1回の放送＝1つの回の声。誰でも聞けるものと、輪の中だけのもの
     for (const inCircle of [false, true]) { const T = inCircle ? "身内ラジオ" : "畑ラジオ", tg = inCircle ? "ラジオ（輪）" : "ラジオ";
       await a.evaluate(() => { __jt.closeSheet(); const o = document.querySelector("[data-overclose]"); if (o) o.click(); }).catch(() => {});
