@@ -42,6 +42,11 @@
   const isHex = (s, n) => typeof s === "string" && new RegExp(`^[0-9a-f]{${n}}$`).test(s);
   const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
   const str = (v, n) => typeof v === "string" ? v.slice(0, n) : "";
+  // ほかの SNS（表示だけ。お金の計算には使わない）：決まった SNS と、その SNS での名前だけ
+  const SNS = ["x", "instagram", "youtube", "tiktok", "facebook", "threads", "note"];
+  const cleanLinks = a => { if (!Array.isArray(a)) return []; const seen = new Set(), out = [];
+    for (const l of a.slice(0, SNS.length)) if (l && SNS.includes(l.s) && typeof l.h === "string" && /^[A-Za-z0-9._-]{1,40}$/.test(l.h) && !seen.has(l.s)) { seen.add(l.s); out.push({s: l.s, h: l.h}); }
+    return out; };
 
   // 小さな SHA-256（その場で売るときの「一度きりの番号」を確かめるため。計算は同期で、どの画面でも同じ）
   function sha256hex(text) {
@@ -98,7 +103,7 @@
         S.genesis = e.pubkey; join(e.pubkey, t, null); ok(e, "genesis"); continue;
       }
 
-      if (c.t === "profile") { me.name = str(c.name, 40); me.line = str(c.line, 60); continue; }
+      if (c.t === "profile") { me.name = str(c.name, 40); me.line = str(c.line, 60); me.links = cleanLinks(c.links); continue; }
 
       // 1 はじまり：参加している人が、まだの人を認める（はじまりの人から遠いほど少なく：10→10→5→3人）
       const vmax = u => vmaxOf(u, c.v);

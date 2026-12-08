@@ -153,6 +153,19 @@ async function routeMB(p) {
     // プロフィールを編集（名前・ひとこと・見せ方）
     await p.click("[data-me]"); await p.click("[data-editme]"); await p.fill("#p-name", "けんじ"); await p.fill("#p-line", "畑と音のあいだ"); await p.check(`[name="p-vis"][value="hide"]`); await p.click("[data-saveme]"); await p.waitForTimeout(200);
     await p.click("#sheet [data-close]");
+    // ほかの SNS（作者側）：@ や URL のままでも名前だけになる・変な名前は止まる・並んで本人の確かめ方が出る
+    { await p.click("[data-me]"); await p.click("[data-editme]");
+      await p.evaluate(() => { const d = document.querySelector('[data-sns="x"]').closest("details"); d.open = true; });
+      await p.fill('[data-sns="tiktok"]', "けんじ畑"); await p.click("[data-saveme]"); await p.waitForTimeout(150);
+      check(tag + " ほかの SNS：英数字でない名前は保存されず知らせが出る", /英数字/.test(await p.textContent("#toast")) && !(await p.evaluate(() => (__jt.S.users[__jt.me].links || []).length)));
+      await p.fill('[data-sns="tiktok"]', ""); await p.fill('[data-sns="instagram"]', "https://www.instagram.com/kenji_hata/?hl=ja"); await p.fill('[data-sns="x"]', "@kenji.x");
+      await p.click("[data-saveme]"); await p.waitForTimeout(200);
+      const L = await p.evaluate(() => __jt.S.users[__jt.me].links);
+      check(tag + " ほかの SNS：URL や @ は名前だけにして記録", JSON.stringify(L) === JSON.stringify([{s: "x", h: "kenji.x"}, {s: "instagram", h: "kenji_hata"}]));
+      check(tag + " ほかの SNS：自分のプロフィールに並び、開く先が正しい", !!(await p.$('#sheet .snsl a[href="https://www.instagram.com/kenji_hata"][target="_blank"]')) && !!(await p.$('#sheet .snsl a[href="https://x.com/kenji.x"]')));
+      const code = await p.evaluate(() => "jeni:" + __jt.me.slice(0, 10));
+      check(tag + " ほかの SNS：作者には自己紹介欄に書く印が見える", (await p.textContent("#sheet .snsl + p")).includes(code) && (await p.textContent("#sheet")).includes("と書いておくと"));
+      await p.click("#sheet [data-close]"); }
     { await p.click("[data-me]"); await p.click("[data-editme]"); await p.setInputFiles("#p-pic", path.join(root, "media", "radish.jpg")); await p.waitForSelector("#crop-img", {timeout: 3000}).catch(() => {});
       const t0 = await p.$eval("#crop-img", e => e.style.transform).catch(() => ""); const bx = await p.$eval("#crop", e => { const r = e.getBoundingClientRect(); return {x: r.x + r.width / 2, y: r.y + r.height / 2}; });
       await p.$eval("#crop-z", e => { e.value = "2"; e.dispatchEvent(new Event("input", {bubbles: true})); }); await p.mouse.move(bx.x, bx.y); await p.mouse.down(); await p.mouse.move(bx.x + 40, bx.y + 30, {steps: 4}); await p.mouse.up();
@@ -193,7 +206,11 @@ async function routeMB(p) {
     if (SHOT) await p.screenshot({path: `${SHOT}/talk-${w}.png`});
     await p.click("[data-overclose]");
     // 人のカード：お互いに友達なら話せる・通話（見本）
+    // ほかの SNS（見る側）：相手が並べた SNS と、本人かどうかの確かめ方が出る
+    const pdBy = await p.evaluate(id => { const by = __jt.S.cards[id].by, u = __jt.S.users[by]; __jt.emit(by, {t: "profile", name: u.name, line: u.line, links: [{s: "youtube", h: "paddy_ch"}, {s: "x", h: "<b>x"}]}); return by; }, paddy2);
     await p.click(`#pg-${paddy2} [data-person]`); await p.waitForTimeout(200);
+    check(tag + " ほかの SNS：相手のカードに並ぶ（決まりに合わない名前は入らない）", !!(await p.$('#sheet .snsl a[href="https://www.youtube.com/@paddy_ch"]')) && (await p.$$("#sheet .snsl a")).length === 1);
+    check(tag + " ほかの SNS：見る側には「開いた先にこの印があれば本人」と出る", (await p.textContent("#sheet")).includes("jeni:" + pdBy.slice(0, 10)) && (await p.textContent("#sheet")).includes("この人本人です"));
     check(tag + " お互いに友達なら、相手のカードの中（右下）に連絡は吹き出しひとつ", !!(await p.$("#sheet .jc2 .pcomm [data-chat]")) && !(await p.$("#sheet .jc2 .pcomm [data-call]")) && !(await p.$("#sheet .jc2 .pcomm [data-vcall]")));
     check(tag + " プロフィールカードのアイコンは、決めた位置のまま枠いっぱいに（ずれない）", await p.evaluate(() => { const v = document.querySelector("#sheet .jc2 .pav"), cs = v && getComputedStyle(v); return !!cs && /url\(/.test(cs.backgroundImage) && cs.backgroundSize === "cover" && cs.backgroundPosition === "50% 50%" && cs.backgroundRepeat === "no-repeat"; }));
     await p.click("[data-chat]"); await p.fill("#c-text", "土曜はよろしく"); await p.click("[data-send]"); await p.waitForTimeout(150);

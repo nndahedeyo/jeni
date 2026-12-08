@@ -408,5 +408,11 @@ root.JENI_EN_SAMPLE = [
   ["例：{#}月{#}日（日）{#}", "e.g. Sun $1/$2 $3"], ["{#}月{#}日（日）{#}", "Sun $1/$2 $3"], ["毎週月曜 {#}", "Mondays $1"], ["火〜土 {#}–{#}", "Tue–Sat $1–$2"], ["千葉県 の畑", "a farm in Chiba"], ["東京都 の店頭", "a shop in Tokyo"], ["東京", "Tokyo"],
   ["ゆず", "Yuzu"], ["ゆず さんに贈る", "Give to Yuzu"], ["ゆず さんのカード", "Yuzu's card"], ["ゆず（まだ参加していない）", "Yuzu (not joined)"],
   ["自然と調和する音。作業のあいまに。", "Sounds in harmony with nature. For breaks between work."], ["焼きたてのパン", "Fresh-baked bread"], ["朝の大根", "Morning radishes"], ["畑の地図アプリ", "Farm map app"],
+  ["ほかの SNS", "Other social accounts"], ["ほかの SNS（任意）", "Other social accounts (optional)"],
+  ["それぞれの自己紹介欄に", "Write"], ["と書いておくと、見た人が本人だと確かめられます。", "in each bio so viewers can confirm it's really you."],
+  ["と書くと、本人だと確かめてもらえます。", "in each bio so people can confirm it's you."],
+  ["開いた先の自己紹介欄に", "If the bio there shows"], ["があれば、この人本人です。", ", it's really this person."],
+  ["その SNS での名前だけを入れます（@ や URL のままでも大丈夫）。プロフィールに並び、見た人が開けます。", "Enter just your name on that service (@ or a URL is fine). It shows on your profile for others to open."],
+  ["{*}：名前は英数字と . _ - だけです", "$1: use only letters, numbers and . _ -"],
 ];
 })(typeof globalThis !== "undefined" ? globalThis : this);
