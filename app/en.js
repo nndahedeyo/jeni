@@ -414,5 +414,8 @@ root.JENI_EN_SAMPLE = [
   ["開いた先の自己紹介欄に", "If the bio there shows"], ["があれば、この人本人です。", ", it's really this person."],
   ["その SNS での名前だけを入れます（@ や URL のままでも大丈夫）。プロフィールに並び、見た人が開けます。", "Enter just your name on that service (@ or a URL is fine). It shows on your profile for others to open."],
   ["{*}：名前は英数字と . _ - だけです", "$1: use only letters, numbers and . _ -"],
+  ["登録せずに見てみる", "Just look around"], ["見ている人", "Visitor"], ["登録せずに見ています", "Browsing without signing up"],
+  ["登録せずに見ています。持つ・作る・送るは、", "You're browsing without signing up. To hold, make or send,"], ["名前を決めて始める", "pick a name and start"], ["と使えます。", "."],
+  ["続けるには、名前を決めて始めます", "To continue, pick a name and start"],
 ];
 })(typeof globalThis !== "undefined" ? globalThis : this);

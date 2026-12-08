@@ -661,6 +661,24 @@ async function relay(page) {
       await pb.evaluate(() => { const h = document.querySelector("[data-hang]"); if (h) h.click(); }); await wait(500);
       check("知らせ：話す・電話・贈るの一覧に「閉じていても知らせます」", /閉じていても、友達からの電話と会話を知らせます/.test(await pa.evaluate(() => { __jt.closeOver && __jt.closeOver(); __jt.chats(); return document.getElementById("sheet").textContent; })));
       globalThis.fetch = of; await PA.close(); await PB.close(); }
+    // ---- 始める前の人：登録せずにカードを見られる。持つ・送るなど記録に残すことだけ、始める画面へ ----
+    { const V = await b.newContext({locale: "ja-JP", viewport: {width: 390, height: 844}}); const v = await open(V);
+      check("始める前：最初の画面に「登録せずに見てみる」", !!(await v.$("#sheet [data-browse]")));
+      await v.click("#sheet [data-browse]"); await wait(400);
+      check("登録せずに見てみる：閉じると、みんなのカードが並ぶ", (await v.$eval("#sheet", e => e.hidden)) && (await v.$$("#home [data-detail], #home .pg")).length > 0);
+      if (process.env.SHOT) await v.screenshot({path: process.env.SHOT + "/browse-home.png"});
+      const cid = await a.evaluate(() => Object.values(__jt.S.cards).find(c => !c.circle && !c.gone && !c.hidden && c.kind === "picture").id);
+      await v.evaluate(id => __jt.detail(id), cid); await wait(500);
+      check("登録せずに見てみる：カードを開いて中身が見られる", !!(await v.$(`#pg-${cid} .jc2`)));
+      if (process.env.SHOT) await v.screenshot({path: process.env.SHOT + "/browse-card.png"});
+      const nev = store.length;
+      await v.click(`#pg-${cid} [data-fav]`).catch(() => v.evaluate(() => document.querySelector("#sheet [data-fav]").click())); await wait(400);
+      check("登録せずに見てみる：記録に残す操作は、始める画面（名前の欄）へ", !!(await v.$("#sheet #st-name")) && /続けるには/.test(await v.textContent("#toast")));
+      if (process.env.SHOT) await v.screenshot({path: process.env.SHOT + "/browse-need.png"});
+      check("登録せずに見てみる：鍵は作られず、何も送らない", !(await v.evaluate(() => !!window.JeniLive.me)) && store.length === nev);
+      const v2 = await open(V, "#card=" + cid); await wait(700);
+      check("カードのリンク（#card=）は、始める前でもそのカードが開く", !!(await v2.$(`#pg-${cid} .jc2`)) && !(await v2.$("#sheet #st-name")));
+      await V.close(); }
     const D = await b.newContext({locale: "ja-JP"}); const d = await open(D);
     await d.click('[data-story="3"]'); await d.click("#st-old summary"); await d.fill("#st-key", key); await d.click("[data-startkey]"); await wait(500);
     check("控えた鍵で続けたときは、鍵の控えの画面を出さない", !/鍵を守る/.test(await d.textContent("#sheet").catch(() => "")) && !(await d.$(".pmark .kdot")));

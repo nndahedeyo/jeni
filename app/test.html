@@ -1644,6 +1644,9 @@ root.JENI_EN_SAMPLE = [
   ["開いた先の自己紹介欄に", "If the bio there shows"], ["があれば、この人本人です。", ", it's really this person."],
   ["その SNS での名前だけを入れます（@ や URL のままでも大丈夫）。プロフィールに並び、見た人が開けます。", "Enter just your name on that service (@ or a URL is fine). It shows on your profile for others to open."],
   ["{*}：名前は英数字と . _ - だけです", "$1: use only letters, numbers and . _ -"],
+  ["登録せずに見てみる", "Just look around"], ["見ている人", "Visitor"], ["登録せずに見ています", "Browsing without signing up"],
+  ["登録せずに見ています。持つ・作る・送るは、", "You're browsing without signing up. To hold, make or send,"], ["名前を決めて始める", "pick a name and start"], ["と使えます。", "."],
+  ["続けるには、名前を決めて始めます", "To continue, pick a name and start"],
 ];
 })(typeof globalThis !== "undefined" ? globalThis : this);
 </script>
@@ -1923,8 +1926,8 @@ function home() {
       <button type="button" class="reset" data-reset>最初に戻す</button><button type="button" class="reset" data-firstrun>はじめての画面</button>
       <label>見せ方 <select id="lite"><option value="">すべての機能</option><option value="1" ${LITE ? "selected" : ""}>はじめは少なく</option></select></label></div>`}
     <section class="me" aria-label="プロフィール">
-      <div class="me-l"><div class="me-top"><div class="av" ${PICS[me] ? `style="background:url('${PICS[me]}') center/cover"` : ""}>${PICS[me] ? "" : esc(nameOf(me).slice(0, 1))}</div>
-        <div><div class="me-name">${esc(nameOf(me))}</div><div class="me-line">${u.member ? esc((S.users[me] && S.users[me].line) || p.line) : "まだ参加していません"}</div></div></div>
+      <div class="me-l"><div class="me-top"><div class="av" ${PICS[me] ? `style="background:url('${PICS[me]}') center/cover"` : ""}>${PICS[me] ? "" : GUEST() ? "見" : esc(nameOf(me).slice(0, 1))}</div>
+        <div><div class="me-name">${GUEST() ? "見ている人" : esc(nameOf(me))}</div><div class="me-line">${u.member ? esc((S.users[me] && S.users[me].line) || p.line) : GUEST() ? "登録せずに見ています" : "まだ参加していません"}</div></div></div>
         <div class="me-mid"><div class="mods" role="group" aria-label="しぼり（いくつでも重ねられます）">${[["mine", "hold", "持っている"], ["fav", "fav", "お気に入り"], ["near", "near", "近く"]].map(([k, i, l]) => `<button type="button" data-mod="${k}" aria-pressed="${MOD[k]}" aria-label="${l}" title="${l}">${icon(i)}</button>`).join("")}</div></div>
         <div class="mcap" aria-live="polite">${field === "people" ? `人・${peopleList().length}人` : `${FIELDS.find(f => f[0] === field)[1]}${MOD.mine ? "・持っている" : ""}${MOD.fav ? "・お気に入り" : ""}${MOD.near ? "・近い順" : ""}・${list.length}枚${field === "circle" ? "・輪の人だけ" : ""}`}</div>
         <div class="menu-w"><nav class="menu" aria-label="表示するカード">${FIELDS.map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${field === k}" aria-label="${l}" title="${l}">${icon(k)}</button>`).join("")}</nav></div></div>
@@ -1933,7 +1936,7 @@ function home() {
         <button type="button" class="make" data-make aria-label="カードを作る・その場で売る" title="カードを作る・その場で売る">${icon("plus")}</button>
         <button type="button" class="pmark" data-me aria-label="わたしのカード（QR）${LIVE && LV.me && !keySaved() ? "・鍵の控えがまだです" : ""}">${gmark(40, {halo: true})}${LIVE && LV.me && !keySaved() ? `<b class="kdot" aria-hidden="true"></b>` : ""}</button></div>
     </section>
-    ${u.member ? "" : `<div class="notice">${gmark(28)}<span>まだ参加していません。${LIVE ? "招待のリンクを開くか、" : ""}<b>わたしのカード</b>のQRを、参加している人に読んでもらうと始められます。</span></div>`}
+    ${GUEST() ? `<div class="notice">${gmark(28)}<span>登録せずに見ています。持つ・作る・送るは、<button type="button" class="link" data-startname>名前を決めて始める</button>と使えます。</span></div>` : u.member ? "" : `<div class="notice">${gmark(28)}<span>まだ参加していません。${LIVE ? "招待のリンクを開くか、" : ""}<b>わたしのカード</b>のQRを、参加している人に読んでもらうと始められます。</span></div>`}
     <main class="list">${field === "people" ? peopleHtml() : list.length ? `<div class="psearch">${icon("search")}<input id="pq" type="search" placeholder="カードを探す" aria-label="カードを探す" autocomplete="off" value="${esc(PQ)}"></div>` + list.map(c => `<article class="row" data-pn="${esc([c.title, typeof c.body === "string" && !/^1:[A-Za-z0-9+/=]+:/.test(c.body) ? c.body.slice(0, 300) : "", nameOf(c.by), c.when, c.place, KIND[c.kind]].filter(Boolean).join(" ").toLowerCase())}">
       <div class="line" data-detail="${c.id}" tabindex="0">${thumb(c)}<div class="mid"><div class="t">${esc(c.title || "その場のカード")}</div><div class="s">${sub(c)}</div></div>${holdBtn(c)}</div>
       ${MEDIA[c.id] && MEDIA[c.id].src && c.kind === "music" && !JeniMedia.linkOf(MEDIA[c.id].src) ? `<div class="bar"><i id="bar${c.id}"></i></div>` : ""}</article>`).join("") + `<p class="empty" id="pq-none" hidden>見つかりません</p>`
@@ -3486,6 +3489,8 @@ function immToggle() {
   if (b) { b.setAttribute("aria-pressed", on); b.textContent = on ? "もどす" : "全画面"; }
   try { if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); else if (!on && document.fullscreenElement) document.exitFullscreen(); } catch (x) {}
 }
+const GUEST = () => LIVE && !LV.me && !LV.locked;   // 登録せずに見ている人
+const NEEDME = "[data-anchor],[data-attach],[data-attachask],[data-buyas],[data-call],[data-camoff],[data-ccard],[data-cfile],[data-cgift],[data-chat],[data-cleave],[data-cplus],[data-create],[data-cremove],[data-cropok],[data-csendcard],[data-decline],[data-edit],[data-editme],[data-epadd],[data-epauddel],[data-epedit],[data-epgo],[data-epicdel],[data-eppicdel],[data-eprec],[data-eprtl],[data-esample],[data-esave],[data-export],[data-fav],[data-flagcard],[data-flagcm],[data-friend],[data-fx],[data-gamt],[data-geoclear],[data-giftask],[data-giftp],[data-giftto],[data-hang],[data-invite],[data-joinas],[data-keycopy],[data-keyexp],[data-keysaved],[data-leave],[data-logout],[data-make],[data-mappick],[data-mark],[data-me],[data-mk],[data-mkcircle],[data-move],[data-mrec],[data-msample],[data-newcircle],[data-notify],[data-orig],[data-passask],[data-passto],[data-pay],[data-picdel],[data-pickup],[data-pjstate],[data-pksave],[data-qas],[data-rec],[data-redeem],[data-refund],[data-retire],[data-retireask],[data-retireno],[data-sample],[data-saveme],[data-say],[data-send],[data-shopread],[data-tipstep],[data-uncm],[data-unfriend],[data-unwant],[data-vcall],[data-vis],[data-voice],[data-vouch],[data-vouchby],[data-wallet]";
 document.addEventListener("click", e => {
   { const f = e.target.closest && e.target.closest("#sheet .jc2 .face"); if (f && document.querySelector("#sheet [data-imm]") && !e.target.closest("button:not(.cview),[data-seek],a,iframe,input,[data-flip],.gfield,.cbw")) {
       const now = Date.now(), L = DTAP; DTAP = {t: now, x: e.clientX, y: e.clientY};
@@ -3497,6 +3502,8 @@ document.addEventListener("click", e => {
   { const pg = e.target.closest && e.target.closest(".pg"); if (pg) sel = pg.dataset.pg; }
   const q = s => e.target.closest(s);
   let b;
+  // 始める前の人：見る・聞く・読むはそのまま。持つ・送る・作るなど記録に残すことだけ、始める画面へ
+  if (GUEST() && q(NEEDME)) { e.preventDefault(); closeOver(); toast("続けるには、名前を決めて始めます"); return startSheet(STORY.length); }
   if (q("[data-reset]")) { seed(); me = P.kenji.pk; field = "all"; if (!$("sheet").hidden) closeSheet(); home(); return toast("最初の状態に戻しました"); }
   if (q("[data-guide]")) return guide();
   if ((b = q("[data-go]"))) { const g = GUIDE[+b.dataset.go]; closeSheet(); g[2](); home(); return; }
@@ -3737,6 +3744,8 @@ document.addEventListener("click", e => {
     return openOver(`<h2 class="rh">${esc(nameOf(pk))} さんへ贈る</h2>${qHead(S.cards[id])}<div class="acts2">${lpBtn("gcard", id + ":" + pk, `${icon("gift")}贈る<small>長押し</small>`, "go")}</div><p class="fline">贈ると取り消せません。相手の名前を確かめてから、長押ししてください。jeni は動きません。</p>`); }
   if ((b = q("[data-refund]"))) { const id = sel, c = S.cards[id], x = c.copies.find(y => y.owner === b.dataset.refund && y.fromCreator); emit(me, {t: "refund", card: id, holder: b.dataset.refund}); if ($("pg-" + id)) refreshPage(id); recSheet(id); return toast(`${x ? x.paid : 0} jeni を返しました`); }
   if (q("[data-close]")) { closeOver(); return closeSheet(); }
+  if (q("[data-startname]")) return startSheet(STORY.length);
+  if (q("[data-browse]")) { closeSheet(); if (PENDING && PENDING[0] === "card") { const [k, v] = PENDING; PENDING = null; handleLink(k, v); } return; }   // 登録せずに見てみる
   if ((b = q("[data-detail]"))) { pauseMusic(); return detail(b.dataset.detail); }
 });
 /* 長押し：押しているあいだボタンが満ち、満ちたら決める（はなすと戻る） */
@@ -4222,7 +4231,7 @@ function onScan(text) {
   return handleLink(m[1], m[2]);
 }
 function handleLink(kind, val) {
-  if (!LV.me) { PENDING = [kind, val]; return startSheet(); }
+  if (!LV.me && kind !== "card") { PENDING = [kind, val]; return startSheet(); }   // カードは、始める前でも見られる
   const [a, b2, c3] = val.split(".");
   if (kind === "pay" && !b2 && LIVE && a.length > 120) { const h = unpackHand(a); if (!h || h.type !== 2) return toast("このQRは読めません（もう一度出してもらってください）");
     return void LV.ingest(h.ev).then(ok => { if (!ok) return toast("このQRは本物ではありません"); liveRecompute(); handleLink("pay", `${h.card}.${h.code}`); }); }
@@ -4296,7 +4305,7 @@ const STORY = [["jeni は、暗号の貝", "お金とは交換できません"],
 let storyAt = 0;
 function startSheet(step = 0) {
   storyAt = step;
-  const close = LIVE ? "" : `<button type="button" class="back" data-close>${icon("back")}見本を閉じる</button>`;
+  const close = LIVE ? (LV.me || LV.locked ? "" : `<button type="button" class="back" data-browse>${icon("back")}登録せずに見てみる</button>`) : `<button type="button" class="back" data-close>${icon("back")}見本を閉じる</button>`;
   if (step < STORY.length) {
     const [l, sub] = STORY[step];
     return openSheet(`${close}<div class="story">${coin("idle")}<p class="sl">${l}</p><p class="ss">${sub}</p>
@@ -4359,7 +4368,7 @@ function liveBoot() {
   LV.start(() => { liveRecompute(); if (PENDING && LV.me) { const [k, v] = PENDING; if (["join", "pay", "card", "tip", "hold"].includes(k)) { PENDING = null; handleLink(k, v); } } liveRefresh(); });
   liveRecompute(); home(); netBadge(); loadStamps(); setInterval(netBadge, 3000); setInterval(() => LV.backupKeep(), 60000); setInterval(() => { if (LV.me) liveRefresh(); }, 30000); setTimeout(() => pushSync(), 2500); setInterval(() => pushSync(), 30000);
   const h = location.hash.match(/#(me|card|pay|used|join|genesis|tip|hold)=([0-9a-zA-Z._-]+)/);
-  if (h) { history.replaceState(null, "", location.pathname); if (!LV.me) { PENDING = [h[1], h[2]]; return startSheet(); } setTimeout(() => handleLink(h[1], h[2]), 600); }
+  if (h) { history.replaceState(null, "", location.pathname); if (!LV.me && h[1] !== "card") { PENDING = [h[1], h[2]]; return startSheet(); } setTimeout(() => handleLink(h[1], h[2]), 600); }
   else if (!LV.me) startSheet(LV.locked || location.hash === "#move" ? STORY.length : 0);
   else if (MOVEFROM) moveSheet();
 }
