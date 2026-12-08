@@ -573,6 +573,7 @@ async function routeMB(p) {
       check(tag + " つづく：新しい回から2回まで並び、前の回はあとで開く", heads.join() === "第3回,第2回" && !!(await p.$(`#pg-${sid} [data-epall]`)));
       await p.click(`#pg-${sid} [data-epall]`); await p.waitForTimeout(200);
       check(tag + " つづく：前の回を開くと全部", (await p.$$(`#pg-${sid} .ep`)).length === 3);
+      check(tag + " つづく：動画の回は、回の一覧に動画の長さ", /0:08/.test(await p.textContent(`#pg-${sid} .eps [data-epread="${sid}:2"]`)));
       check(tag + " つづく：持っている人に、新しい回のお知らせ（持ったあとの回だけ）", await p.evaluate(() => __jt.news().filter(n => n.ep && n.b.title === "在来大根の一年").map(n => n.ep.n).join() === "3"));
       check(tag + " ラジオ：持っている人に、新しい放送（回）のお知らせ（持ったあとの回だけ）", await p.evaluate(() => __jt.news().filter(n => n.ep && n.b.mark === "radio").map(n => n.ep.n).join() === "2"));
       check(tag + " つづく：写真のある回は、一覧の小さなカードと同じ角丸の正方形の窓と残りの枚数", await p.evaluate(id => { const t = document.querySelector(`#pg-${id} .epth`), th = document.querySelector("#home .th"); if (!t || !th) return false; const r = t.getBoundingClientRect(), q = th.getBoundingClientRect(); return Math.abs(r.width - q.width) < 1 && Math.abs(r.width - r.height) < 1 && getComputedStyle(t).borderRadius === getComputedStyle(th).borderRadius && /＋1/.test(t.textContent); }, sid));
@@ -583,6 +584,10 @@ async function routeMB(p) {
       check(tag + " つづく：回を押すと全画面の読む画面（題・写真・本文・前の回へ）", await p.evaluate(() => { const r = document.querySelector(".rdr"); return !!r && /間引き菜を食べた/.test(r.textContent) && r.querySelectorAll(".rdp img").length === 2 && !!r.querySelector('[data-rdgo$=":2"]'); }));
       await p.click('.rdr [data-rdgo$=":2"]'); await p.waitForTimeout(200);
       check(tag + " つづく：前の回・次の回へ続けて読める", await p.evaluate(() => /芽が出た/.test(document.querySelector(".rdr").textContent) && !!document.querySelector('.rdr [data-rdgo$=":3"]')));
+      check(tag + " つづく：動画の回は、読む画面に動画と再生ボタン（表紙の1コマつき）", await p.evaluate(() => { const v = document.querySelector(".rdr .rdv video"); return !!v && /field/.test(v.getAttribute("poster") || "") && !!document.querySelector(".rdr [data-epvplay]"); }));
+      await p.click(".rdr [data-epvplay]"); await p.waitForTimeout(1200);
+      check(tag + " つづく：動画の回を押すと、その場で流れる", await p.evaluate(() => { const v = document.querySelector(".rdr .rdv video"); return !!v && !v.paused && v.currentTime > 0; }));
+      await p.click(".rdr [data-epvplay]"); await p.waitForTimeout(100);
       await p.click(".rdr [data-rdclose]"); await p.waitForTimeout(150);
       const cm = await p.evaluate(() => Object.values(__jt.S.cards).find(c => c.kind === "series" && c.mark === "serial").id);
       await p.evaluate(id => __jt.detail(id), cm); await p.waitForTimeout(300); await p.click(`#pg-${cm} .eps [data-epread="${cm}:1"]`); await p.waitForTimeout(400);
@@ -596,7 +601,9 @@ async function routeMB(p) {
       const r = await p.evaluate(id => { const n = __jt.S.cards[id].eps.length; __jt.emit(__jt.me, {t: "ep", card: id, title: "勝手に", body: "足せないはず"}); return __jt.S.cards[id].eps.length === n; }, sid);
       check(tag + " つづく：作った人でなければ回を足せない", r);
       const who = await p.evaluate(id => { const w = __jt.me; __jt.me = __jt.S.cards[id].by; __jt.detail(id); return w; }, sid); await p.waitForTimeout(300);
-      await p.click(`#pg-${sid} [data-epadd]`); await p.fill("#ep-title", "葉が増えた"); await p.fill("#ep-body", "本葉が五枚。"); await p.click("[data-epgo]"); await p.waitForTimeout(300);
+      await p.click(`#pg-${sid} [data-epadd]`);
+      check(tag + " つづく：どのつづくでも、回に写真・声・音・動画を入れられる", !!(await p.$("#over #ep-pics")) && !!(await p.$("#over [data-eprec]")) && /video/.test(await p.getAttribute("#over #ep-aud", "accept")) && /音・動画を選ぶ/.test(await p.textContent("#over .epa")));
+      await p.fill("#ep-title", "葉が増えた"); await p.fill("#ep-body", "本葉が五枚。"); await p.click("[data-epgo]"); await p.waitForTimeout(300);
       check(tag + " つづく：作った人が回を足すと、第4回がいちばん上に", (await p.$eval(`#pg-${sid} .ep .eph b`, x => x.textContent)) === "第4回" && /葉が増えた/.test(await p.textContent(`#pg-${sid} .eps`)));
       // 直す：ほかのカードと同じく直せる。直した日と直す前の題・本文は記録に残る
       await p.click(`#pg-${sid} .eps [data-epread="${sid}:4"]`); await p.waitForTimeout(300); await p.click(".rdr [data-epedit]"); await p.waitForTimeout(200);
@@ -634,13 +641,13 @@ async function routeMB(p) {
       await p.evaluate(() => __jt.closeSheet());
       const by = await p.evaluate(id => { const w = __jt.me; __jt.me = __jt.S.cards[id].by; __jt.detail(id); return w; }, rid); await p.waitForTimeout(300);
       await p.click(`#pg-${rid} [data-epadd]`); await p.waitForTimeout(200);
-      check(tag + " ラジオ：回を足す画面に「声を録る」「音を選ぶ」", !!(await p.$("#over [data-eprec]")) && !!(await p.$("#over #ep-aud")));
+      check(tag + " ラジオ：回を足す画面に「声を録る」「音を選ぶ」（ラジオは声だけ・動画は選ばない）", !!(await p.$("#over [data-eprec]")) && !!(await p.$("#over #ep-aud")) && !/video/.test(await p.getAttribute("#over #ep-aud", "accept")));
       await p.setInputFiles("#ep-aud", path.resolve(__dirname, "..", "app", "media", "rain.mp3")); await p.waitForTimeout(2500);
       check(tag + " ラジオ：音を選ぶと、声の長さが出る（外せる）", /声 0:1\d/.test(await p.textContent("#over")) && !!(await p.$("#over [data-epauddel]")));
       await p.fill("#ep-title", "三回目の放送"); await p.click("[data-epgo]"); await p.waitForTimeout(400);
       const e3 = await p.evaluate(id => __jt.S.cards[id].eps[2] && __jt.S.cards[id].eps[2].id, rid);
       check(tag + " ラジオ：足した回が、カードのいちばん新しい回になる", !!e3 && await p.getAttribute(`#pg-${rid} .face .cplay`, "data-cplay") === e3 && /第3回/.test(await p.textContent(`#pg-${rid} .eps`)));
-      check(tag + " ラジオ：ほかのつづく（日記）の足す画面には、声は出ない", await p.evaluate(() => { const c = Object.values(__jt.S.cards).find(x => x.title === "在来大根の一年"); __jt.me = c.by; __jt.detail(c.id); return c.id; }).then(async sid2 => { await p.waitForTimeout(250); await p.click(`#pg-${sid2} [data-epadd]`); await p.waitForTimeout(150); const r = !(await p.$("#over [data-eprec]")); await p.evaluate(() => document.querySelector("#over [data-overclose]") && document.querySelector("#over [data-overclose]").click()); return r; }));
+      check(tag + " ラジオ以外のつづく（日記）の足す画面は、声と、音・動画を選べる", await p.evaluate(() => { const c = Object.values(__jt.S.cards).find(x => x.title === "在来大根の一年"); __jt.me = c.by; __jt.detail(c.id); return c.id; }).then(async sid2 => { await p.waitForTimeout(250); await p.click(`#pg-${sid2} [data-epadd]`); await p.waitForTimeout(150); const r = !!(await p.$("#over [data-eprec]")) && /video/.test(await p.getAttribute("#over #ep-aud", "accept")); await p.evaluate(() => document.querySelector("#over [data-overclose]") && document.querySelector("#over [data-overclose]").click()); return r; }));
       await p.evaluate(w => { __jt.me = w; }, by); await p.waitForTimeout(200); }
     await p.click("#sheet [data-close]");
     await p.click('[data-f="shop"]');
