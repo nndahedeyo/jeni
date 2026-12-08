@@ -404,5 +404,8 @@ root.JENI_EN_SAMPLE = [
   ["例：{#}月{#}日（日）{#}", "e.g. Sun $1/$2 $3"], ["{#}月{#}日（日）{#}", "Sun $1/$2 $3"], ["毎週月曜 {#}", "Mondays $1"], ["火〜土 {#}–{#}", "Tue–Sat $1–$2"], ["千葉県 の畑", "a farm in Chiba"], ["東京都 の店頭", "a shop in Tokyo"], ["東京", "Tokyo"],
   ["ゆず", "Yuzu"], ["ゆず さんに贈る", "Give to Yuzu"], ["ゆず さんのカード", "Yuzu's card"], ["ゆず（まだ参加していない）", "Yuzu (not joined)"],
   ["自然と調和する音。作業のあいまに。", "Sounds in harmony with nature. For breaks between work."], ["焼きたてのパン", "Fresh-baked bread"], ["朝の大根", "Morning radishes"], ["畑の地図アプリ", "Farm map app"],
+  ["登録せずに見てみる", "Just look around"], ["見ている人", "Visitor"], ["登録せずに見ています", "Browsing without signing up"],
+  ["登録せずに見ています。持つ・作る・送るは、", "You're browsing without signing up. To hold, make or send,"], ["名前を決めて始める", "pick a name and start"], ["と使えます。", "."],
+  ["続けるには、名前を決めて始めます", "To continue, pick a name and start"],
 ];
 })(typeof globalThis !== "undefined" ? globalThis : this);
