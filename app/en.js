@@ -417,5 +417,11 @@ root.JENI_EN_SAMPLE = [
   ["この人には、同じ通し番号で二重に出した記録があります（その分は数えていません）。", "This person posted two events with the same number (those aren't counted)."],
   ["たずねたいとき・消してほしいとき", "Questions and removal requests"],
   ["会話は{#}字までです", "Messages can be up to $1 characters"],
+  ["ほかの SNS", "Other social accounts"], ["ほかの SNS（任意）", "Other social accounts (optional)"],
+  ["それぞれの自己紹介欄に", "Write"], ["と書いておくと、見た人が本人だと確かめられます。", "in each bio so viewers can confirm it's really you."],
+  ["と書くと、本人だと確かめてもらえます。", "in each bio so people can confirm it's you."],
+  ["開いた先の自己紹介欄に", "If the bio there shows"], ["があれば、この人本人です。", ", it's really this person."],
+  ["その SNS での名前だけを入れます（@ や URL のままでも大丈夫）。プロフィールに並び、見た人が開けます。", "Enter just your name on that service (@ or a URL is fine). It shows on your profile for others to open."],
+  ["{*}：名前は英数字と . _ - だけです", "$1: use only letters, numbers and . _ -"],
 ];
 })(typeof globalThis !== "undefined" ? globalThis : this);

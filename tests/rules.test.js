@@ -466,7 +466,7 @@ test("通し番号：前の番号が届いていなくても、カードを作�
 });
 
 test("切り替え：前の出来事（番号なし）は、前のきまり（版4）とまったく同じ結果になる", () => {
-  const old = require("child_process").execSync("git show origin/live:app/rules.js", {cwd: __dirname + "/.."}).toString();
+  const old = require("fs").readFileSync(__dirname + "/rules_v4.js", "utf8");   // 版4（切り替え前の運用版）のきまりの写し
   const m = {exports: {}}; new Function("module", "exports", old)(m, m.exports); const v4 = m.exports;
   // 知らせ（身内2人）・会話・持つ・贈る・招待をふくむ前の出来事
   const e0 = [...base(), ev(B, 5, {t: "vouch", who: D}), ev(C, 6, {t: "card", kind: "picture", title: "x", price: 0, supply: 9})];
