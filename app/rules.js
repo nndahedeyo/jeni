@@ -15,6 +15,8 @@
     version: 5,         // きまりの版（2：プロジェクトへの投げ銭の半分は、自分のカードをつないだ人へ。3：1人が認められるのは10人まで）。出来事には {v: 版} を付ける。版のない出来事は 1 とみなす。知らない（新しすぎる）版は読まない
     start: 1000,        // 参加したときに届く jeni（配る量は使われ方を見て変わることがある。変わるときも全員に同じきまり）
     vouchMax: 10,       // 1人が認められる人数のいちばん多いとき（はじまりの人と、その人が認めた人）
+    vouchBy5: [30, 30, 30, 20, 10],   // 版5：広く招待できるように。はじまりの人から3段目まで30人、4段目20人、5段目から10人
+    inviteUses: 30,     // 版5：1つの招待リンクで参加できる人数の上限（使われた分だけ枠が減る。使われないリンクは枠を取らない）
     vouchBy: [10, 10, 10, 5, 3],   // はじまりの人から何段目か（0＝はじまりの人）で、認められる人数（版4から。近い2段は多く、3次は5人、4次から3人）。版3は全員10人、版2までは3人
     capPaid: 3,         // 同じカードを持てる数
     capFree: 1,         // 無料のカードを持てる数
@@ -34,7 +36,7 @@
     // 同じ番号が2つあれば（二重に出した）、ビットコインに先に刻まれた方だけを数える。同じ日に刻まれた・まだ刻まれていないときは、どちらも数えない。番号が飛んでいたら、その先は届くまで待つ
     chainFrom: 0,       // この時刻（秒）より後の出来事は、通し番号がないと数えない（それより前の、番号のない出来事は前のきまりのまま）
   };
-  R.vmax = u => R.vouchBy[Math.min((u && u.depth) || 0, R.vouchBy.length - 1)];   // いまの版で、その人が認められる人数
+  R.vmax = u => R.vouchBy5[Math.min((u && u.depth) || 0, R.vouchBy5.length - 1)];   // いまの版で、その人が認められる人数
   const KINDS = ["rwa", "event", "service", "music", "video", "picture", "text", "app", "series", "shop", "org", "project", "other"];
   // つづく（更新されていく1枚）の印：日記・連載・旅の記録・育てる作る・活動報告
   const MARKS = ["diary", "serial", "travel", "grow", "report", "radio"];
@@ -131,7 +133,7 @@
     // 残り＝作った数から、作った人が渡した数を引いたもの（譲ったり贈ったりしても戻らない。返したときだけ戻る）
     const left = c => c.supply == null ? Infinity : c.supply - c.issued;
     const pay = (from, to, n) => { U(from).bal -= n; U(to).bal += n; };
-    const vmaxOf = (u, v) => (v || 1) >= 4 ? R.vouchBy[Math.min(u.depth || 0, R.vouchBy.length - 1)] : (v || 1) === 3 ? 10 : 3;
+    const vmaxOf = (u, v) => (v || 1) >= 5 ? R.vouchBy5[Math.min(u.depth || 0, R.vouchBy5.length - 1)] : (v || 1) >= 4 ? R.vouchBy[Math.min(u.depth || 0, R.vouchBy.length - 1)] : (v || 1) === 3 ? 10 : 3;
     const join = (pk, at, by) => { const u = U(pk); u.member = true; u.bal += R.start; u.joinedAt = at; u.vouchedBy = by; u.depth = by ? (U(by).depth || 0) + 1 : 0; };
     const ok = (e, what) => S.log.push({at: e.created_at, id: e.id, by: e.pubkey, what});
 
@@ -159,15 +161,17 @@
       // 招待：参加している人が、一度きりの番号（の要約）と期限を出す。リンクや QR で番号を受け取った人が「参加」を出すと、認めたのと同じになる
       // （認められるのは1人10人まで。まだ使われていない招待も数に入れる）
       if (c.t === "invite") {
-        const open = me.invites.filter(x => !x.used && x.until >= t).length;
-        if (!me.member || !isHex(c.lock, 64) || !int(c.until, t, t + R.inviteMax) || me.vouched.length + open >= vmax(me)) continue;
-        me.invites.push({id: e.id, lock: c.lock, until: c.until, used: null}); ok(e, "invite"); continue;
+        const v5 = (c.v || 1) >= 5, open = v5 ? 0 : me.invites.filter(x => !x.used && x.until >= t).length;   // 版5：まだ使われていないリンクは枠を取らない
+        const uses = v5 && c.uses !== undefined ? c.uses : 1;
+        if (!me.member || !isHex(c.lock, 64) || !int(c.until, t, t + R.inviteMax) || !int(uses, 1, R.inviteUses) || me.vouched.length + open >= vmax(me)) continue;
+        me.invites.push({id: e.id, lock: c.lock, until: c.until, used: null, uses, usedBy: []}); ok(e, "invite"); continue;
       }
       if (c.t === "join") {
         if (me.member || !isHex(c.by, 64) || typeof c.code !== "string") continue;
         const inv = U(c.by), x = inv.invites.find(y => y.id === c.invite);
         if (!inv.member || !x || x.used || t > x.until || sha256hex(c.code) !== x.lock || inv.vouched.length >= vmax(inv)) continue;
-        x.used = e.pubkey; inv.vouched.push(e.pubkey); join(e.pubkey, t, c.by); ok(e, "join"); continue;
+        x.usedBy.push(e.pubkey); if (x.usedBy.length >= x.uses) x.used = e.pubkey;   // 1つのリンクで何人か（版5）。いっぱいになったら使い終わり
+        inv.vouched.push(e.pubkey); join(e.pubkey, t, c.by); ok(e, "join"); continue;
       }
 
       // 友達：相手のプロフィールカードを持つ（無料・1人1枚）。お互いに友達なら、2人だけで話せる

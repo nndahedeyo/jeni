@@ -317,7 +317,7 @@ test("認められる人数は、はじまりの人から遠いほど少ない�
   assert.deepEqual([0, 1, 2, 3, 4].map(d => S.users[chain[d]].depth), [0, 1, 2, 3, 4]);
   const got = d => S.users[chain[d]].vouched.length;
   assert.equal(got(1), 10); assert.equal(got(2), 10); assert.equal(got(3), 5); assert.equal(got(4), 3);
-  assert.equal(R.vmax(S.users[chain[3]]), 5);
+  assert.equal(R.vmax(S.users[chain[3]]), 20);   // いまの版（5）では20人
   // 同じことを版3で出すと、だれでも10人
   const v3 = evs.map(e => { const c = JSON.parse(e.content); return c.t === "vouch" ? ev(e.pubkey, e.created_at, {...c, v: 3}) : e; });
   const S3 = reduce(v3, at + 10, {...opt, genesis: sha256hex("g")});
@@ -466,7 +466,7 @@ test("通し番号：前の番号が届いていなくても、カードを作�
 });
 
 test("切り替え：前の出来事（番号なし）は、前のきまり（版4）とまったく同じ結果になる", () => {
-  const old = require("child_process").execSync("git show origin/live:app/rules.js", {cwd: __dirname + "/.."}).toString();
+  const old = require("fs").readFileSync(__dirname + "/rules_v4.js", "utf8");   // 版4（切り替え前の運用版）のきまりの写し
   const m = {exports: {}}; new Function("module", "exports", old)(m, m.exports); const v4 = m.exports;
   // 知らせ（身内2人）・会話・持つ・贈る・招待をふくむ前の出来事
   const e0 = [...base(), ev(B, 5, {t: "vouch", who: D}), ev(C, 6, {t: "card", kind: "picture", title: "x", price: 0, supply: 9})];
@@ -477,4 +477,19 @@ test("切り替え：前の出来事（番号なし）は、前のきまり（�
   const pick = S => JSON.stringify({u: Object.keys(S.users).sort().map(k => [k, S.users[k].bal, S.users[k].member, S.users[k].vouchedBy || ""]), c: Object.keys(S.cards).sort().map(k => [k, S.cards[k].hidden, S.cards[k].copies.length]), m: Object.keys(S.comments).length, log: S.log.length});
   assert.equal(pick(b), pick(a));
   assert.equal(b.cards[id].hidden, true);   // 前の知らせ（A と B は身内）でも、前のきまりどおり隠れたまま
+});
+
+test("招待（版5）：1つのリンクで何人も参加できる。使われた分だけ枠が減り、使われないリンクは枠を取らない", () => {
+  const sha = sha256hex, code = "c0de", lock = sha(code);
+  const e = numberize([...base(), ev(A, 4, {t: "invite", lock, until: 1000, uses: 3, v: 5})]);
+  const inv = e[e.length - 1].id;
+  const P = ["d1", "d2", "d3", "d4"].map(x => sha(x));
+  const joins = P.map((pk, i) => nev(pk, 10 + i, 1, {t: "join", by: A, invite: inv, code, v: 5}));
+  const S = chain([...e, ...joins], 100);
+  assert.deepEqual(P.map(pk => !!(S.users[pk] && S.users[pk].member)), [true, true, true, false]);   // 3人まで
+  assert.equal(S.users[A].vouched.length, 2 + 3);
+  // 枠：はじまりの人は30人。開いたままのリンクが何本あっても、作るのは止まらない
+  const many = numberize([...base(), ...Array.from({length: 5}, (_, i) => ev(A, 20 + i, {t: "invite", lock: sha("x" + i), until: 1000, uses: 30, v: 5}))]);
+  assert.equal(chain(many, 100).users[A].invites.length, 5);
+  assert.equal(R.vmax({depth: 0}), 30); assert.equal(R.vmax({depth: 3}), 20); assert.equal(R.vmax({depth: 9}), 10);
 });

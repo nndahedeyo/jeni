@@ -477,7 +477,7 @@ async function routeMB(p) {
     // 招待：一度きりのリンクとQR → まだ参加していない人が開くと参加
     await p.click(".me [data-me]"); await p.waitForTimeout(150);
     await p.click("[data-invite]"); await p.waitForTimeout(150);
-    check(tag + " 招待：リンクとQR（7日間・1人）", /#join=/.test(await p.textContent("#over")) && !!(await p.$("#over .qrbox svg")));
+    check(tag + " 招待：リンクとQR（7日間・1つのリンクで何人も：あと○人・何人に送ってもよい）", /#join=/.test(await p.textContent("#over")) && !!(await p.$("#over .qrbox svg")) && /あと \d+人 参加できます/.test(await p.textContent("#over")) && /何人に送ってもかまいません/.test(await p.textContent("#over")));
     { const l1 = await p.$eval("#over [data-copy]", b => b.dataset.copy); await p.click("[data-overclose]"); await p.waitForTimeout(150); const left0 = await p.textContent("#sheet [data-invite]");
       await p.click("[data-invite]"); await p.waitForTimeout(150);
       check(tag + " 招待：押し直しても、まだ使われていない同じリンク（あと○人は変わらない）", await p.$eval("#over [data-copy]", b => b.dataset.copy) === l1 && await (async () => { await p.click("[data-overclose]"); await p.waitForTimeout(150); const t = await p.textContent("#sheet [data-invite]"); await p.click("[data-invite]"); await p.waitForTimeout(150); return t; })() === left0); }
