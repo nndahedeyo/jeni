@@ -22,7 +22,7 @@ jobs:
       - name: 置くものだけ集める
         run: |
           mkdir site
-          cp index.html sw.js manifest.webmanifest icon-180.png icon-192.png icon-512.png site/
+          cp index.html sw.js qrread.js manifest.webmanifest icon-180.png icon-192.png icon-512.png site/
           printf '%s\n' \
             '/*' \
             '  X-Frame-Options: DENY' \

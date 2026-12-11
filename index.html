@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+qixzpOxwspcqjAQ9PN0Brsh+1i9rZoHGDm389UNttU=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-4d+ZZOUUDWhkEYgMVKLZS579A1AVS17uVtzOo3ly5nY=' 'sha256-D3ysCesA8dOlEFRWM98Bx8nb1QorBP5b3te0WBtY8Vk=' 'sha256-IUBifLJKGiHLFS9Z3T+doATDxiBRPHNL6TAmF81gRkU=' 'sha256-LG8Egqnl886/wggXdezRCRdhwEn+JLWpneNj13oEn24=' 'sha256-M9IrMMb5IdgQm/G/K5MnYDQzwNeajVxePR3lq8Y7MSQ=' 'sha256-sfz+qLMa7iIgWthDi3JWMDDU4ANyTXwRcFPJ1X7QsV0=' 'sha256-vCWeAvj5mNUsGAJB7TBXiTp5AoqG644QS/p1PGQs4Wc=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: wss:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>jeni 試験運用</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#efe9dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="jeni"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style><script>window.JENI_LIVE = true; if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} throw new Error("framed"); }</script><script>"use strict";
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-4d+ZZOUUDWhkEYgMVKLZS579A1AVS17uVtzOo3ly5nY=' 'sha256-D3ysCesA8dOlEFRWM98Bx8nb1QorBP5b3te0WBtY8Vk=' 'sha256-IUBifLJKGiHLFS9Z3T+doATDxiBRPHNL6TAmF81gRkU=' 'sha256-LG8Egqnl886/wggXdezRCRdhwEn+JLWpneNj13oEn24=' 'sha256-M9IrMMb5IdgQm/G/K5MnYDQzwNeajVxePR3lq8Y7MSQ=' 'sha256-N0FRGAqEBpgKVfZ94U5vo4NQPwiNGTY5bjq6Jz0Tx2Q=' 'sha256-sfz+qLMa7iIgWthDi3JWMDDU4ANyTXwRcFPJ1X7QsV0=' 'sha256-vCWeAvj5mNUsGAJB7TBXiTp5AoqG644QS/p1PGQs4Wc=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: wss:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>jeni 試験運用</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#efe9dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="jeni"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style><script>window.JENI_LIVE = true; if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} throw new Error("framed"); }</script><script>"use strict";
 (function (root) {
 const P = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn;
 const N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
@@ -2324,7 +2324,7 @@ openOver(`<div class="tmst">${Object.entries(TERMS).map(([x, [t]]) => `<button t
 <h2 class="rh">${h}</h2><ol class="tms">${items.map(([t, b, x]) => `<li><h4>${t}</h4><p>${b}</p>${x === "voice" ? `<button type="button" class="pill" data-voice style="justify-self:start;margin-top:6px">${icon("talk")} jeni への声をひらく</button>` : ""}</li>`).join("")}</ol>
 <p class="sub" style="font-size:11px;margin:0">${TERMS_AT}</p>`); $("over").scrollTop = 0; }
 function openOver(html) { $("over").innerHTML = `<div class="grab" aria-hidden="true"></div><button type="button" class="x" data-overclose aria-label="閉じる">×</button>${html}`; $("over").hidden = false; $("scrim").hidden = false; }
-function closeOver() { CHATPK = null; $("over").hidden = true; $("scrim").hidden = true; $("over").innerHTML = ""; }
+function closeOver() { CHATPK = null; if (scanLoop || scanStream) scanStop(); $("over").hidden = true; $("scrim").hidden = true; $("over").innerHTML = ""; }
 function cplay(id) {
 if (!S.cards[id] && MEDIA[id]) return play(id, true);   // ラジオの回の声
 const c = S.cards[id], m = MEDIA[id] || {}, pg = $("pg-" + id); if (!pg) return;
@@ -3725,19 +3725,34 @@ if (tell && RTC.peer && RTC.cid) sendCall(RTC.peer, {cid: RTC.cid, ty: "end"});
 try { RTC.pc && RTC.pc.close(); } catch (x) {} try { RTC.stream && RTC.stream.getTracks().forEach(t => t.stop()); } catch (x) {}
 RTC.pc = null; RTC.stream = null; RTC.cid = null; RTC.peer = null; RTC.pend = [];
 }
-let scanStream = null, scanLoop = null;
+var scanStream = null, scanLoop = null;   // var：閉じる処理（closeOver）から先に触れても困らないように
 async function scanSheet() {
 openOver(`<h2 class="rh">QRを読む</h2><p class="sub">カード・人を開くQR、「QRで受け取る」「QRで引き換える」のQRを読めます。読んだだけで jeni は動きません。</p>
 <video id="scanv" playsinline muted style="width:100%;border-radius:12px;background:#000;aspect-ratio:1;object-fit:cover"></video>
 <p class="sub" id="scan-m" style="font-size:12px"></p>
 <label class="fl">読めないときは、QRの下の文字を入れる<input id="scan-t" placeholder="https://… または番号"></label><button type="button" class="pill go" data-scantext>読む</button>`);
-const m = $("scan-m");
-if (!("BarcodeDetector" in window)) { m.textContent = "このブラウザはカメラで読めません。スマホのカメラアプリで読むと、そのまま jeni が開きます。"; return; }
-try {
-scanStream = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment"}}); const v = $("scanv"); v.srcObject = scanStream; await v.play();
-const det = new BarcodeDetector({formats: ["qr_code"]});
-scanLoop = setInterval(async () => { try { const r = await det.detect(v); if (r[0]) { const t = r[0].rawValue; scanStop(); closeOver(); onScan(t); } } catch (x) {} }, 400);
-} catch (x) { m.textContent = "カメラを使えません。スマホのカメラアプリで読むか、下に入れてください。"; }
+const m = $("scan-m"), v = $("scanv"), off = t => { v.hidden = true; m.textContent = t; };
+if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return off("このブラウザはカメラを使えません。スマホのカメラアプリで読むと、そのまま jeni が開きます。");
+let det = null;
+try { if ("BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats()).includes("qr_code")) det = new BarcodeDetector({formats: ["qr_code"]}); } catch (x) {}
+if (!det) { try { await qrReadLib(); } catch (x) { return off("読む部品を読み込めませんでした（回線を確かめて、もう一度）。スマホのカメラアプリでも読めます。"); } }
+try { scanStream = await navigator.mediaDevices.getUserMedia({video: {facingMode: "environment"}, audio: false}); } catch (x) { return off("カメラを使えません（ブラウザの設定でカメラを許してください）。スマホのカメラアプリで読むか、下に入れてください。"); }
+if (!$("scanv")) return scanStop();   // 待つ間に閉じられた
+v.srcObject = scanStream; try { await v.play(); } catch (x) {}
+m.textContent = "QR を枠の中に写してください";
+const cv = document.createElement("canvas"), cx = cv.getContext("2d", {willReadFrequently: true});
+const found = t => { if (!scanLoop) return; scanStop(); closeOver(); onScan(t); };
+scanLoop = setInterval(async () => { try {
+if (!v.videoWidth) return;
+if (det) { const r = await det.detect(v); if (r[0]) found(r[0].rawValue); return; }
+const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)), w = cv.width = Math.round(v.videoWidth * k), h = cv.height = Math.round(v.videoHeight * k);
+cx.drawImage(v, 0, 0, w, h); const r = window.jsQR(cx.getImageData(0, 0, w, h).data, w, h, {inversionAttempts: "dontInvert"}); if (r && r.data) found(r.data);
+} catch (x) {} }, 300);
+}
+let QRLIB = null;
+function qrReadLib() {
+if (window.jsQR) return Promise.resolve();
+return QRLIB || (QRLIB = new Promise((ok, ng) => { const sc = document.createElement("script"); sc.src = "qrread.js"; sc.onload = () => window.jsQR ? ok() : ng(new Error("qr")); sc.onerror = () => { QRLIB = null; sc.remove(); ng(new Error("qr")); }; document.head.appendChild(sc); }));
 }
 function scanStop() { clearInterval(scanLoop); scanLoop = null; try { scanStream && scanStream.getTracks().forEach(t => t.stop()); } catch (x) {} scanStream = null; }
 function onScan(text) {
@@ -3745,7 +3760,7 @@ const m = String(text || "").match(/#(me|card|pay|used|join|genesis|tip|hold)=([
 return handleLink(m[1], m[2]);
 }
 function handleLink(kind, val) {
-if (!LV.me && kind !== "card") { PENDING = [kind, val]; return startSheet(); }   // カードは、始める前でも見られる
+if (LIVE && !LV.me && kind !== "card") { PENDING = [kind, val]; return startSheet(); }   // カードは、始める前でも見られる
 const [a, b2, c3] = val.split(".");
 if (kind === "pay" && !b2 && LIVE && a.length > 120) { const h = unpackHand(a); if (!h || h.type !== 2) return toast("このQRは読めません（もう一度出してもらってください）");
 return void LV.ingest(h.ev).then(ok => { if (!ok) return toast("このQRは本物ではありません"); liveRecompute(); handleLink("pay", `${h.card}.${h.code}`); }); }
