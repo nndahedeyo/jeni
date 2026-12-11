@@ -602,7 +602,7 @@ button.link{border:0;background:none;color:var(--leaf);text-decoration:underline
       }
     }
     out.sort((a, b) => a.et - b.et || (a.e.id < b.e.id ? -1 : 1));
-    return {list: out, forks, waiting};
+    return {list: out, forks, waiting, from};
   }
 
   function reduce(events, now, opt = {}) {
@@ -616,7 +616,7 @@ button.link{border:0;background:none;color:var(--leaf);text-decoration:underline
     // 隠れるのは、おたがいに無関係な人（同じ人に招待された同士・招待した／された同士でない）が flagsToHide 人そろったとき（版5。身内2人で隠せないように）
     const apart = (a, b) => { const ua = U(a), ub = U(b); return a !== b && ua.vouchedBy !== b && ub.vouchedBy !== a && !(ua.vouchedBy && ua.vouchedBy === ub.vouchedBy); };
     const enough = fl => { const pick = []; for (const pk of fl) if (pick.every(x => apart(x, pk))) pick.push(pk); return pick.length >= R.flagsToHide; };
-    const flagsOf = (o, pk) => { o.flags = o.flags || []; if (o.flags.includes(pk)) return false; o.flags.push(pk); if (enough(o.flags)) o.hidden = true; return true; };
+    const flagsOf = (o, pk, t) => { o.flags = o.flags || []; if (o.flags.includes(pk)) return false; o.flags.push(pk); if (t >= ord.from ? enough(o.flags) : o.flags.length >= R.flagsToHide) o.hidden = true; return true; };   // 切り替えより前の知らせは、前のきまりのまま
     // カード1枚ずつ（copy）を持ち主ごとに数える。used：使った（受け取った）もの。from：作った人から持ったか、譲り受けたか
     const holdsOf = (c, pk) => c.copies.filter(x => x.owner === pk && !x.used);
     const cap = c => c.price ? R.capPaid : R.capFree;
@@ -690,7 +690,7 @@ button.link{border:0;background:none;color:var(--leaf);text-decoration:underline
         if (!trusted(e.pubkey)) continue;
         const target = c.card ? S.cards[c.card] : c.comment ? S.comments[c.comment] : null;
         if (!target || target.by === e.pubkey) continue;
-        if (flagsOf(target, e.pubkey)) ok(e, "flag"); continue;
+        if (flagsOf(target, e.pubkey, t)) ok(e, "flag"); continue;
       }
       // 自分の書いた会話を消す（記録には「消した」ことが残る）
       if (c.t === "uncomment") { const cm = S.comments[c.comment]; if (!cm || cm.by !== e.pubkey || cm.removed) continue; cm.removed = true; cm.hidden = true; ok(e, "uncomment"); continue; }
@@ -3988,13 +3988,17 @@ const DMS = Object.create(null), CALLEV = Object.create(null), MEDV = Object.cre
 let STAMPS = null;                               // 毎日ビットコインに刻んだ記録（日 → 番号の並び）
 const isSealed = s => typeof s === "string" && /^1:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+$/.test(s);
 const lsave = (k, v) => LIVE && LV.store.set(k, v);
+// 通し番号（版5）への切り替え：この時刻より前の、番号のない出来事は、切り替えたときに控えたもの（LEGACY）だけを前のきまりのまま数える
+const CHAIN = /*CHAIN*/null;
+let CHAINSET = null;
+const CHAINOPT = () => !CHAIN ? {} : {chainFrom: CHAIN.chainFrom, legacy: CHAINSET || (CHAINSET = new Set(CHAIN.legacy))};
 function liveRecompute() {
   clock = LV.now();
   // 届いた順ではなく、出した時刻の順に並べてから読む（中継は新しいものから送ってくるので、そのままだと古い中身が上書きしてしまう：
   // プロフィールのアイコン・直したカードの中身など「最後に出したものが今の中身」のものが、ほかの人の画面で古いままになる）
   const evs = [...LV.events].sort((a, b) => a.created_at - b.created_at || (a.id < b.id ? -1 : 1)), K = LV.K, mine = LV.me ? LV.me.pk : null;
   EV = evs.filter(e => e.kind === K.rule);
-  S = reduce(EV, clock + 5, {genesis: GENESIS});
+  S = reduce(EV, clock + 5, {genesis: GENESIS, ...CHAINOPT()});
   if (LV.setMembers) LV.setMembers(Object.values(S.users).filter(u => u.member).map(u => u.pk));
   const todo = [];
   // 鍵をかけて持ったもの：持った人と作った人の画面だけで封を開け、「持っている」に足す（ほかの人の画面には出ない）

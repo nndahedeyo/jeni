@@ -216,10 +216,12 @@ test("危ないものを知らせる：実績のある別々の人2人で隠れ�
   let S = reduce([...e, ev(C, 21, {t: "flag", card: bad.id}), ev(B, 22, {t: "flag", card: bad.id}), ev(B, 23, {t: "flag", card: bad.id}), ev(D, 24, {t: "flag", card: bad.id})], 50, opt);
   assert.ok(!S.cards[bad.id].hidden);                                         // C は実績なし、B は1回、D は自分のもの
   S = reduce([...e, ev(B, 22, {t: "flag", card: bad.id}), ev(A, 23, {t: "flag", card: bad.id})], 50, opt);
+  assert.ok(S.cards[bad.id].hidden);                                          // 前のきまり（番号なし）では、2人で隠れていた
+  S = reduce0(numberize([...e, ev(B, 22, {t: "flag", card: bad.id}), ev(A, 23, {t: "flag", card: bad.id})]), 50, {...opt, chainFrom: 0});
   assert.ok(!S.cards[bad.id].hidden);                                         // 版5：A は B を招待した人（身内）なので、2人でも隠れない
   // 無関係な人（別のはじまりの人 E）と B なら隠れる
   const o2 = {founders: [A, E]}, e2 = [...e, ev(E, 12, {t: "hold", card: deal.id})];
-  S = reduce([...e2, ev(B, 22, {t: "flag", card: bad.id}), ev(E, 23, {t: "flag", card: bad.id}), ev(C, 24, {t: "hold", card: bad.id})], 50, o2);
+  S = reduce0(numberize([...e2, ev(B, 22, {t: "flag", card: bad.id}), ev(E, 23, {t: "flag", card: bad.id}), ev(C, 24, {t: "hold", card: bad.id})]), 50, {...o2, chainFrom: 0});
   assert.ok(S.cards[bad.id].hidden); assert.equal(S.cards[bad.id].copies.length, 0);
 });
 test("友達：お互いに友達になれる。参加していない人とはなれない", () => {
@@ -461,4 +463,18 @@ test("通し番号：前の番号が届いていなくても、カードを作�
   const S = chain([...e, card, pay], 100);   // B の 1・2 番はまだ（B は base では出していないので 1 番から抜け）
   assert.ok(Object.values(S.cards).some(c => c.title === "先に届いたカード"));
   assert.equal(S.users[A].bal, 1000);
+});
+
+test("切り替え：前の出来事（番号なし）は、前のきまり（版4）とまったく同じ結果になる", () => {
+  const old = require("child_process").execSync("git show origin/live:app/rules.js", {cwd: __dirname + "/.."}).toString();
+  const m = {exports: {}}; new Function("module", "exports", old)(m, m.exports); const v4 = m.exports;
+  // 知らせ（身内2人）・会話・持つ・贈る・招待をふくむ前の出来事
+  const e0 = [...base(), ev(B, 5, {t: "vouch", who: D}), ev(C, 6, {t: "card", kind: "picture", title: "x", price: 0, supply: 9})];
+  const id = Object.keys(v4.reduce(e0, 100, opt).cards)[0];
+  const e = [...e0, ev(A, 10, {t: "hold", card: id}), ev(B, 11, {t: "hold", card: id}), ev(D, 12, {t: "hold", card: id}), ev(A, 20, {t: "flag", card: id}), ev(B, 21, {t: "flag", card: id}),
+    ev(B, 22, {t: "comment", card: id, text: "ひとこと"}), ev(C, 23, {t: "send", to: D, amount: 7}), ev(B, 24, {t: "profile", name: "B"})];
+  const a = v4.reduce(e, 100, opt), b = reduce0(e, 100, {...opt, chainFrom: 50, legacy: new Set(e.map(x => x.id))});
+  const pick = S => JSON.stringify({u: Object.keys(S.users).sort().map(k => [k, S.users[k].bal, S.users[k].member, S.users[k].vouchedBy || ""]), c: Object.keys(S.cards).sort().map(k => [k, S.cards[k].hidden, S.cards[k].copies.length]), m: Object.keys(S.comments).length, log: S.log.length});
+  assert.equal(pick(b), pick(a));
+  assert.equal(b.cards[id].hidden, true);   // 前の知らせ（A と B は身内）でも、前のきまりどおり隠れたまま
 });

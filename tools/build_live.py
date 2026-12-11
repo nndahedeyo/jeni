@@ -12,9 +12,16 @@ coin = re.sub(r"<!--.*?-->", "", coin, flags=re.S)
 coin = re.sub(r'\s(width|height)="\d+"', "", coin, count=2)
 coin = " ".join(coin.split()).replace("`", "")
 gp, _ = golden.golden(n=12)
+# 通し番号（版5）への切り替え：切り替えの時刻と、そのときに控えた前の出来事の番号（tools/legacy.json）。なければ切り替えない（すべて番号つき）
+chain = "null"
+if cfg.get("chainFrom"):
+    lg = json.load(open(os.path.join(here, "tools", "legacy.json")))
+    assert lg["chainFrom"] == cfg["chainFrom"]
+    chain = json.dumps({"chainFrom": cfg["chainFrom"], "legacy": lg["legacy"]}, separators=(",", ":"))
 rd = lambda f: open(os.path.join(app, f), encoding="utf-8").read()
 body = (tpl.replace("/*RULES*/", rd("rules.js")).replace("/*QR*/", rd("qr.js")).replace("/*MEDIA*/", rd("media.js")).replace("/*EN*/", rd("en.js") if os.environ.get("EN") else "").replace("/*I18N*/", rd("i18n.js") if os.environ.get("EN") else "")   # 英語は確かめ終わるまで運用版には入れない（EN=1 で入る）
-           .replace("/*COIN*/", coin).replace("/*G*/", json.dumps(gp)).replace("/*GENESIS*/", cfg["genesis"]))
+           .replace("/*COIN*/", coin).replace("/*G*/", json.dumps(gp)).replace("/*GENESIS*/", cfg["genesis"])
+           .replace("/*CHAIN*/null", chain))
 body = re.sub(r"^<title>.*?</title>\n", "", body, count=1)
 body = body.replace('<meta name="claude:viewport-fit-sides" content="cover">\n', "")
 head = ('<!doctype html><html lang="ja"><head><meta charset="utf-8">'

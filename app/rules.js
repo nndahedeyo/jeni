@@ -110,7 +110,7 @@
       }
     }
     out.sort((a, b) => a.et - b.et || (a.e.id < b.e.id ? -1 : 1));
-    return {list: out, forks, waiting};
+    return {list: out, forks, waiting, from};
   }
 
   function reduce(events, now, opt = {}) {
@@ -124,7 +124,7 @@
     // 隠れるのは、おたがいに無関係な人（同じ人に招待された同士・招待した／された同士でない）が flagsToHide 人そろったとき（版5。身内2人で隠せないように）
     const apart = (a, b) => { const ua = U(a), ub = U(b); return a !== b && ua.vouchedBy !== b && ub.vouchedBy !== a && !(ua.vouchedBy && ua.vouchedBy === ub.vouchedBy); };
     const enough = fl => { const pick = []; for (const pk of fl) if (pick.every(x => apart(x, pk))) pick.push(pk); return pick.length >= R.flagsToHide; };
-    const flagsOf = (o, pk) => { o.flags = o.flags || []; if (o.flags.includes(pk)) return false; o.flags.push(pk); if (enough(o.flags)) o.hidden = true; return true; };
+    const flagsOf = (o, pk, t) => { o.flags = o.flags || []; if (o.flags.includes(pk)) return false; o.flags.push(pk); if (t >= ord.from ? enough(o.flags) : o.flags.length >= R.flagsToHide) o.hidden = true; return true; };   // 切り替えより前の知らせは、前のきまりのまま
     // カード1枚ずつ（copy）を持ち主ごとに数える。used：使った（受け取った）もの。from：作った人から持ったか、譲り受けたか
     const holdsOf = (c, pk) => c.copies.filter(x => x.owner === pk && !x.used);
     const cap = c => c.price ? R.capPaid : R.capFree;
@@ -198,7 +198,7 @@
         if (!trusted(e.pubkey)) continue;
         const target = c.card ? S.cards[c.card] : c.comment ? S.comments[c.comment] : null;
         if (!target || target.by === e.pubkey) continue;
-        if (flagsOf(target, e.pubkey)) ok(e, "flag"); continue;
+        if (flagsOf(target, e.pubkey, t)) ok(e, "flag"); continue;
       }
       // 自分の書いた会話を消す（記録には「消した」ことが残る）
       if (c.t === "uncomment") { const cm = S.comments[c.comment]; if (!cm || cm.by !== e.pubkey || cm.removed) continue; cm.removed = true; cm.hidden = true; ok(e, "uncomment"); continue; }
