@@ -12,7 +12,7 @@
 "use strict";
 (function (root) {
   const R = {
-    version: 4,         // きまりの版（2：プロジェクトへの投げ銭の半分は、自分のカードをつないだ人へ。3：1人が認められるのは10人まで）。出来事には {v: 版} を付ける。版のない出来事は 1 とみなす。知らない（新しすぎる）版は読まない
+    version: 5,         // きまりの版（2：プロジェクトへの投げ銭の半分は、自分のカードをつないだ人へ。3：1人が認められるのは10人まで）。出来事には {v: 版} を付ける。版のない出来事は 1 とみなす。知らない（新しすぎる）版は読まない
     start: 1000,        // 参加したときに届く jeni（配る量は使われ方を見て変わることがある。変わるときも全員に同じきまり）
     vouchMax: 10,       // 1人が認められる人数のいちばん多いとき（はじまりの人と、その人が認めた人）
     vouchBy: [10, 10, 10, 5, 3],   // はじまりの人から何段目か（0＝はじまりの人）で、認められる人数（版4から。近い2段は多く、3次は5人、4次から3人）。版3は全員10人、版2までは3人
@@ -27,8 +27,12 @@
     flagsToHide: 2,     // 危ないカード・会話を隠すのに要る知らせの数（実績のある別々の人から）
     epMax: 8000, epsMax: 2000,   // つづくの1回の長さ（封をした輪の回も入る長さ）・回の数の上限
     redeemMax: 600,     // 現物を引き換える QR が使える長さ（秒）の上限
-    commentMax: 500,
+    commentMax: 1000,   // 会話の1つの長さ（字）
+    commentSealedMax: 6000,   // 輪の会話は封をすると長くなるので、封をしたものはここまで（1000字を封しても入る長さ）
     inviteMax: 7 * 86400,   // 招待のリンク・QR が使える長さ（秒）の上限
+    // 版5：自分の記録の通し番号（n）。1人の出来事は 1,2,3… と続けて出す。順番は「番号の順」で決まり、日付をさかのぼっても自分の前の出来事より前には入れない。
+    // 同じ番号が2つあれば（二重に出した）、ビットコインに先に刻まれた方だけを数える。同じ日に刻まれた・まだ刻まれていないときは、どちらも数えない。番号が飛んでいたら、その先は届くまで待つ
+    chainFrom: 0,       // この時刻（秒）より後の出来事は、通し番号がないと数えない（それより前の、番号のない出来事は前のきまりのまま）
   };
   R.vmax = u => R.vouchBy[Math.min((u && u.depth) || 0, R.vouchBy.length - 1)];   // いまの版で、その人が認められる人数
   const KINDS = ["rwa", "event", "service", "music", "video", "picture", "text", "app", "series", "shop", "org", "project", "other"];
@@ -66,16 +70,56 @@
     return h.map(v => (v >>> 0).toString(16).padStart(8, "0")).join("");
   }
 
+  // 並べる：番号のない前の出来事は時刻の順。番号のある出来事は、その人の番号の順に、前の出来事より後ろの時刻（et）を持たせて並べる
+  // anchors：出来事の番号（id）→ ビットコインに刻まれた日（小さいほど先）。二重に出したときだけ使う
+  const AHEAD = new Set(["card", "profile"]);
+  function order(events, now, opt) {
+    const from = opt.chainFrom == null ? R.chainFrom : opt.chainFrom, anchors = opt.anchors || null, at = id => anchors && anchors[id] != null ? anchors[id] : Infinity;
+    const out = [], legacyLast = Object.create(null), chains = Object.create(null), forks = [], waiting = [];
+    for (const e of events) {
+      if (!e || !(e.created_at <= now + R.futureSkew)) continue;
+      let c; try { c = JSON.parse(e.content); } catch (x) { continue; }
+      if (!c || typeof c !== "object") continue;
+      if (c.n !== undefined) { if (!Number.isInteger(c.n) || c.n < 1 || c.n > 1e9) continue; const m = chains[e.pubkey] || (chains[e.pubkey] = new Map()); const l = m.get(c.n) || []; if (!l.some(x => x.e.id === e.id)) l.push({e, c}); m.set(c.n, l); continue; }
+      if (e.created_at >= from) continue;   // 番号のない新しい出来事は数えない
+      if (opt.legacy && !opt.legacy.has(e.id)) continue;   // 切り替えたときに控えた（刻んだ）前の出来事だけ。あとから古い時刻で足したものは数えない
+      out.push({e, c, et: e.created_at}); legacyLast[e.pubkey] = Math.max(legacyLast[e.pubkey] || -Infinity, e.created_at);
+    }
+    for (const pk of Object.keys(chains)) {
+      const m = chains[pk]; let prev = legacyLast[pk] == null ? -Infinity : legacyLast[pk], n = 1;
+      for (; m.has(n); n++) {
+        let l = m.get(n), pick = l[0];
+        if (l.length > 1) {   // 同じ番号が2つ以上：先に刻まれた1つだけ。並んだら（同じ日・まだ）どれも数えない
+          l = l.slice().sort((a, b) => at(a.e.id) - at(b.e.id) || (a.e.id < b.e.id ? -1 : 1));
+          pick = at(l[0].e.id) < at(l[1].e.id) ? l[0] : null;
+          forks.push({pk, n, ids: l.map(x => x.e.id), kept: pick ? pick.e.id : null});
+        }
+        if (!pick) continue;
+        const et = Math.max(pick.e.created_at, prev + 0.001); prev = et; out.push({...pick, et});
+      }
+      // 番号が飛んでいる：前の番号が届くまで待つ。ただし jeni が動かない出来事（カードを作る・名前）は先に数えてよい（その場で売る QR だけでカードが分かるように）。
+      // 前の番号が届けば、番号の順に数え直す。jeni が動く出来事は、前がそろうまで数えない（飛ばした番号を後から差しこんで、受け取った人の jeni を消せないように）
+      for (const k of [...m.keys()].sort((x, y) => x - y)) if (k > n) {
+        waiting.push({pk, n: k, missing: n}); const l = m.get(k);
+        if (l.length === 1 && AHEAD.has(l[0].c.t)) { const et = Math.max(l[0].e.created_at, prev + 0.001); prev = et; out.push({...l[0], et}); }
+      }
+    }
+    out.sort((a, b) => a.et - b.et || (a.e.id < b.e.id ? -1 : 1));
+    return {list: out, forks, waiting};
+  }
+
   function reduce(events, now, opt = {}) {
     const founders = new Set(opt.founders || R.founders);
-    const evs = events.filter(e => e && e.created_at <= now + R.futureSkew).slice()
-      .sort((a, b) => a.created_at - b.created_at || (a.id < b.id ? -1 : 1));
+    const ord = order(events, now, opt);
     // 名前の付いた表は、ふつうの物の性質を持たない形で作る（"__proto__" などの番号を送り込まれても、表そのものが書き換わらないように）
-    const S = {users: Object.create(null), cards: Object.create(null), circles: Object.create(null), comments: Object.create(null), log: [], genesis: null, sends: [], sealed: []};
+    const S = {users: Object.create(null), cards: Object.create(null), circles: Object.create(null), comments: Object.create(null), log: [], genesis: null, sends: [], sealed: [], forks: ord.forks, waiting: ord.waiting};
     const U = pk => S.users[pk] || (S.users[pk] = {pk, name: "", member: false, bal: 0, vouchedBy: null, vouched: [], joinedAt: null, deals: 0, friends: [], invites: []});
     // 実績：持った・持たれた・譲った・譲られたことが1回でもある人（知らせを出せるのはこの人たち）
     const trusted = pk => S.users[pk] && S.users[pk].member && S.users[pk].deals >= 1;
-    const flagsOf = (o, pk) => { o.flags = o.flags || []; if (o.flags.includes(pk)) return false; o.flags.push(pk); if (o.flags.length >= R.flagsToHide) o.hidden = true; return true; };
+    // 隠れるのは、おたがいに無関係な人（同じ人に招待された同士・招待した／された同士でない）が flagsToHide 人そろったとき（版5。身内2人で隠せないように）
+    const apart = (a, b) => { const ua = U(a), ub = U(b); return a !== b && ua.vouchedBy !== b && ub.vouchedBy !== a && !(ua.vouchedBy && ua.vouchedBy === ub.vouchedBy); };
+    const enough = fl => { const pick = []; for (const pk of fl) if (pick.every(x => apart(x, pk))) pick.push(pk); return pick.length >= R.flagsToHide; };
+    const flagsOf = (o, pk) => { o.flags = o.flags || []; if (o.flags.includes(pk)) return false; o.flags.push(pk); if (enough(o.flags)) o.hidden = true; return true; };
     // カード1枚ずつ（copy）を持ち主ごとに数える。used：使った（受け取った）もの。from：作った人から持ったか、譲り受けたか
     const holdsOf = (c, pk) => c.copies.filter(x => x.owner === pk && !x.used);
     const cap = c => c.price ? R.capPaid : R.capFree;
@@ -86,10 +130,9 @@
     const join = (pk, at, by) => { const u = U(pk); u.member = true; u.bal += R.start; u.joinedAt = at; u.vouchedBy = by; u.depth = by ? (U(by).depth || 0) + 1 : 0; };
     const ok = (e, what) => S.log.push({at: e.created_at, id: e.id, by: e.pubkey, what});
 
-    for (const e of evs) {
-      let c; try { c = JSON.parse(e.content); } catch (x) { continue; }
-      if (!c || typeof c !== "object" || (c.v !== undefined && !(Number.isInteger(c.v) && c.v >= 1 && c.v <= R.version))) continue;
-      const me = U(e.pubkey), t = e.created_at;
+    for (const {e, c, et} of ord.list) {
+      if ((c.v !== undefined && !(Number.isInteger(c.v) && c.v >= 1 && c.v <= R.version))) continue;
+      const me = U(e.pubkey), t = et;   // 時刻は並べた時刻（自分の前の出来事より前には戻らない）
       // 最初の人たちは、何か出来事を出した時点で参加
       if (!me.member && founders.has(e.pubkey)) join(e.pubkey, t, null);
       // はじまりの人（つなぐ版）：始める人だけが知っている番号（の要約が決まりに書いてある）を最初に出した1人が参加する。だれにも認められずに参加できるのはこの1人だけ
@@ -139,7 +182,7 @@
         ep.title = title; ep.body = body; ok(e, "epedit"); continue;
       }
       if (c.t === "comment") {
-        const card = S.cards[c.card], text = str(c.text, R.commentMax).trim();
+        const card = S.cards[c.card], text = str(c.text, card && card.circle ? R.commentSealedMax : R.commentMax).trim();
         if (!card || card.hidden || card.gone || !me.member || !text) continue;
         if (card.circle && !S.circles[card.circle].members.includes(e.pubkey)) continue;
         const cm = {id: e.id, card: card.id, by: e.pubkey, at: t, text, holder: holdsOf(card, e.pubkey).length > 0, flags: [], hidden: false};

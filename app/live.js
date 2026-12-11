@@ -117,6 +117,7 @@
   // ---- 出す：番号（イベントID）はその場で決まる。署名してから中継へ ----
   function publish(kind, content, tags = []) {
     if (!me) return null;
+    if (kind === K.rule && content && typeof content === "object") content = {...content, n: nextN()};   // 自分の記録の通し番号（版5）
     const at = Math.max(now(), lastAt + 1); lastAt = at;
     const ev = {kind, created_at: at, tags: [["t", TAG], ...tags], content: typeof content === "string" ? content : JSON.stringify(content), pubkey: me.pk};
     ev.id = Rules().sha256hex(JSON.stringify([0, ev.pubkey, ev.created_at, ev.kind, ev.tags, ev.content]));
@@ -126,6 +127,13 @@
       save(); outbox.push(ev); store.set("jeni.outbox", outbox); flush();
     })();
     return ev;
+  }
+  // 次の通し番号：自分の出来事（決まり）で使った番号のいちばん大きいもの＋1。別の端末で出した分も、届いていれば数える
+  let lastN = 0, lastNpk = "";
+  function nextN() {
+    if (lastNpk !== me.pk) { lastN = 0; lastNpk = me.pk; }
+    for (const e of events) if (e.kind === K.rule && e.pubkey === me.pk) { try { const n = JSON.parse(e.content).n; if (Number.isInteger(n) && n > lastN) lastN = n; } catch (x) {} }
+    return ++lastN;
   }
   // 置き場（Blossom）に見せる許可など、中継には出さない署名
   async function sign(kind, content, tags = []) {

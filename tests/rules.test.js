@@ -1,6 +1,8 @@
 // jeni の決まりの確かめ。使い方: node tests/rules.test.js
 const test = require("node:test"), assert = require("node:assert");
-const {reduce, sha256hex, R} = require("../app/rules.js");
+const {reduce: reduce0, sha256hex, R} = require("../app/rules.js");
+// 版4までの確かめは、番号のない前の出来事として数える（chainFrom を無限に）。版5の通し番号は下の「通し番号」の確かめで
+const reduce = (evs, now, o = {}) => reduce0(evs, now, {chainFrom: Infinity, ...o});
 const crypto = require("node:crypto");
 const K = n => n.repeat(64).slice(0, 64);           // 見本のかぎ（a… b… c…）
 const A = K("a"), B = K("b"), C = K("c"), D = K("d"), E = K("e");
@@ -213,7 +215,11 @@ test("危ないものを知らせる：実績のある別々の人2人で隠れ�
   const e = [...base(), ev(A, 5, {t: "vouch", who: D}), deal, bad, ev(B, 11, {t: "hold", card: deal.id})];
   let S = reduce([...e, ev(C, 21, {t: "flag", card: bad.id}), ev(B, 22, {t: "flag", card: bad.id}), ev(B, 23, {t: "flag", card: bad.id}), ev(D, 24, {t: "flag", card: bad.id})], 50, opt);
   assert.ok(!S.cards[bad.id].hidden);                                         // C は実績なし、B は1回、D は自分のもの
-  S = reduce([...e, ev(B, 22, {t: "flag", card: bad.id}), ev(A, 23, {t: "flag", card: bad.id}), ev(C, 24, {t: "hold", card: bad.id})], 50, opt);
+  S = reduce([...e, ev(B, 22, {t: "flag", card: bad.id}), ev(A, 23, {t: "flag", card: bad.id})], 50, opt);
+  assert.ok(!S.cards[bad.id].hidden);                                         // 版5：A は B を招待した人（身内）なので、2人でも隠れない
+  // 無関係な人（別のはじまりの人 E）と B なら隠れる
+  const o2 = {founders: [A, E]}, e2 = [...e, ev(E, 12, {t: "hold", card: deal.id})];
+  S = reduce([...e2, ev(B, 22, {t: "flag", card: bad.id}), ev(E, 23, {t: "flag", card: bad.id}), ev(C, 24, {t: "hold", card: bad.id})], 50, o2);
   assert.ok(S.cards[bad.id].hidden); assert.equal(S.cards[bad.id].copies.length, 0);
 });
 test("友達：お互いに友達になれる。参加していない人とはなれない", () => {
@@ -357,4 +363,102 @@ test("版2：プロジェクトへの投げ銭の半分は、自分のカード�
   assert.equal(S2.users[B].bal, 1025); assert.equal(S2.users[C].bal, 1025); assert.equal(S2.users[A].bal, 1050); assert.equal(S2.users[D].bal, 900);
   const S1 = reduce([...e, ev(A, 16, {t: "vouch", who: D}), ev(D, 17, {t: "tip", card: pj.id, amount: 100})], 30, opt);   // 版1の出来事は前のまま（全額が作った人へ）
   assert.equal(S1.users[A].bal, 1100); assert.equal(S1.users[B].bal, 1000);
+});
+
+// ---- 版5：自分の記録の通し番号 ----
+// 出来事に、その人の時刻の順で 1,2,3… の番号を振る（ふつうの端末が出すのと同じ形）
+const numberize = evs => { const n = {}; return evs.slice().sort((a, b) => a.created_at - b.created_at || (a.id < b.id ? -1 : 1)).map(e => ({...e, content: JSON.stringify({...JSON.parse(e.content), n: (n[e.pubkey] = (n[e.pubkey] || 0) + 1)})})); };
+const chain = (evs, now, o = {}) => reduce0(evs, now, {founders: [A], chainFrom: 0, ...o});
+const nev = (pk, at, n, c) => ev(pk, at, {...c, n});
+
+test("通し番号：ふつうに出した記録は、前のきまりと同じ結果になる", () => {
+  const e = [...base(), ev(B, 10, {t: "send", to: C, amount: 300}), ev(C, 11, {t: "send", to: A, amount: 100}), ev(B, 12, {t: "card", kind: "picture", title: "x", price: 50, supply: 3}), ev(C, 13, {t: "profile", name: "C"})];
+  const a = reduce(e, 100, opt), b = chain(numberize(e), 100);
+  for (const pk of [A, B, C]) assert.equal(b.users[pk].bal, a.users[pk].bal);
+  assert.equal(Object.keys(b.cards).length, Object.keys(a.cards).length);
+});
+
+test("通し番号：番号のない新しい出来事は数えない", () => {
+  const S = chain([nev(A, 1, 1, {t: "profile", name: "A"}), ev(A, 2, {t: "vouch", who: B})], 100);
+  assert.equal(S.users[B], undefined);
+});
+
+test("通し番号：日付をさかのぼっても、自分の前の出来事より前には入れない（受け取った jeni は取り消されない）", () => {
+  // C が A に 1000 を贈ったあと、それより前の時刻で B に 1000 を贈ったことにしようとする
+  const e = numberize([...base(), ev(C, 10, {t: "send", to: A, amount: 1000})]);
+  const back = nev(C, 5, 2, {t: "send", to: B, amount: 1000});   // 時刻は前、番号は後ろ
+  const S = chain([...e, back], 100);
+  assert.equal(S.users[A].bal, 2000); assert.equal(S.users[B].bal, 1000); assert.equal(S.users[C].bal, 0);
+  // 前のきまり（時刻の順）なら取り消されていた
+  const old = reduce([...base(), ev(C, 10, {t: "send", to: A, amount: 1000}), ev(C, 5, {t: "send", to: B, amount: 1000})], 100, opt);
+  assert.equal(old.users[A].bal, 1000);
+});
+
+test("通し番号：同じ番号を2つ出す（二重に出す）と、まだ刻まれていなければどちらも数えない。先に刻まれた方があれば、その1つだけ", () => {
+  const e = numberize([...base()]);
+  const toA = nev(C, 10, 1, {t: "send", to: A, amount: 1000}), toB = nev(C, 11, 1, {t: "send", to: B, amount: 1000});
+  let S = chain([...e, toA, toB], 100);
+  assert.equal(S.users[A].bal, 1000); assert.equal(S.users[B].bal, 1000); assert.equal(S.users[C].bal, 1000);
+  assert.equal(S.forks.length, 1); assert.equal(S.forks[0].pk, C); assert.equal(S.forks[0].kept, null);
+  S = chain([...e, toA, toB], 100, {anchors: {[toA.id]: 1, [toB.id]: 2}});   // A への方が先に刻まれた
+  assert.equal(S.users[A].bal, 2000); assert.equal(S.users[B].bal, 1000); assert.equal(S.forks[0].kept, toA.id);
+  S = chain([...e, toA, toB], 100, {anchors: {[toA.id]: 3, [toB.id]: 3}});   // 同じ日に刻まれた：どちらも数えない
+  assert.equal(S.users[A].bal, 1000); assert.equal(S.users[B].bal, 1000);
+  // 二重に出した番号の後も、続きの番号は数える（その人が止まってしまわない）
+  S = chain([...e, toA, toB, nev(C, 12, 2, {t: "send", to: A, amount: 10})], 100);
+  assert.equal(S.users[A].bal, 1010);
+});
+
+test("通し番号：番号が飛んでいたら、その先は前の番号が届くまで数えない（飛ばした番号を後から差しこめない）", () => {
+  const e = numberize([...base()]);
+  const n2 = nev(C, 20, 2, {t: "send", to: A, amount: 1000});
+  let S = chain([...e, n2], 100);
+  assert.equal(S.users[A].bal, 1000); assert.equal(S.waiting.length, 1);
+  // 後から 1 番を前の時刻で出しても、1→2 の順に数える
+  S = chain([...e, n2, nev(C, 5, 1, {t: "send", to: B, amount: 1000})], 100);
+  assert.equal(S.users[B].bal, 2000); assert.equal(S.users[A].bal, 1000);   // 1 番（B へ）が先、2 番は残高が足りない
+  assert.equal(S.waiting.length, 0);
+});
+
+test("通し番号：前のきまりの出来事（番号なし・切り替えより前）のあとに、番号の出来事が続く", () => {
+  const e = [...base(), ev(C, 10, {t: "send", to: A, amount: 100}), nev(C, 4, 1, {t: "send", to: B, amount: 100})];
+  const S = chain(e, 100, {chainFrom: 50});
+  assert.equal(S.users[C].bal, 800); assert.equal(S.users[A].bal, 1100); assert.equal(S.users[B].bal, 1100);
+  assert.ok(S.log.findIndex(x => x.by === C && x.at === 10) >= 0);
+});
+
+test("通し番号：切り替えたあと、古い時刻の番号のない出来事を足しても、控えになければ数えない", () => {
+  const e = [...base(), ev(C, 10, {t: "send", to: A, amount: 100})];
+  const keep = new Set(e.map(x => x.id)), late = ev(C, 9, {t: "send", to: B, amount: 900});
+  const S = chain([...e, late], 100, {chainFrom: 50, legacy: keep});
+  assert.equal(S.users[B].bal, 1000); assert.equal(S.users[C].bal, 900);
+});
+
+test("知らせ：身内（同じ人に招待された同士・招待した人とされた人）だけでは隠れない。無関係な2人で隠れる", () => {
+  // A が B・C を認め、B が D を認める。E は A が認める。カードは C が作る。みんな実績（持った）がある
+  const e = [...base(), ev(A, 4, {t: "vouch", who: E}), ev(B, 5, {t: "vouch", who: D}), ev(C, 6, {t: "card", kind: "picture", title: "x", price: 0, supply: 9})];
+  const S0 = reduce(e, 100, opt), id = Object.keys(S0.cards)[0];
+  const hold = [A, B, D, E].map((pk, i) => ev(pk, 10 + i, {t: "hold", card: id}));
+  // B と E（どちらも A に招待された）だけでは隠れない
+  let S = chain(numberize([...e, ...hold, ev(B, 20, {t: "flag", card: id}), ev(E, 21, {t: "flag", card: id})]), 100);
+  assert.equal(S.cards[id].hidden, false);
+  // B と D（B が D を招待）でも隠れない
+  S = chain(numberize([...e, ...hold, ev(B, 20, {t: "flag", card: id}), ev(D, 21, {t: "flag", card: id})]), 100);
+  assert.equal(S.cards[id].hidden, false);
+  // D（B が招待）と E（A が招待）は無関係：隠れる
+  S = chain(numberize([...e, ...hold, ev(D, 20, {t: "flag", card: id}), ev(E, 21, {t: "flag", card: id})]), 100);
+  assert.equal(S.cards[id].hidden, true);
+});
+
+test("会話：輪の会話は封をすると長くなるので、封をしたものは長くまで入る。ふつうの会話は1000字まで", () => {
+  assert.equal(R.commentMax, 1000); assert.ok(R.commentSealedMax >= Math.ceil((R.commentMax * 3 + 64) * 4 / 3) + 40);
+});
+
+test("通し番号：前の番号が届いていなくても、カードを作る・名前は先に数える（jeni が動くものは待つ）", () => {
+  const e = numberize([...base()]);
+  const card = nev(B, 30, 3, {t: "card", kind: "picture", title: "先に届いたカード", price: 5, supply: 1});
+  const pay = nev(B, 31, 4, {t: "send", to: A, amount: 10});
+  const S = chain([...e, card, pay], 100);   // B の 1・2 番はまだ（B は base では出していないので 1 番から抜け）
+  assert.ok(Object.values(S.cards).some(c => c.title === "先に届いたカード"));
+  assert.equal(S.users[A].bal, 1000);
 });

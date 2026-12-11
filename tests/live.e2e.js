@@ -388,6 +388,13 @@ async function relay(page) {
     await bp.evaluate(id => __jt.detail(id), ccard); await wait(300); await bp.click(`#pg-${ccard} [data-talk]`); await wait(300);
     await bp.fill("#t-text", "輪の中のひとこと"); await bp.click("[data-say]"); await wait(1200);
     check("輪の会話は中継では封のまま、輪の人には読める", !store.some(e => e.content.includes("輪の中のひとこと")) && await until(a, id => (__jt.S.cards[id].talk || []).some(x => __jt.S.comments[x].text === "輪の中のひとこと"), 10000, ccard));
+    // 長い輪の会話（前は日本語で112字を超えると、封が切られて読めなくなっていた）
+    const longT = "長い話です。".repeat(80);   // 480字
+    await bp.evaluate(id => __jt.talkSheet ? __jt.talkSheet(id) : null, ccard).catch(() => {}); await wait(200);
+    if (!(await bp.$("#t-text"))) { await bp.evaluate(id => __jt.detail(id), ccard); await wait(300); await bp.click(`#pg-${ccard} [data-talk]`); await wait(300); }
+    await bp.fill("#t-text", longT); await bp.click("[data-say]"); await wait(1200);
+    check("輪の会話：480字でも封のまま届き、輪の人に全部読める", await until(a, ([id, t]) => (__jt.S.cards[id].talk || []).some(x => __jt.S.comments[x].text === t), 10000, [ccard, longT]));
+    check("通し番号：自分の出来事は 1, 2, 3… と抜けなく続く", await bp.evaluate(() => { const ns = JeniLive.events.filter(e => e.kind === 7740 && e.pubkey === JeniLive.me.pk).map(e => JSON.parse(e.content).n).sort((x, y) => x - y); return ns.length > 3 && ns.every((n, i) => n === i + 1); }));
     await bp.click("[data-overclose]").catch(() => {});
     // 輪のアルバム：鍵で封をしてから置き場へ（置き場には中身が見えない）。輪の人は開いて見られる
     await a.evaluate(() => __jt.closeSheet()).catch(() => {});

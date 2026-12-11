@@ -535,11 +535,13 @@ function emit(who, c) {
     const e = LV.publish(LV.K.rule, {v: RULE.version, ...c}); liveRecompute(); return e;
   }
   clock += 30;
-  const e = {id: String(++seq).padStart(6, "0"), pubkey: who, created_at: clock, kind: 7720, content: JSON.stringify({v: RULE.version, ...c})};
-  EV.push(e); S = reduce(EV, clock, {founders: FOUNDERS}); return e;
+  const n = NEXTN[who] = (NEXTN[who] || 0) + 1;   // 自分の記録の通し番号（版5）
+  const e = {id: String(++seq).padStart(6, "0"), pubkey: who, created_at: clock, kind: 7720, content: JSON.stringify({v: RULE.version, ...c, n})};
+  EV.push(e); S = reduce(EV, clock, {founders: FOUNDERS, anchors: ANCH}); return e;
 }
 // 記録の要約を刻む。本物では1日1回、その日までの記録の要約（マークルの根）を OpenTimestamps に送り、ビットコインに刻む（無料・数時間で確定）
-function anchorNow() { const ids = EV.map(e => e.id), last = ANCHORS[ANCHORS.length - 1]; if (last && last.ids.length === ids.length) return null; const a = {root: merkleRoot(ids), ids, at: clock, day: ANCHORS.length + 1}; ANCHORS.push(a); return a; }
+function anchorNow() { const ids = EV.map(e => e.id), last = ANCHORS[ANCHORS.length - 1]; if (last && last.ids.length === ids.length) return null; const a = {root: merkleRoot(ids), ids, at: clock, day: ANCHORS.length + 1}; ANCHORS.push(a); for (const id of ids) if (ANCH[id] == null) ANCH[id] = a.day; return a; }
+const NEXTN = Object.create(null), ANCH = Object.create(null);   // 見本：人ごとの次の通し番号・出来事が刻まれた日
 function proofOfEvent(id) { for (let i = ANCHORS.length - 1; i >= 0; i--) { const a = ANCHORS[i]; if (!a.ids.includes(id)) continue; const pth = merkleProof(a.ids, id); return {a, n: pth.length, ok: merkleCheck(id, pth, a.root)}; } return null; }
 function seed() {
   EV = []; seq = 0; clock = 1000; for (const k in MEDIA) delete MEDIA[k]; for (const k in CHAT) delete CHAT[k]; for (const k in READ) delete READ[k]; for (const k in NSEEN) delete NSEEN[k]; for (const k in FAV) delete FAV[k]; for (const k in CSEEN) delete CSEEN[k]; CALLS.length = 0; ANCHORS.length = 0;
@@ -1124,6 +1126,14 @@ function talkSheet(id) {
   const t = $("over").querySelector(".talk"); if (t) t.scrollTop = t.scrollHeight;
 }
 /* ---- 人のカード：友達になる・2人で話す（お互いに友達のときだけ） ---- */
+// 通し番号（版5）の知らせ：二重に出した記録・まだ届いていない記録があるとき
+function chainNote(pk, mine) {
+  const f = (S.forks || []).filter(x => x.pk === pk), w = (S.waiting || []).some(x => x.pk === pk);
+  if (!f.length && !w) return "";
+  const t = mine ? [f.length ? "同じ通し番号の出来事が2つあり、数えていないものがあります。別の端末と同時に出すと起きます。必要なら、もう一度出し直してください。" : "", w ? "前の出来事がまだ届いていないため、そのあとの出来事を待っています。つながると届きます。" : ""].filter(Boolean).join("")
+    : f.length ? "この人には、同じ通し番号で二重に出した記録があります（その分は数えていません）。" : "";
+  return t ? `<div class="notice">${icon("inf")}<span>${t}</span></div>` : "";
+}
 function personCard(pk) {
   if (pk === me) return meCard();
   const u = S.users[pk] || {}, mu = S.users[me] || {}, p = byPk[pk] || {};
@@ -1138,6 +1148,7 @@ function personCard(pk) {
       </div></div></div>
     ${mu.member && u.member && !iFriend ? `<div class="acts2"><button type="button" class="pill go" data-friend="${pk}">友達になる</button></div>` : ""}
     <p class="fline">${mutual ? "カードの右下から、2人だけで電話・ビデオ通話・会話（鍵つき）と、贈り物。" : iFriend ? "相手もあなたを友達にすると、2人で話せる・通話できるようになります。" : "お互いに友達になると、2人で話せる・通話できるようになります。知らない人からいきなり話しかけられないように。"}</p>
+    ${chainNote(pk, false)}
     <section class="box"><h3>${esc(nameOf(pk))} さんのカード ${theirs.length}</h3>${theirs.map(c => `<button type="button" class="mini" data-detail="${c.id}">${icon(kindIcon(c.kind))}<span>${esc(c.title)}</span><small>${c.price ? c.price + " jeni" : "無料"}</small></button>`).join("") || `<p class="sub">まだありません</p>`}</section>
     ${iFriend ? `<button type="button" class="link" data-unfriend="${pk}" style="justify-self:start;color:var(--mute);font-size:12px">友達をやめる</button>` : ""}`);
 }
@@ -1437,17 +1448,19 @@ const b64d = t => { const o = []; let n = 0, b = 0; for (const ch of t) { const 
 const hexB = h => Uint8Array.from(h.match(/../g), x => parseInt(x, 16)), bHex = u => Array.from(u, x => x.toString(16).padStart(2, "0")).join("");
 const u32 = n => [n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255], r32 = (u, i) => ((u[i] << 24) | (u[i + 1] << 16) | (u[i + 2] << 8) | u[i + 3]) >>> 0;
 function packHand(type, ev, code) {
-  try { const c = JSON.parse(ev.content), head = [type, c.v, ...hexB(ev.pubkey), ...u32(ev.created_at), ...u32(c.until), ...hexB(code), ...hexB(ev.sig)];
+  try { const c = JSON.parse(ev.content), head = [type, c.v, ...hexB(ev.pubkey), ...u32(ev.created_at), ...u32(c.until), ...(c.v >= 5 ? u32(c.n) : []), ...hexB(code), ...hexB(ev.sig)];   // 版5から通し番号も入れる
     if (type === 1) return b64e(Uint8Array.from([...head, ...hexB(c.card)]));
     if (type === 2) return b64e(Uint8Array.from([...head, ...u32(c.price), ...new TextEncoder().encode(c.title || "")]));
   } catch (x) {} return ""; }
 function unpackHand(t) {
   const u = b64d(t || ""); if (!u || u.length < 118) return null;
-  const type = u[0], v = u[1], pk = bHex(u.slice(2, 34)), at = r32(u, 34), until = r32(u, 38), code = bHex(u.slice(42, 50)), sig = bHex(u.slice(50, 114)), rest = u.slice(114);
+  const type = u[0], v = u[1], o = v >= 5 ? 4 : 0, pk = bHex(u.slice(2, 34)), at = r32(u, 34), until = r32(u, 38), n = o ? r32(u, 42) : 0;
+  if (u.length < 118 + o) return null;
+  const code = bHex(u.slice(42 + o, 50 + o)), sig = bHex(u.slice(50 + o, 114 + o)), rest = u.slice(114 + o), N = o ? {n} : {};
   let c;
-  if (type === 1 && rest.length === 32) c = {v, t: "redeem", card: bHex(rest), lock: sha256hex(code), until};
+  if (type === 1 && rest.length === 32) c = {v, t: "redeem", card: bHex(rest), lock: sha256hex(code), until, ...N};
   else if (type === 2 && rest.length >= 4) { let title; try { title = new TextDecoder("utf-8", {fatal: true}).decode(rest.slice(4)); } catch (x) { return null; }
-    c = {v, t: "card", kind: "rwa", title, price: r32(rest, 0), supply: 1, lock: sha256hex(code), until}; }
+    c = {v, t: "card", kind: "rwa", title, price: r32(rest, 0), supply: 1, lock: sha256hex(code), until, ...N}; }
   else return null;
   const ev = {kind: LV.K.rule, created_at: at, tags: [["t", LV.TAG]], content: JSON.stringify(c), pubkey: pk};
   ev.id = sha256hex(JSON.stringify([0, ev.pubkey, ev.created_at, ev.kind, ev.tags, ev.content])); ev.sig = sig;
@@ -1484,7 +1497,7 @@ const voiceCard = () => Object.values(S.cards).filter(c => c.title === VOICE_TIT
 const TERMS_AT = "2026年12月版";
 const TERMS = {
   use: ["利用のきまり", [
-    ["jeni とは", "作ったものをカードにして、貝（jeni）でありがとうを渡し合う仕組みです。運営する会社や人はいません。記録はだれでも立てられる中継に置かれ、みんなの端末が同じきまりで計算します。"],
+    ["jeni とは", "作ったものをカードにして、貝（jeni）でありがとうを渡し合う仕組みです。運営する会社はありません。試験のあいだは、作者が jeni 専用の中継・通話の中継・知らせの窓口を置いています（なくても動く形にしていきます）。記録はだれでも立てられる中継に置かれ、みんなの端末が同じきまりで計算します。"],
     ["jeni はお金ではありません", "jeni はお金と交換できません。jeni の売り買いや、お金に換える約束はしないでください。"],
     ["記録は消せません", "公開したカード・取引・ひとことは、あとから消せません。直すことはできますが、前の記録も残ります。出す前に一度見直してください。"],
     ["鍵はあなたが守ります", "鍵があなた自身です。なくすと、だれにも戻せません。パスキーか64文字の控えで守ってください。"],
@@ -1500,7 +1513,7 @@ const TERMS = {
     ["外の手を借りるところ", "中継：記録を置きます。置き場：写真・音・動画を置きます（輪の中は封をして）。Cloudflare：アプリを届け、知らせの窓口を置きます（窓口が知るのは、でたらめな番号の箱・切符の指紋・知らせの届け先だけ）。Apple・Google など：知らせを端末へ運びます（中身は封のまま）。ビットコイン：毎日、記録の指紋だけを刻みます。これらには、つなぐときのネットの住所などが見えることがあります。"],
     ["マイク・カメラ・写真", "録る・撮る・選ぶを押したときだけ使います。"],
     ["消すには", "「この端末から出る」で、端末の中の鍵と記録、知らせの箱を消せます。みんなに見える記録は消せません。"],
-    ["たずねたいとき", "「jeni への声」のカードの会話に書いてください。みんなで読みます。", "voice"]]]};
+    ["たずねたいとき・消してほしいとき", "「jeni への声」のカードの会話に書いてください。みんなで読みます。カードや会話は「知らせる」からも。作者が置いている jeni 専用の中継と知らせの窓口からは、作者が確かめて取り除きます。ほかの中継や置き場は、それぞれの持ち主の決まりに従います。", "voice"]]]};
 function termsSheet(k = "use") { const [h, items] = TERMS[k] || TERMS.use;
   openOver(`<div class="tmst">${Object.entries(TERMS).map(([x, [t]]) => `<button type="button" class="pill${x === k ? " on" : ""}" data-terms="${x}" aria-pressed="${x === k}">${t}</button>`).join("")}</div>
     <h2 class="rh">${h}</h2><ol class="tms">${items.map(([t, b, x]) => `<li><h4>${t}</h4><p>${b}</p>${x === "voice" ? `<button type="button" class="pill" data-voice style="justify-self:start;margin-top:6px">${icon("talk")} jeni への声をひらく</button>` : ""}</li>`).join("")}</ol>
@@ -1561,6 +1574,7 @@ function meCard(edit = false) {
     </div></div>
     <p class="fline">印を押すと裏のQR。読まれても jeni は動きません。${u.member ? "認めてあげられるのは" + RULE.vmax(u) + "人まで。" : ""}</p>
     ${u.member && !edit ? `<div class="row2"><button type="button" class="big ghost" data-editme>編集する</button><button type="button" class="big ghost" data-invite ${u.vouched.length + u.invites.filter(x => !x.used && x.until >= clock).length >= RULE.vmax(u) ? "disabled" : ""}>招待する（あと${Math.max(0, RULE.vmax(u) - u.vouched.length - u.invites.filter(x => !x.used && x.until >= clock).length)}人）</button></div>` : ""}
+    ${!edit ? chainNote(me, true) : ""}
     ${u.member ? `<section class="box"><h3>記録の控え</h3>
       <div class="who-row"><span>あなたの記録 ${EV.filter(e => e.pubkey === me).length}件・写真など ${Object.values(S.cards).filter(c => c.by === me && MEDIA[c.id] && (MEDIA[c.id].img || MEDIA[c.id].src)).length}件</span><button type="button" class="pill" data-export>書き出す</button></div>
       ${LIVE ? `<div class="who-row"><span>ビットコインに刻んだ日 ${STAMPS ? Object.keys(STAMPS).length + "日分" : "（読み込み中・まだなし）"}</span></div>` : `<div class="who-row"><span>刻んだ要約 ${ANCHORS.length}日分${ANCHORS.length ? `（最後：${ANCHORS[ANCHORS.length - 1].root.slice(0, 8)}…・${ANCHORS[ANCHORS.length - 1].ids.length}件）` : ""}</span><button type="button" class="pill" data-anchor>いま刻む（見本）</button></div>`}
@@ -1901,7 +1915,7 @@ const RULESETS = () => ({
     ["手元に残ることは防げません", "相手が保存したり、輪から外れた人がそれまでに見たものを持っていたりすることは防げません。"],
     ["直す・取り下げる", "作った人は、題・説明・日時・場所・画像を直したり、写真を足したり、動画や音を入れ替えたりできます。取り下げると、だれも持っていないカードは消え、持っている人がいるカードは受付を終えます。"],
     ["消したことも残ります", "自分の書いた会話は消せます。直したこと・消したことは記録に残ります。"],
-    ["危ないもの", `危ないカードや会話は、実績のある別々の人${RULE.flagsToHide}人の知らせで隠れます。`],
+    ["危ないもの", `危ないカードや会話は、実績のある、おたがいに無関係な${RULE.flagsToHide}人の知らせで隠れます（同じ人に招待された同士や、招待した人とされた人は1人と数えます）。`],
     ["鍵をなくすと戻せません", "わたしのカードの「鍵を守る」で守ってください。"]]],
   how: ["しくみ", [
     ["お金とは交換できません", "jeni はお金と交換できません。値段は作った人が決めるので、配る量の大きさそのものに意味はありません。"],
@@ -1909,8 +1923,8 @@ const RULESETS = () => ({
     ["QRは3つ", "開くQR：カードの裏・プロフィールのQR。カードや人が開きます（紹介・友達になる・参加を認める）。", "受け取るQR：作った人・売る人が出し、読んだ人の画面に「持つ」と「投げ銭」が出ます（その場で売るときは5分・1回だけ）。", "引き換えるQR：持っている人が出し、作った人が読みます。現物の受け取り・入場・体験に。"],
     ["会話と友達", "カードの会話は、参加している人ならだれでも書けます（輪のカードは輪の人だけ）。2人だけの会話（写真・ファイル・カードも）と通話（ビデオも）は、お互いに友達のときだけ。"],
     ["招待", "招待は一度きりのリンクで送ります（QRにもできます）。"],
-    ["運営のサーバーはありません", "記録は、だれでも立てられるいくつもの中継と jeni 専用の中継に置き、それぞれの端末にも写しを持ちます。1か所が止まっても、ほかに残ります。記録の書き出しでも守れます。"],
-    ["毎日ビットコインに刻みます", "記録の指紋（中身は分からない64文字）を毎日ビットコインに刻み、日付をさかのぼった書き換えをできなくしています。"],
+    ["運営のサーバーに頼りません", "記録は、だれでも立てられるいくつもの中継と jeni 専用の中継に置き、それぞれの端末にも写しを持ちます。1か所が止まっても、ほかに残ります。記録の書き出しでも守れます。"],
+    ["さかのぼって書き換えられません", "ひとりひとりの出来事には 1, 2, 3… と通し番号がつき、番号の順に数えます。日付をさかのぼっても前には入れず、同じ番号を二重に出したものは数えません。記録の指紋は毎日ビットコインにも刻みます。"],
     ["配り方が変わるとき", "配る量や配り方は、使われ方を見て変わることがあります。変わるときも全員に同じきまりが当てはまり、前もって知らせます。"]]]});
 function rules(k = "base") { const R = RULESETS(), [h, items] = R[k] || R.base;
   openSheet(`<button type="button" class="back" data-close>${icon("back")}一覧へ</button>
@@ -2407,7 +2421,7 @@ document.addEventListener("click", e => {
   if ((b = q("[data-pjstate]"))) { const c = S.cards[b.dataset.pjstate], order = ["prep", "doing", "done"], nx = order[(order.indexOf(c.state || "doing") + 1) % 3]; emit(me, {t: "pjstate", project: c.id, state: nx}); refreshPage(c.id); return toast(`状態：${PJS[nx]}`); }
   if ((b = q("[data-say]"))) { const id = b.dataset.say, text = ($("t-text").value || "").trim(); if (!text) return toast("書いてから送ってください");
     const cc = S.cards[id];
-    if (LIVE && cc.circle) { if (!CK[cc.circle]) return toast("輪のかぎがまだ届いていません"); if (text.length > 300) return toast("輪の会話は300字まで");
+    if (LIVE && cc.circle) { if (!CK[cc.circle]) return toast("輪のかぎがまだ届いていません"); if (text.length > RULE.commentMax) return toast(`会話は${RULE.commentMax}字までです`);
       LV.sealWith(CK[cc.circle], {text}, "jeni-c:" + cc.circle).then(sealed => { emit(me, {t: "comment", card: id, text: sealed}); DEC[sealed] = {text}; liveRecompute(); refreshPage(id); talkSheet(id); }); return; }
     emit(me, {t: "comment", card: id, text}); refreshPage(id); return talkSheet(id); }
   if ((b = q("[data-flagcm]"))) { const cm = S.comments[b.dataset.flagcm]; emit(me, {t: "flag", comment: cm.id}); toast("知らせました"); refreshPage(cm.card); return talkSheet(cm.card); }
