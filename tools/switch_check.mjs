@@ -35,4 +35,5 @@ const same = diff.length === 0 || onlyLonger;
 console.log(same ? `同じ結果（人 ${pa.users.length}・カード ${pa.cards.length}・会話 ${pa.comments.length}・記録 ${pa.log}）` : `ちがう：${diff.join(", ")}`);
 if (!same) for (const k of diff) console.log(k, "\n 版4:", JSON.stringify(pa[k]).slice(0, 2000), "\n 版5:", JSON.stringify(pb[k]).slice(0, 2000));
 fs.writeFileSync("legacy.json", JSON.stringify({chainFrom: now, same, count: legacy.length, legacy}));
+console.log("LEGACY " + JSON.stringify({chainFrom: now, legacy}));   // 控えは記録（ログ）にも出す
 process.exit(same && rule.length > 0 ? 0 : 1);
