@@ -317,7 +317,7 @@ test("認められる人数は、はじまりの人から遠いほど少ない�
   assert.deepEqual([0, 1, 2, 3, 4].map(d => S.users[chain[d]].depth), [0, 1, 2, 3, 4]);
   const got = d => S.users[chain[d]].vouched.length;
   assert.equal(got(1), 10); assert.equal(got(2), 10); assert.equal(got(3), 5); assert.equal(got(4), 3);
-  assert.equal(R.vmax(S.users[chain[3]]), 20);   // いまの版（5）では20人
+  assert.equal(R.vmax(S.users[chain[3]]), 3);   // いまの版（5）では3人
   // 同じことを版3で出すと、だれでも10人
   const v3 = evs.map(e => { const c = JSON.parse(e.content); return c.t === "vouch" ? ev(e.pubkey, e.created_at, {...c, v: 3}) : e; });
   const S3 = reduce(v3, at + 10, {...opt, genesis: sha256hex("g")});
@@ -491,5 +491,5 @@ test("招待（版5）：1つのリンクで何人も参加できる。使われ
   // 枠：はじまりの人は30人。開いたままのリンクが何本あっても、作るのは止まらない
   const many = numberize([...base(), ...Array.from({length: 5}, (_, i) => ev(A, 20 + i, {t: "invite", lock: sha("x" + i), until: 1000, uses: 30, v: 5}))]);
   assert.equal(chain(many, 100).users[A].invites.length, 5);
-  assert.equal(R.vmax({depth: 0}), 30); assert.equal(R.vmax({depth: 3}), 20); assert.equal(R.vmax({depth: 9}), 10);
+  assert.equal(R.vmax({depth: 0}), 30); assert.equal(R.vmax({depth: 1}), 10); assert.equal(R.vmax({depth: 2}), 5); assert.equal(R.vmax({depth: 9}), 3);
 });
