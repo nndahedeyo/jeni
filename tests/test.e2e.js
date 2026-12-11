@@ -350,9 +350,12 @@ async function routeMB(p) {
     check(tag + " プロジェクトに自分のカードをつなげる", await p.evaluate(id => __jt.S.cards[id].items.length, pj) === 4);
     if (SHOT) await p.screenshot({path: `${SHOT}/project-${w}.png`});
     await p.click("#sheet [data-close]");
-    // 危ないカード：実績のある2人で隠れる
+    // 危ないカード：実績のある、おたがいに無関係な2人で隠れる（a は c を招待した人なので、a と c だけでは隠れない）
     const soil2 = await id("土を耕すということ");
-    for (const who of ["a", "c"]) { await p.selectOption("#who", K(who)); await p.evaluate(id => __jt.detail(id), soil2); await rec(soil2); await p.click(`#pg-${soil2} [data-flagcard]`); await p.waitForTimeout(150); await p.click("#sheet [data-close]"); }
+    await p.selectOption("#who", K("a")); await p.evaluate(id => __jt.detail(id), soil2); await rec(soil2); await p.click(`#pg-${soil2} [data-flagcard]`); await p.waitForTimeout(150); await p.click("#sheet [data-close]");
+    await p.selectOption("#who", K("c")); await p.evaluate(id => __jt.detail(id), soil2); await rec(soil2); await p.click(`#pg-${soil2} [data-flagcard]`); await p.waitForTimeout(150); await p.click("#sheet [data-close]");
+    check(tag + " 身内（招待した人とされた人）2人の知らせでは隠れない", !(await p.evaluate(id => __jt.S.cards[id].hidden, soil2)));
+    for (const who of ["d"]) { await p.selectOption("#who", K(who)); await p.evaluate(id => __jt.detail(id), soil2); await rec(soil2); await p.click(`#pg-${soil2} [data-flagcard]`); await p.waitForTimeout(150); await p.click("#sheet [data-close]"); }
     check(tag + " 実績のある2人の知らせでカードが隠れる", await p.evaluate(id => __jt.S.cards[id].hidden, soil2) && !(await p.textContent("#home .list")).includes("土を耕す"));
     await p.selectOption("#who", K("a"));
     await p.evaluate(id => __jt.detail(id), soil2); await p.waitForTimeout(150);
@@ -482,7 +485,7 @@ async function routeMB(p) {
     check(tag + " 招待のリンクから参加すると 1,000 jeni", /1,000 jeni が届きました/.test(await p.textContent("#sheet")) && await p.evaluate(() => __jt.S.users["e".repeat(64)].member));
     await p.click("#sheet [data-close]"); await p.selectOption("#who", K("a")); await p.waitForTimeout(150);
     // きまりの版・記録の控え（書き出し・要約を刻む）・ウォレットの場所
-    check(tag + " 出来事にきまりの版が付く", await p.evaluate(() => __jt.EV.every(e => JSON.parse(e.content).v === 4)));
+    check(tag + " 出来事にきまりの版と通し番号が付く", await p.evaluate(() => __jt.EV.every(e => JSON.parse(e.content).v === 5 && Number.isInteger(JSON.parse(e.content).n))));
     await p.click(".me [data-me]"); await p.waitForTimeout(150);
     check(tag + " わたしのカード：記録の控え（書き出す・刻む）", !!(await p.$("[data-export]")) && /刻んだ要約 1日分/.test(await p.textContent("#sheet")));
     await p.click("[data-anchor]"); await p.waitForTimeout(150);

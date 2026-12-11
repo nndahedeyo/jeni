@@ -181,7 +181,7 @@ root.JENI_EN = [
   ["関わった人", "People involved"], ["刻んだ記録", "Stamped record"], ["次の刻み（{#}日{#}回）で刻まれます", "Will be stamped in the next daily stamp"], ["次の要約で刻まれます", "Will be stamped in the next summary"],
   ["{#}日目の指紋に入っています（その日にはもうあった、と確かめられます・証明 {#}段）", "In day $1's fingerprint (verifiably existed that day · proof $2 steps)"], ["{*} の指紋に入っています（{*} にはもうあった、とビットコインで確かめられます。証明：github.com/nndahedeyo/jeni の stamps/{*}.txt.ots）", "In the $1 fingerprint (verifiable on Bitcoin that it existed by $2 · proof: github.com/nndahedeyo/jeni stamps/$3.txt.ots)"],
   ["直した {#}回", "Edited $1×"], ["直す前", "Before edit"], ["書いた人が消しました", "Deleted by the writer"], ["会話を消しました", "Message deleted"],
-  ["会話", "Chat"], ["会話：{*}", "Chat: $1"], ["まだ会話はありません", "No messages yet"], ["消すための一言", "Reason (optional)"], ["参加すると書けます", "Join to write"], ["輪の会話は300字まで", "Circle messages: up to 300 characters"],
+  ["会話", "Chat"], ["会話：{*}", "Chat: $1"], ["まだ会話はありません", "No messages yet"], ["消すための一言", "Reason (optional)"], ["参加すると書けます", "Join to write"], ["会話は{#}字までです", "Circle messages: up to 300 characters"],
   ["危ないカードとして知らせる", "Report as unsafe"], ["知らせる", "Report"], ["知らせました", "Reported"], ["知らせました（{#}/{#}）", "Reported ($1/$2)"], ["知らせが{#}件あり、隠されました", "Hidden after $1 reports"], ["知らせが{#}件そろい、カードが隠れました", "$1 reports received; the card is hidden"],
   ["実績のある別々の人{#}人から知らせが届くと、カードが隠れます。", "A card is hidden after reports from $1 separate established members."],
   ["譲る", "Pass on"], ["順番待ち", "Waiting"], ["順番待ちに並びました", "You're in the queue"], ["順番待ちをやめました", "Left the queue"], ["待っている", "Waiting"],
@@ -420,5 +420,12 @@ root.JENI_EN_SAMPLE = [
   ["音・動画を選ぶ", "Choose audio or video"], ["見る・止める", "Play / pause"], ["題か本文、写真・音・動画のどれかを入れてください", "Add a title, text, a photo, audio or video"],
   ["写真・声・動画を置いています。終わるまでお待ちください", "Still uploading. Please wait"], ["動画を置けませんでした", "Couldn't upload the video"],
   ["動画を軽くして置いています（{#}%）", "Compressing and uploading the video ($1%)"], ["声を整えて置いています（{#}%）", "Preparing and uploading the voice ($1%)"],
+  ["さかのぼって書き換えられません", "History can't be rewritten"], ["ひとりひとりの出来事には 1, 2, 3… と通し番号がつき、番号の順に数えます。日付をさかのぼっても前には入れず、同じ番号を二重に出したものは数えません。記録の指紋は毎日ビットコインにも刻みます。", "Each person's events are numbered 1, 2, 3… and counted in that order. Backdating can't slip an event in earlier, and two events with the same number are not counted. A fingerprint of the record is also stamped into Bitcoin daily."],
+  ["運営のサーバーに頼りません", "No reliance on an operator's server"],
+  ["同じ通し番号の出来事が2つあり、数えていないものがあります。別の端末と同時に出すと起きます。必要なら、もう一度出し直してください。", "Two of your events share a number, so one isn't counted. This happens when two devices post at once. Please redo it if needed."],
+  ["前の出来事がまだ届いていないため、そのあとの出来事を待っています。つながると届きます。", "An earlier event hasn't arrived yet, so later ones are waiting. They'll count once connected."],
+  ["この人には、同じ通し番号で二重に出した記録があります（その分は数えていません）。", "This person posted two events with the same number (those aren't counted)."],
+  ["たずねたいとき・消してほしいとき", "Questions and removal requests"],
+  ["会話は{#}字までです", "Messages can be up to $1 characters"],
 ];
 })(typeof globalThis !== "undefined" ? globalThis : this);
