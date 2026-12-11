@@ -1,0 +1,31 @@
+name: rules-check
+
+# きまりを変えるときの確かめ：全部の中継から記録を読み、いまの運用版のきまりと新しいきまりで結果が同じかを比べる。
+# 手で動かすだけ
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "新しいきまりのある枝"
+        required: true
+        default: "port-sns"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: いまの運用版のきまり
+        run: git show origin/live:app/rules.js > /tmp/rules_v4.js
+      - name: 比べる
+        run: node tools/rules_check.mjs /tmp/rules_v4.js
