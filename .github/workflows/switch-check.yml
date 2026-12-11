@@ -1,0 +1,36 @@
+name: switch-check
+
+# 通し番号（版5）への切り替えの確かめ：全部の中継から記録を読み、前のきまり（版4・運用版）と新しいきまりで結果が同じかを比べる。
+# 同じなら、切り替えに使う控え（legacy.json）を残す。手で動かすだけ
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "新しいきまりのある枝"
+        required: true
+        default: "switch-v5"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: 版4（いまの運用版）のきまり
+        run: git show origin/live:app/rules.js > /tmp/rules_v4.js
+      - name: 比べる
+        run: node tools/switch_check.mjs /tmp/rules_v4.js "$(python3 -c 'import json;print(json.load(open("tools/live.json"))["genesis"])')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: legacy
+          path: legacy.json
