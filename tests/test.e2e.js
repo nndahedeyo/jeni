@@ -153,6 +153,28 @@ async function routeMB(p) {
     // プロフィールを編集（名前・ひとこと・見せ方）
     await p.click("[data-me]"); await p.click("[data-editme]"); await p.fill("#p-name", "けんじ"); await p.fill("#p-line", "畑と音のあいだ"); await p.check(`[name="p-vis"][value="hide"]`); await p.click("[data-saveme]"); await p.waitForTimeout(200);
     await p.click("#sheet [data-close]");
+    // QR を読む：ブラウザに QR を読む機能がない端末（iPhone など）でも、同梱の部品でカメラから読める（カメラは試験用の絵にさしかえ）
+    { const until = async (pg, fn, ms, arg) => { const t = Date.now(); while (Date.now() - t < ms) { if (await pg.evaluate(fn, arg)) return true; await pg.waitForTimeout(200); } return false; };
+      const cid = await p.evaluate(() => Object.values(__jt.S.cards).find(c => c.kind === "picture" && !c.circle).id);
+      await p.evaluate(async url => {
+        delete window.BarcodeDetector;
+        const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(qrSvg(url).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ')); await img.decode();
+        const c = document.createElement("canvas"); c.width = c.height = 480; const x = c.getContext("2d");
+        const draw = () => { x.fillStyle = "#777"; x.fillRect(0, 0, 480, 480); x.drawImage(img, 60, 60, 360, 360); }; draw(); window.__qrDraw = setInterval(draw, 100);
+        const st = c.captureStream(10); window.__qrTrack = st.getVideoTracks()[0];
+        navigator.mediaDevices.getUserMedia = async () => st;
+      }, "https://nndahedeyo.github.io/jeni/#card=" + cid);
+      await p.evaluate(() => scanSheet());
+      check(tag + " QRを読む：機能のない端末では、同梱の部品を読み込んで読む", await until(p, () => !!window.jsQR, 8000));
+      check(tag + " QRを読む：カメラに写ったカードのQRを読んで、そのカードが開く", await until(p, id => !!document.querySelector(`#pg-${id}`) && document.getElementById("over").hidden, 10000, cid));
+      check(tag + " QRを読む：読んだあとはカメラを止める", await p.evaluate(() => window.__qrTrack.readyState === "ended"));
+      // 読まずに閉じても、カメラは止まる
+      await p.evaluate(() => { clearInterval(window.__qrDraw); const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"); x.fillStyle = "#888"; x.fillRect(0, 0, 64, 64); window.__qrDraw = setInterval(() => x.fillRect(0, 0, 64, 64), 100); const st = c.captureStream(5); window.__qrTrack2 = st.getVideoTracks()[0]; navigator.mediaDevices.getUserMedia = async () => st; });
+      await p.evaluate(() => scanSheet()); await p.waitForTimeout(600);
+      check(tag + " QRを読む：写っている間は「枠の中に写して」と出る", /枠の中に写して/.test(await p.textContent("#over")));
+      await p.evaluate(() => closeOver()); await p.waitForTimeout(100);
+      check(tag + " QRを読む：読まずに閉じても、カメラは止まる", await p.evaluate(() => window.__qrTrack2.readyState === "ended"));
+      await p.evaluate(() => { clearInterval(window.__qrDraw); __jt.closeSheet && __jt.closeSheet(); }); }
     // ほかの SNS（作者側）：@ や URL のままでも名前だけになる・変な名前は止まる・並んで本人の確かめ方が出る
     { await p.click("[data-me]"); await p.click("[data-editme]");
       await p.evaluate(() => { const d = document.querySelector('[data-sns="x"]').closest("details"); d.open = true; });

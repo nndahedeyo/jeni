@@ -67,4 +67,5 @@ sw = open(os.path.join(here, "tools", "sw.tpl.js"), encoding="utf-8").read().rep
 open(os.path.join(here, "sw.js"), "w", encoding="utf-8").write(sw)
 if os.environ.get("ICONS") or not all(os.path.exists(os.path.join(here, f"icon-{n}.png")) for n in (180, 192, 512)):
     subprocess.run([sys.executable, os.path.join(here, "tools", "icons.py")], check=True)
+import shutil; shutil.copyfile(os.path.join(here, "app", "qrread.js"), os.path.join(here, "qrread.js"))   # QR を読む部品（読むときだけ読み込む）
 print("built manifest/sw", ver)
