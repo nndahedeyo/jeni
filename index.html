@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-D3ysCesA8dOlEFRWM98Bx8nb1QorBP5b3te0WBtY8Vk=' 'sha256-LG8Egqnl886/wggXdezRCRdhwEn+JLWpneNj13oEn24=' 'sha256-M9IrMMb5IdgQm/G/K5MnYDQzwNeajVxePR3lq8Y7MSQ=' 'sha256-S4zrnDrl+978uFbdxmceFOMbUDtreL6njkUn4TyMEZM=' 'sha256-dQsF1lbWguXAd+n/HMmtBTFFKSBljhy/TtPwoI1RVso=' 'sha256-sfz+qLMa7iIgWthDi3JWMDDU4ANyTXwRcFPJ1X7QsV0=' 'sha256-tkvF09rfwna6nykJwfyh+TL7EFCnVP01r9DdgcQWxWA=' 'sha256-vCWeAvj5mNUsGAJB7TBXiTp5AoqG644QS/p1PGQs4Wc=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: wss:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>jeni 試験運用</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#efe9dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="jeni"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style><script>window.JENI_LIVE = true; if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} throw new Error("framed"); }</script><script>"use strict";
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2iarXaaUL1RAnOlTEyIb4ZTcyQDAwV2igOZH+eSYwH4=' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-D3ysCesA8dOlEFRWM98Bx8nb1QorBP5b3te0WBtY8Vk=' 'sha256-LG8Egqnl886/wggXdezRCRdhwEn+JLWpneNj13oEn24=' 'sha256-M9IrMMb5IdgQm/G/K5MnYDQzwNeajVxePR3lq8Y7MSQ=' 'sha256-VdsQlqkFbLfCxEXo/wfm9H7ECGXNkfkls3RT4KwoGCA=' 'sha256-sfz+qLMa7iIgWthDi3JWMDDU4ANyTXwRcFPJ1X7QsV0=' 'sha256-tkvF09rfwna6nykJwfyh+TL7EFCnVP01r9DdgcQWxWA=' 'sha256-vCWeAvj5mNUsGAJB7TBXiTp5AoqG644QS/p1PGQs4Wc=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: wss:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>jeni 試験運用</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#efe9dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="jeni"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style><script>window.JENI_LIVE = true; if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} throw new Error("framed"); }</script><script>"use strict";
 (function (root) {
 const P = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn;
 const N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
@@ -876,7 +876,7 @@ if (l.length === 1 && AHEAD.has(l[0].c.t)) { const et = Math.max(l[0].e.created_
 }
 }
 out.sort((a, b) => a.et - b.et || (a.e.id < b.e.id ? -1 : 1));
-return {list: out, forks, waiting};
+return {list: out, forks, waiting, from};
 }
 function reduce(events, now, opt = {}) {
 const founders = new Set(opt.founders || R.founders);
@@ -886,7 +886,7 @@ const U = pk => S.users[pk] || (S.users[pk] = {pk, name: "", member: false, bal:
 const trusted = pk => S.users[pk] && S.users[pk].member && S.users[pk].deals >= 1;
 const apart = (a, b) => { const ua = U(a), ub = U(b); return a !== b && ua.vouchedBy !== b && ub.vouchedBy !== a && !(ua.vouchedBy && ua.vouchedBy === ub.vouchedBy); };
 const enough = fl => { const pick = []; for (const pk of fl) if (pick.every(x => apart(x, pk))) pick.push(pk); return pick.length >= R.flagsToHide; };
-const flagsOf = (o, pk) => { o.flags = o.flags || []; if (o.flags.includes(pk)) return false; o.flags.push(pk); if (enough(o.flags)) o.hidden = true; return true; };
+const flagsOf = (o, pk, t) => { o.flags = o.flags || []; if (o.flags.includes(pk)) return false; o.flags.push(pk); if (t >= ord.from ? enough(o.flags) : o.flags.length >= R.flagsToHide) o.hidden = true; return true; };   // 切り替えより前の知らせは、前のきまりのまま
 const holdsOf = (c, pk) => c.copies.filter(x => x.owner === pk && !x.used);
 const cap = c => c.price ? R.capPaid : R.capFree;
 const left = c => c.supply == null ? Infinity : c.supply - c.issued;
@@ -944,7 +944,7 @@ if (c.t === "flag") {
 if (!trusted(e.pubkey)) continue;
 const target = c.card ? S.cards[c.card] : c.comment ? S.comments[c.comment] : null;
 if (!target || target.by === e.pubkey) continue;
-if (flagsOf(target, e.pubkey)) ok(e, "flag"); continue;
+if (flagsOf(target, e.pubkey, t)) ok(e, "flag"); continue;
 }
 if (c.t === "uncomment") { const cm = S.comments[c.comment]; if (!cm || cm.by !== e.pubkey || cm.removed) continue; cm.removed = true; cm.hidden = true; ok(e, "uncomment"); continue; }
 if (c.t === "circle") {
@@ -3500,11 +3500,14 @@ const DMS = Object.create(null), CALLEV = Object.create(null), MEDV = Object.cre
 let STAMPS = null;                               // 毎日ビットコインに刻んだ記録（日 → 番号の並び）
 const isSealed = s => typeof s === "string" && /^1:[A-Za-z0-9+/=]+:[A-Za-z0-9+/=]+$/.test(s);
 const lsave = (k, v) => LIVE && LV.store.set(k, v);
+const CHAIN = null;
+let CHAINSET = null;
+const CHAINOPT = () => !CHAIN ? {} : {chainFrom: CHAIN.chainFrom, legacy: CHAINSET || (CHAINSET = new Set(CHAIN.legacy))};
 function liveRecompute() {
 clock = LV.now();
 const evs = [...LV.events].sort((a, b) => a.created_at - b.created_at || (a.id < b.id ? -1 : 1)), K = LV.K, mine = LV.me ? LV.me.pk : null;
 EV = evs.filter(e => e.kind === K.rule);
-S = reduce(EV, clock + 5, {genesis: GENESIS});
+S = reduce(EV, clock + 5, {genesis: GENESIS, ...CHAINOPT()});
 if (LV.setMembers) LV.setMembers(Object.values(S.users).filter(u => u.member).map(u => u.pk));
 const todo = [];
 for (const x of S.sealed || []) { if (!mine || (x.from !== mine && x.to !== mine)) continue;
