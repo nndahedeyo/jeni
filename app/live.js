@@ -16,6 +16,7 @@
   let me = null;                                 // {sk, pk}：開いているあいだだけ、この画面の中に持つ（端末には封をして置く）
   let events = store.get("jeni.ev", []);         // 受け取った・出した出来事（署名を確かめたもの）
   let outbox = store.get("jeni.outbox", []);     // まだ中継に届けていない出来事
+  let fin = store.get("jeni.outfin", {});        // 出来事ごとに、返事（受け取った 1／受け取れない 0）をくれた中継。全部の中継に届けるまで outbox に残す
   const known = new Set(events.map(e => e.id));
   let onChange = () => {}, lastAt = 0;
   const sockets = [];
@@ -143,20 +144,34 @@
     ev.sig = Sig.hex(await Sig.sign(Sig.unhex(ev.id), Sig.unhex(me.sk), crypto.getRandomValues(new Uint8Array(32))));
     return ev;
   }
+  // 中継ごとに届ける：そのときつながっていなかった中継にも、つながったときに送る（前は、そのときつながっていた中継にしか届かなかった）
   function flush() {
     if (root.navigator && root.navigator.onLine === false) return;   // つながっていないあいだは控えておく
-    const os = sockets.filter(s => s.readyState === 1); if (!os.length) return;
-    const ready = outbox.filter(e => e.sig);
-    for (const ev of ready) for (const s of os) { try { s.send(JSON.stringify(["EVENT", ev])); } catch (e) {} }
-    outbox = outbox.filter(e => !e.sig); store.set("jeni.outbox", outbox);
+    for (const s of sockets) { if (s.readyState !== 1) continue; s._sent = s._sent || new Set();
+      for (const ev of outbox) if (ev.sig && !s._sent.has(ev.id) && !(fin[ev.id] && s._url in fin[ev.id])) { try { s.send(JSON.stringify(["EVENT", ev])); s._sent.add(ev.id); } catch (e) {} } }
+    prune();
+  }
+  // 届け終わったものを outbox から外す：全部の中継が返事をした／どこかが受け取って2日たった（止まっている中継を待ち続けない）／30日たった
+  function prune() {
+    const t = now(), n0 = outbox.length;
+    outbox = outbox.filter(ev => { if (!ev.sig) return true; const f = fin[ev.id] = fin[ev.id] || {_q: t}, got = RELAYS.some(u => f[u] === 1), age = t - (f._q || t);   // _q：届けはじめた時刻
+      return !(RELAYS.every(u => u in f) || (got && age > 2 * 86400) || age > 30 * 86400); });
+    const live = new Set(outbox.map(e => e.id)); for (const id in fin) if (!live.has(id)) delete fin[id];
+    if (outbox.length !== n0) store.set("jeni.outbox", outbox); store.set("jeni.outfin", fin);
+  }
+  function answered(ws, d) {   // 中継の返事 ["OK", 番号, 受け取ったか, 理由]
+    const id = d[1]; if (typeof id !== "string" || !outbox.some(e => e.id === id)) return;
+    if (d[2] !== true && /^(rate-limited|error|auth-required)/.test(String(d[3] || ""))) { ws._sent && ws._sent.delete(id); clearTimeout(ws._retry); ws._retry = setTimeout(flush, 30000); return; }   // 混んでいる・一時的な失敗は、あとで送り直す
+    (fin[id] = fin[id] || {_q: now()})[ws._url] = d[2] === true ? 1 : 0; prune();
   }
 
   // ---- 中継につなぐ（古い出来事もさかのぼって全部読む） ----
   function connectOne(url, wait) {
-    let ws; try { ws = new WebSocket(url); } catch (e) { return; }
+    let ws; try { ws = new WebSocket(url); } catch (e) { return; } ws._url = url;
     const flt = {kinds: Object.values(K), "#t": [TAG]}, pg = {oldest: Infinity, got: 0, page: 0}; ws._done = false;
     ws.onopen = () => { ws.send(JSON.stringify(["REQ", "j", {...flt, limit: 500}])); flush(); changed(); };
     ws.onmessage = m => { try { const d = JSON.parse(m.data);
+      if (d[0] === "OK") return answered(ws, d);
       if (d[0] === "EVENT") { pg.got++; if (d[2] && d[2].created_at < pg.oldest) pg.oldest = d[2].created_at; accept(d[2]); }
       if (d[0] === "EOSE" && pg.got >= 500 && pg.page < 60) { pg.page++; pg.got = 0; ws.send(JSON.stringify(["REQ", "j" + pg.page, {...flt, until: pg.oldest - 1, limit: 500}])); }
       else if (d[0] === "EOSE") ws._done = true;
@@ -169,8 +184,19 @@
   function start(cb) {
     onChange = cb || onChange;
     for (const e of events) if (e.pubkey === (me && me.pk)) lastAt = Math.max(lastAt, e.created_at);
+    reoffer();
     if ("WebSocket" in root) for (const u of RELAYS) connectOne(u, 2000);
     try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+  }
+  // 1日に1回、自分の新しい出来事（3日以内・100件まで）と、いまのプロフィールの画像を、もう一度どの中継にも届ける。
+  // 前の版では、出したときにつながっていなかった中継には届かなかったので、その取りこぼしをうめる（中継は同じものを二重にはしまわない）
+  function reoffer() {
+    if (!me || now() - store.get("jeni.reoffer", 0) < 86400) return; store.set("jeni.reoffer", now());
+    const mine = events.filter(e => e.pubkey === me.pk && e.sig).sort((a, b) => b.created_at - a.created_at), pick = new Map();
+    for (const e of mine.filter(e => e.created_at > now() - 3 * 86400).slice(0, 100)) pick.set(e.id, e);
+    const prof = {}; for (const e of mine) if (e.kind === K.media) { try { const m = JSON.parse(e.content); if (m.profile) for (const k of ["pic", "bg"]) if (m[k] !== undefined && !prof[k]) { prof[k] = 1; pick.set(e.id, e); } } catch (x) {} }
+    const have = new Set(outbox.map(e => e.id)); for (const e of pick.values()) if (!have.has(e.id)) outbox.push(e);
+    store.set("jeni.outbox", outbox);
   }
   const online = () => sockets.some(s => s.readyState === 1);
   function synced() { const os = sockets.filter(s => s.readyState === 1); return os.length > 0 && os.every(s => s._done); }

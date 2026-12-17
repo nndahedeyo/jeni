@@ -29,6 +29,7 @@ node --test tests/rules.test.js tests/seal.test.js && node tests/sig.test.js
 python3 tools/build_test.py && MB_DIST=… node tests/test.e2e.js   # MB_DIST：Mediabunny を tsc で組み立てた dist（なければ変換の確かめはとばす）
 python3 tools/build_live.py && GENESIS=… MB_DIST=… node tests/live.e2e.js   # 中継と置き場のまねで確かめる（本物には送らない）
 node tests/offline.e2e.js   # つながらない場所で開ける・控えて、つながったら届く
+BGIMG=… node tests/deliver.e2e.js   # 出したときに止まっていた中継にも、あとで届く（プロフィールの背景が相手にも出る）。BGIMG：細かい写真（ほかの中継には大きすぎるもの）
 ```
 
 元の構想と最初の試作（Asset-card の app30）は参考にするだけで、ここで一から簡素に作り直しています。
