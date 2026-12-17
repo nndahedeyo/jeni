@@ -64,6 +64,7 @@ async function relays(ctx) {
     await wait(2500); const srcB = await showB();
     const sameImg = async (x, y) => { const sz = await a.evaluate(async ([x, y]) => { const ld = s => new Promise(r => { const i = new Image(); i.onload = () => r(i.width + "x" + i.height); i.onerror = () => r(""); i.src = s; }); return [await ld(x), await ld(y)]; }, [x, y]); return sz[0] && sz[0].split("x")[0] / sz[0].split("x")[1] === sz[1].split("x")[0] / sz[1].split("x")[1] ? sz : null; };
     check("背景を変え直すと、自分も相手も新しいほうになる（田んぼ→畑）", srcA.startsWith("data:image/jpeg") && !!srcB && !!(await sameImg(srcA, srcB)), JSON.stringify(await sameImg(srcA, srcB)));
+    check("どこかの中継が受け取ったら「送っています」の数には出さない（ほかの中継へ届けている途中でも）", await (async () => { for (let i = 0; i < 20; i++) { if (!/送っています/.test(await a.textContent(".tbar .tag"))) return true; await wait(500); } return false; })(), await a.textContent(".tbar .tag"));
     check("届け終わったものは、端末の控え（outbox）に残り続けない", await (async () => { for (let i = 0; i < 20; i++) { const n = await a.evaluate(() => JSON.parse(localStorage.getItem("jeni.outbox") || "[]").length); if (n === 0) return true; await wait(500); } return false; })(), "残り " + await a.evaluate(() => JSON.parse(localStorage.getItem("jeni.outbox") || "[]").length));
     check("本物の中継へは0本", realSockets === 0);
     check("画面のエラーがない", errs.length === 0, errs.slice(0, 3).join(" / "));

@@ -159,6 +159,7 @@
     const live = new Set(outbox.map(e => e.id)); for (const id in fin) if (!live.has(id)) delete fin[id];
     if (outbox.length !== n0) store.set("jeni.outbox", outbox); store.set("jeni.outfin", fin);
   }
+  // 「送っています（n）」の n は、まだどの中継にも受け取られていないものだけ（ほかの中継へ届けている途中のものは出さない）
   function answered(ws, d) {   // 中継の返事 ["OK", 番号, 受け取ったか, 理由]
     const id = d[1]; if (typeof id !== "string" || !outbox.some(e => e.id === id)) return;
     if (d[2] !== true && /^(rate-limited|error|auth-required)/.test(String(d[3] || ""))) { ws._sent && ws._sent.delete(id); clearTimeout(ws._retry); ws._retry = setTimeout(flush, 30000); return; }   // 混んでいる・一時的な失敗は、あとで送り直す
@@ -263,7 +264,7 @@
   root.JeniLive = {
     K, TAG, RELAYS, store, now, ready, get locked() { return LOCKED; }, get sealed() { const w = store.get("jeni.me", null); return !!(w && w.ct && !w.sk); },
     get me() { return me; }, newMe, importKey,
-    get events() { return events; }, get pending() { return outbox.length; }, publish, sign, start, online, synced, flush, setMembers, ingest, signed,
+    get events() { return events; }, get pending() { return outbox.filter(e => !(fin[e.id] && RELAYS.some(u => fin[e.id][u] === 1))).length; }, publish, sign, start, online, synced, flush, setMembers, ingest, signed,
     passkeyOK, passkeySave, passkeyRestore, backupKeep,
     sealTo, openFrom, pairTag, sealWith, openWith, randHex: n => Sig.hex(crypto.getRandomValues(new Uint8Array(n))),
   };

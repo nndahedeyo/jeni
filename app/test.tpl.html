@@ -88,9 +88,6 @@ body.lite .mods,body.lite .menu [data-f]:not([data-f="all"]):not([data-f="people
 .row{position:relative;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
 .line{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;cursor:pointer}
-.line.pline{grid-template-columns:83px minmax(0,1fr) auto}
-.pmini{flex:none;display:grid;place-items:center;width:83px;aspect-ratio:1.586;border-radius:9px;background:radial-gradient(120% 90% at 85% 10%,#f3f6ea,#d9e3cc) center/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}   /* 人の一覧：その人のカードのデザインを小さく（比率はカードと同じ） */
-.pmini .avs{box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .avs.lg{width:52px;height:52px;border-radius:12px;font-size:20px}
 .psearch{display:block;position:relative;padding:8px 12px 4px}.psearch>svg.i{position:absolute;left:24px;top:calc(50% + 2px);transform:translateY(-50%);width:18px;height:18px;color:var(--mute);pointer-events:none}.psearch input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px 9px 38px;min-height:44px}
 .th{width:52px;height:52px;border-radius:12px;border:0;padding:0;overflow:hidden;position:relative;display:grid;place-items:center;background:var(--sunk);color:var(--mute)}
@@ -714,7 +711,7 @@ function peopleHtml() {
   const fs = friendsOf(me), mine0 = (S.users[me] || {}).friends || [], ps = peopleList();
   return `<div class="psearch">${icon("search")}<input id="pq" type="search" placeholder="名前・ひとことで探す" aria-label="人を探す" autocomplete="off" value="${esc(PQ)}"></div>
     ${ps.map(pk => { const u = S.users[pk], line = u.line || (byPk[pk] || {}).line || "", st = fs.includes(pk) ? "友達" : mine0.includes(pk) ? "友達になるのを待っています" : (u.friends || []).includes(me) ? "友達になりたいそうです" : "";
-      return `<article class="row" data-pn="${esc((nameOf(pk) + " " + line + " " + pk.slice(0, 8)).toLowerCase())}"><div class="line pline" data-person="${pk}" tabindex="0"><i class="pmini"${BGS[pk] ? ` style="background-image:url('${BGS[pk]}')"` : ""}>${avatar(pk)}</i><div class="mid"><div class="t">${esc(nameOf(pk))}</div><div class="s">${esc([st, line].filter(Boolean).join("・"))}</div></div><span></span></div></article>`; }).join("") || `<p class="empty">まだほかに参加している人はいません</p>`}
+      return `<article class="row" data-pn="${esc((nameOf(pk) + " " + line + " " + pk.slice(0, 8)).toLowerCase())}"><div class="line" data-person="${pk}" tabindex="0">${avatar(pk, "lg")}<div class="mid"><div class="t">${esc(nameOf(pk))}</div><div class="s">${esc([st, line].filter(Boolean).join("・"))}</div></div><span></span></div></article>`; }).join("") || `<p class="empty">まだほかに参加している人はいません</p>`}
     <p class="empty" id="pq-none" hidden>見つかりません</p>`;
 }
 let PQ = "";
