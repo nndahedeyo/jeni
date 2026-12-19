@@ -846,6 +846,7 @@ function openSheet(html, keep = false) {
   $("sheet").scrollTop = keep ? top : 0; probeAll();
 }
 function closeSheet() {
+  if (typeof pkStop === "function") pkStop();
   if (RECA) { RECA.cancel = true; try { RECA.mr.stop(); } catch (e) {} }
   $("sheet").querySelectorAll("video,audio").forEach(m => m.pause()); for (const k in VCH) { VCH[k].dispose(); delete VCH[k]; }
   clearInterval(saleTimer); $("sheet").classList.remove("feed"); $("sheet").hidden = true; $("sheet").innerHTML = ""; document.body.style.overflow = ""; sel = null; home();
@@ -2513,9 +2514,9 @@ document.addEventListener("click", e => {
   if (!LIVE && (q("[data-keycopy]") || q("[data-startkey]") || q("[data-install]") || q("[data-pkrestore]"))) return toast("見本：本物で動きます");
   if (!LIVE && q("[data-pksave]")) { closeSheet(); return toast("見本：本物では Face ID などで確かめて、鍵をパスキーで守ります"); }
   if (q("[data-pksave]")) { const b0 = q("[data-pksave]"); b0.disabled = true; LV.passkeySave(nameOf(me)).then(() => { closeSheet(); toast("パスキーで守りました"); }, e => { b0.disabled = false; toast(String((e && e.name === "NotAllowedError") ? "取りやめました" : (e && e.message) || "守れませんでした")); }); return; }
-  if (q("[data-pkrestore]")) { LV.passkeyRestore().then(() => { LV.store.set("jeni.keysaved", true); afterStart(); toast("戻しました"); }, e => toast(String((e && e.name === "NotAllowedError") ? "取りやめました" : (e && e.message) || "戻せませんでした"))); return; }
+  if (q("[data-pkrestore]")) { pkStop(); LV.passkeyRestore().then(() => { LV.store.set("jeni.keysaved", true); afterStart(); toast("戻しました"); }, e => toast(String((e && e.name === "NotAllowedError") ? "取りやめました" : (e && e.message) || "戻せませんでした"))); return; }
   if (LIVE && q("[data-start]") && $("st-inv") && $("st-inv").value.trim()) { const m = $("st-inv").value.trim().match(/#(join|genesis|me)=([0-9a-zA-Z.]+)/); if (!m) return toast("招待のリンクの形が合いません"); PENDING = [m[1], m[2]]; }
-  if (q("[data-start]")) { const name = ($("st-name").value || "").trim().slice(0, 40); if (!name) return toast("名前を入れてください"); LV.newMe(); LV.store.set("jeni.keysaved", false); emit(me = LV.me.pk, {t: "profile", name, line: ""}); return afterStart(true); }
+  if (q("[data-start]")) { const name = ($("st-name").value || "").trim().slice(0, 40); if (!name) return toast("名前を入れてください"); pkStop(); LV.newMe(); LV.store.set("jeni.keysaved", false); emit(me = LV.me.pk, {t: "profile", name, line: ""}); return afterStart(true); }
   if (q("[data-startsougo]")) { const sm = LV.store.get("sougo.me", null); if (!sm || !LV.importKey(sm.sk)) return toast("鍵を読めませんでした"); me = LV.me.pk; if (!(S.users[me] && S.users[me].name)) emit(me, {t: "profile", name: sm.name || "なまえ", line: ""}); return afterStart(); }
   if (q("[data-move]")) { const sk = LV.me && LV.me.sk; if (!sk) return;
     const w = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(sk) : Promise.reject(new Error("no"));
@@ -3152,7 +3153,7 @@ function joinWith(inviteId, code) {
 const STORY = [["jeni は、暗号の貝", "お金とは交換できません"], ["つくったものを、カードに", "音楽・写真・パン・体験…なんでも"], ["カードを持つと、jeni が作った人へ", "人から人へ、めぐります"]];
 let storyAt = 0;
 function startSheet(step = 0) {
-  storyAt = step;
+  storyAt = step; pkStop();
   const close = LIVE ? (LV.me || LV.locked ? "" : `<button type="button" class="back" data-browse>${icon("back")}登録せずに見てみる</button>`) : `<button type="button" class="back" data-close>${icon("back")}見本を閉じる</button>`;
   if (step < STORY.length) {
     const [l, sub] = STORY[step];
@@ -3182,12 +3183,22 @@ function startSheet(step = 0) {
     ${inapp ? `<button type="button" class="big" data-copyhere>リンクを写す</button>` : ""}
     <button type="button" class="link" data-story="${STORY.length + 2}" style="justify-self:center">前に使っていた人は、こちら（Face ID で戻す）</button>`);
   openSheet(`<button type="button" class="back" data-story="${STORY.length}">${icon("back")}戻る</button><div class="story">${coin("idle")}</div>
-    ${!STANDALONE() ? `<p class="sub warnc" style="font-size:13px;margin:0">${ios ? "先に、共有ボタン →「ホーム画面に追加」。そのアイコンから始めます。" : "ホーム画面に置いてから始めると、アプリのように使えます。"}</p>${INSTALL ? `<button type="button" class="pill go" data-install style="justify-self:start">ホーム画面に置く</button>` : ""}` : ""}
+    ${!STANDALONE() ? `<p class="sub warnc" style="font-size:13px;margin:0">${ios ? "先に、共有ボタン →「ホーム画面に追加」。そのアイコンから始めます。" : "ここで始めると、このブラウザだけの jeni になります。いつも使うブラウザで、できればホーム画面に置いてから始めてください。"}</p>${INSTALL ? `<button type="button" class="pill go" data-install style="justify-self:start">ホーム画面に置く</button>` : ""}` : ""}
     <ul class="ess"><li>名前は、みんなに見えます</li><li>記録は、消せません</li><li>鍵は、Face ID で守ります</li></ul>
-    <label class="fl">名前<input id="st-name" maxlength="40" placeholder="呼び名"></label>
+    <label class="fl">名前<input id="st-name" maxlength="40" placeholder="呼び名" autocomplete="username webauthn"></label>
     ${LIVE && PENDING ? "" : `<details class="more"><summary>招待のリンクが届いた人</summary><label class="fl">届いたリンクを貼る<input id="st-inv" autocomplete="off" spellcheck="false" placeholder="https://…#join=…"></label></details>`}
     <button type="button" class="big" data-start>始める</button>
     <p class="sub tmsl">始めると、<button type="button" class="link" data-terms="use">約束ごと</button>（利用のきまり・個人情報の扱い）に同意したことになります</p>`);
+  pkAuto();
+}
+// 名前の欄を押したとき、この端末に jeni のパスキーがあれば候補に出す。選ぶと前の人に戻り、新しい人は作らない
+let PKAUTO = null;
+const pkStop = () => { try { if (PKAUTO) PKAUTO.abort(); } catch (x) {} PKAUTO = null; };
+function pkAuto() {
+  if (!LIVE || LV.me) return; pkStop(); const ac = PKAUTO = new AbortController();
+  LV.passkeyAutoOK().then(ok => { if (!ok || ac.signal.aborted) return;
+    LV.passkeyRestore(8000, {mediation: "conditional", signal: ac.signal}).then(() => { PKAUTO = null; LV.store.set("jeni.keysaved", true); afterStart(); toast("前の人に戻りました（新しい人は作っていません）"); },
+      e => { if (ac.signal.aborted || (e && (e.name === "AbortError" || e.name === "NotAllowedError"))) return; toast(String((e && e.message) || "戻せませんでした")); }); });
 }
 // アプリの中のブラウザ（LINE・Instagram・Facebook・X・TikTok・カカオトーク、Android のアプリ内表示）。ここの鍵は、ふつうのブラウザと分かれてしまう
 const INAPP = () => /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Twitter|TikTok|BytedanceWebview|musical_ly|KAKAOTALK|; wv\)/.test(navigator.userAgent || "");

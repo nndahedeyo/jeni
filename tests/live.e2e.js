@@ -741,6 +741,28 @@ async function relay(page) {
       await ph.click('[data-story="3"]'); await ph.click('[data-story="5"]'); await wait(150);
       check("「使っている」を選ぶと、前の人に戻る画面（Face ID で戻すがいちばん上・鍵を作る欄はない）", /前の人に戻る/.test(await ph.textContent("#sheet")) && !!(await ph.$("#sheet > [data-pkrestore], #sheet [data-pkrestore]")) && !(await ph.$("#st-name")) && !(await ph.evaluate(() => !!JeniLive.me)));
       await Ci.close(); await Cs.close(); await Ch.close(); }
+    // パスキーがある人は、ほかのブラウザで「はじめて」を選んでも、名前の欄の候補から前の人に戻れる（新しい人は作らない）
+    { const KC = {}; const PK = () => { // パスキーのまね（キーチェーンは試験の外に置き、ブラウザをまたいで同じものが出る）
+        const u8 = a => new Uint8Array(a), prfOf = id => { const o = new Uint8Array(32); for (let i = 0; i < 32; i++) o[i] = (id[i % id.length] * 7 + i) & 255; return o.buffer; };
+        const mk = c => ({rawId: u8(c.id).buffer, id: "x", type: "public-key", response: {userHandle: u8(c.user).buffer}, getClientExtensionResults: () => ({prf: {results: {first: prfOf(c.id)}}})});
+        window.PublicKeyCredential = window.PublicKeyCredential || function () {}; window.PublicKeyCredential.isConditionalMediationAvailable = async () => true;
+        Object.defineProperty(navigator, "credentials", {value: {
+          create: async o => { const c = {id: [...crypto.getRandomValues(new Uint8Array(16))], user: [...new Uint8Array(o.publicKey.user.id)]}; await window.__kcSave(c); return {...mk(c), getClientExtensionResults: () => ({prf: {enabled: true, results: {first: prfOf(c.id)}}})}; },
+          get: o => new Promise(async (ok, ng) => { const c = await window.__kcGet(); if (!c) return ng(Object.assign(new Error("なし"), {name: "NotAllowedError"}));
+            if (o.mediation !== "conditional") return ok(mk(c)); window.__pickPasskey = () => ok(mk(c)); if (o.signal) o.signal.addEventListener("abort", () => ng(Object.assign(new Error("abort"), {name: "AbortError"}))); })}});
+      };
+      const mkC = async () => { const c = await b.newContext({locale: "ja-JP"}); await c.exposeFunction("__kcSave", x => { KC.c = x; }); await c.exposeFunction("__kcGet", () => KC.c || null); await c.addInitScript(PK); return c; };
+      const P1 = await mkC(); const q1 = await open(P1); await q1.click('[data-story="3"]'); await q1.click('[data-story="4"]'); await q1.fill("#st-name", "パスキーのひと"); await q1.click("[data-start]"); await wait(800);
+      await q1.click("[data-pksave]"); await wait(1500); const pk1 = await q1.evaluate(() => JeniLive.me.pk);
+      check("（まね）パスキーで守ると、封をした控えが中継に置かれる", await q1.evaluate(() => !!JeniLive.store.get("jeni.kbak", null)));
+      const P2 = await mkC(); const q2 = await open(P2); await q2.click('[data-story="3"]'); await q2.click('[data-story="4"]'); await wait(600);
+      check("ほかのブラウザで「はじめて」を選ぶと、名前の欄がパスキーの候補を出せる形になっている", await q2.evaluate(() => document.getElementById("st-name").autocomplete === "username webauthn" && typeof window.__pickPasskey === "function"));
+      await q2.click("#st-name"); await q2.evaluate(() => window.__pickPasskey()); await wait(1500);
+      check("候補のパスキーを選ぶと、前の人に戻る（新しい人は作らない・同じ鍵）", await q2.evaluate(pk => !!JeniLive.me && JeniLive.me.pk === pk && /前の人に戻りました/.test(document.getElementById("toast").textContent), pk1));
+      const P3 = await b.newContext({locale: "ja-JP"}); await P3.addInitScript(PK); await P3.exposeFunction("__kcSave", () => {}); await P3.exposeFunction("__kcGet", () => null);
+      const q3 = await open(P3); await q3.click('[data-story="3"]'); await q3.click('[data-story="4"]'); await wait(300); await q3.fill("#st-name", "あたらしいひと"); await q3.click("[data-start]"); await wait(800);
+      check("パスキーのない人は、今までどおり名前を入れて始められる（操作は増えない）", await q3.evaluate(() => !!JeniLive.me) && await q3.evaluate(pk => JeniLive.me.pk !== pk, pk1));
+      await P1.close(); await P2.close(); await P3.close(); }
     { const C2 = await b.newContext({locale: "ja-JP"}); const e2 = await open(C2); await e2.click('[data-story="3"]'); await e2.click('[data-story="4"]'); await e2.fill("#st-name", "べつのばしょ"); await e2.click("[data-start]"); await wait(800);
       await e2.evaluate(() => document.querySelector("[data-keysaved]").click()); await wait(200);
       await e2.click("[data-me]"); await e2.click("#sheet details.more summary"); await e2.fill("#st-key", key0); await e2.click("[data-startkey]");

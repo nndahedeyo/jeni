@@ -222,8 +222,8 @@
     return crypto.subtle.deriveKey({name: "HKDF", hash: "SHA-256", salt: SALT, info: new TextEncoder().encode("key")}, base, {name: "AES-GCM", length: 256}, false, ["encrypt", "decrypt"]);
   }
   const passkeyOK = () => !!(root.PublicKeyCredential && navigator.credentials && root.isSecureContext);
-  async function prfGet(allow) {
-    const cred = await navigator.credentials.get({publicKey: {challenge: crypto.getRandomValues(new Uint8Array(32)), rpId: location.hostname, userVerification: "required",
+  async function prfGet(allow, opt = {}) {
+    const cred = await navigator.credentials.get({...(opt.mediation ? {mediation: opt.mediation} : {}), ...(opt.signal ? {signal: opt.signal} : {}), publicKey: {challenge: crypto.getRandomValues(new Uint8Array(32)), rpId: location.hostname, userVerification: "required",
       allowCredentials: allow ? [{type: "public-key", id: allow}] : [], extensions: {prf: {eval: {first: SALT}}}}});
     const r = cred.getClientExtensionResults().prf; const out = r && r.results && r.results.first;
     return {cred, prf: out ? new Uint8Array(out) : null};
@@ -247,9 +247,12 @@
   // 中継から自分の控え（封）を探す。見つからなければ、この端末の写しを置き直す（無料の中継は古いものを消すことがあるので）
   const myBackup = pk => events.filter(e => e.kind === K.kbak && e.pubkey === pk).sort((a, b) => b.created_at - a.created_at)[0];
   function backupKeep() { const b = store.get("jeni.kbak", null); if (me && b && !myBackup(me.pk) && online()) publish(K.kbak, b); }
-  async function passkeyRestore(wait = 8000) {
+  // パスキーの候補を、名前の欄を押したときにそっと出す（あれば前の人に戻れる・なければ何も起きない。操作は増えない）
+  async function passkeyAutoOK() { try { return passkeyOK() && !!root.PublicKeyCredential.isConditionalMediationAvailable && await root.PublicKeyCredential.isConditionalMediationAvailable(); } catch (e) { return false; } }
+  async function passkeyRestore(wait = 8000, opt = {}) {
     if (!passkeyOK()) throw new Error("この端末・ブラウザはパスキーに対応していません");
-    const {cred, prf} = await prfGet(null);
+    let {cred, prf} = await prfGet(null, opt);
+    if (!prf && opt.mediation) prf = (await prfGet(new Uint8Array(cred.rawId))).prf;   // 候補から選んだときに秘密が届かない端末は、もう一度だけ Face ID
     if (!prf) throw new Error("このパスキーでは戻せません（この端末は未対応）");
     const pk = Sig.hex(new Uint8Array(cred.response.userHandle));
     if (!/^[0-9a-f]{64}$/.test(pk)) throw new Error("jeni のパスキーではありません");
@@ -265,7 +268,7 @@
     K, TAG, RELAYS, store, now, ready, get locked() { return LOCKED; }, get sealed() { const w = store.get("jeni.me", null); return !!(w && w.ct && !w.sk); },
     get me() { return me; }, newMe, importKey,
     get events() { return events; }, get pending() { return outbox.filter(e => !(fin[e.id] && RELAYS.some(u => fin[e.id][u] === 1))).length; }, publish, sign, start, online, synced, flush, setMembers, ingest, signed,
-    passkeyOK, passkeySave, passkeyRestore, backupKeep,
+    passkeyOK, passkeyAutoOK, passkeySave, passkeyRestore, backupKeep,
     sealTo, openFrom, pairTag, sealWith, openWith, randHex: n => Sig.hex(crypto.getRandomValues(new Uint8Array(n))),
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);
