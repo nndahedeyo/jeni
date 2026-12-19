@@ -720,6 +720,7 @@ async function routeMB(p) {
       await p.click("[data-story]"); await p.waitForTimeout(100); await p.click("[data-story]"); await p.waitForTimeout(100);
       check(tag + " 3枚目：カードを持つと jeni が作った人へ・「はじめる」", /作った人へ/.test(await p.textContent("#sheet")) && /はじめる/.test(await p.textContent("#sheet [data-story]")));
       await p.click("[data-story]"); await p.waitForTimeout(150);
+      check(tag + " 3枚のあと「jeni を使ったことは？」→ はじめて", /jeni を使ったことは/.test(await p.textContent("#sheet"))); await p.click('[data-story="4"]'); await p.waitForTimeout(150);
       check(tag + " 始める画面：始めると約束ごとに同意したことになる、と1行（約束ごとを開ける）", /始めると、約束ごと（利用のきまり・個人情報の扱い）に同意したことになります/.test(await p.textContent("#sheet")) && !!(await p.$('#sheet .tmsl [data-terms="use"]')));
       await p.click('#sheet .tmsl [data-terms]'); await p.waitForTimeout(200);
       check(tag + " 約束ごと：利用のきまり（8項目・版の日付）", /利用のきまり/.test(await p.textContent("#over h2")) && (await p.$$("#over .tms li")).length === 8 && /jeni はお金ではありません/.test(await p.textContent("#over")) && /2026年12月版/.test(await p.textContent("#over")));

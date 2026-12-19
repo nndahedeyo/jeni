@@ -3764,6 +3764,7 @@ document.addEventListener("click", e => {
   if ((b = q("[data-vouch]"))) { const pk = b.dataset.vouch; emit(me, {t: "vouch", who: pk}); closeOver(); return toast(S.users[pk] && S.users[pk].member ? `${nameOf(pk)} さんが参加しました` : `認められませんでした（あなたは${RULE.vmax(U())}人まで・もう参加している人は認められません）`); }
   if (q("[data-firstrun]")) return startSheet();
   if ((b = q("[data-story]"))) return startSheet(+b.dataset.story);
+  if (q("[data-copyhere]")) { const u = location.href; try { navigator.clipboard.writeText(u).then(() => toast("写しました。Safari や Chrome に貼って開いてください"), () => toast(u)); } catch (x) { toast(u); } return; }
   if (!LIVE && q("[data-start]")) { if (!($("st-name").value || "").trim()) return toast("名前を入れてください"); return keySheet(true); }
   if (!LIVE && q("[data-keysaved]")) { closeSheet(); return toast("見本：本物では、控えたことがこの端末に残り、赤い印が消えます"); }
   if (!LIVE && (q("[data-keycopy]") || q("[data-startkey]") || q("[data-install]") || q("[data-pkrestore]"))) return toast("見本：本物で動きます");
@@ -4417,20 +4418,36 @@ function startSheet(step = 0) {
       <button type="button" class="big" data-story="${step + 1}">${step === STORY.length - 1 ? "はじめる" : "次へ"}</button>
       ${step < STORY.length - 1 ? `<button type="button" class="link" data-story="${STORY.length}" style="justify-self:center">とばす</button>` : ""}`);
   }
+  // ここで新しく始めると「別の人」になってしまう場所かを、先に見分ける（鍵はブラウザごとにしまわれるため）
   const sougo = LIVE ? LV.store.get("sougo.me", null) : null;
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  openSheet(`${close}<div class="story">${coin("idle")}</div>
+  const inapp = INAPP(), safariOnly = ios && !STANDALONE() && !inapp;
+  if (step === STORY.length) return openSheet(`${close}<div class="story">${coin("idle")}<p class="sl" style="font-size:20px">jeni を使ったことは？</p></div>
+    <button type="button" class="big" data-story="${STORY.length + 1}">はじめて</button>
+    <button type="button" class="big ghost" data-story="${STORY.length + 2}">使っている（ほかのブラウザ・スマホで）</button>
+    <p class="sub" style="margin:0;font-size:12.5px">使っている人が「はじめて」から始めると、別の人ができてしまいます。jeni もカードも、前の人とは別になります。</p>`);
+  if (step === STORY.length + 2) return openSheet(`<button type="button" class="back" data-story="${STORY.length}">${icon("back")}戻る</button><h2 class="rh">前の人に戻る</h2>
+    ${LIVE && LV.locked ? `<p class="sub warnc" style="font-size:13px;margin:0">この端末の鍵の封が開けられませんでした。Face ID で、控えから戻してください。</p>` : ""}
+    <button type="button" class="big" data-pkrestore>Face ID で戻す</button>
+    <p class="sub" style="margin:0;font-size:12.5px">前に使っていたブラウザで「わたしのカード → 鍵を守る → Face ID で守る」を済ませていれば、ここで戻れます。まだなら、先に前のブラウザで済ませてください。</p>
+    <details class="more" id="st-old" ${LIVE && (LV.locked || location.hash === "#move") ? "open" : ""}><summary>ほかの戻り方</summary>
+      ${LIVE && !MOVEFROM ? `<button type="button" class="big ghost" data-movein>前の住所の jeni から移る</button>` : ""}<label class="fl">控えた鍵（64文字）<input id="st-key" autocomplete="off" spellcheck="false"></label><button type="button" class="pill go" data-startkey>この鍵で戻す</button>
+      ${sougo && sougo.sk ? `<button type="button" class="pill" data-startsougo style="justify-self:start">相互レビューと同じ鍵で始める</button>` : ""}</details>`);
+  if (LIVE && (inapp || safariOnly)) return openSheet(`${close}<div class="story">${coin("idle")}</div>
+    <p class="sub warnc" style="font-size:14px;margin:0;line-height:1.8">${inapp ? "ここ（アプリの中のブラウザ）では始めないでください。ここで始めると、Safari や Chrome の jeni とは別の人になります。" : "ここ（Safari）では始めないでください。ここで始めると、ホーム画面の jeni とは別の人になります。"}</p>
+    <ol class="ess">${inapp ? `<li>下の「リンクを写す」</li><li>${ios ? "Safari" : "Chrome"} を開いて、写したリンクを貼る</li>` : ""}${ios ? `<li>共有ボタン →「ホーム画面に追加」</li><li>ホーム画面の jeni のアイコンから開いて、始める</li>` : `<li>そこで始める</li>`}</ol>
+    ${inapp ? `<button type="button" class="big" data-copyhere>リンクを写す</button>` : ""}
+    <button type="button" class="link" data-story="${STORY.length + 2}" style="justify-self:center">前に使っていた人は、こちら（Face ID で戻す）</button>`);
+  openSheet(`<button type="button" class="back" data-story="${STORY.length}">${icon("back")}戻る</button><div class="story">${coin("idle")}</div>
     ${!STANDALONE() ? `<p class="sub warnc" style="font-size:13px;margin:0">${ios ? "先に、共有ボタン →「ホーム画面に追加」。そのアイコンから始めます。" : "ホーム画面に置いてから始めると、アプリのように使えます。"}</p>${INSTALL ? `<button type="button" class="pill go" data-install style="justify-self:start">ホーム画面に置く</button>` : ""}` : ""}
     <ul class="ess"><li>名前は、みんなに見えます</li><li>記録は、消せません</li><li>鍵は、Face ID で守ります</li></ul>
     <label class="fl">名前<input id="st-name" maxlength="40" placeholder="呼び名"></label>
     ${LIVE && PENDING ? "" : `<details class="more"><summary>招待のリンクが届いた人</summary><label class="fl">届いたリンクを貼る<input id="st-inv" autocomplete="off" spellcheck="false" placeholder="https://…#join=…"></label></details>`}
     <button type="button" class="big" data-start>始める</button>
-    <p class="sub tmsl">始めると、<button type="button" class="link" data-terms="use">約束ごと</button>（利用のきまり・個人情報の扱い）に同意したことになります</p>
-    ${LIVE && LV.locked ? `<p class="sub warnc" style="font-size:13px;margin:0">この端末の鍵の封が開けられませんでした。「Face ID で戻す」で、控えから戻してください。</p>` : ""}
-    <details class="more" id="st-old" ${LIVE && (LV.locked || location.hash === "#move") ? "open" : ""}><summary>前に使っていた人</summary>
-      ${LIVE && !MOVEFROM ? `<button type="button" class="big ghost" data-movein>前の住所の jeni から移る</button>` : ""}<button type="button" class="big ghost" data-pkrestore>Face ID で戻す</button><label class="fl">控えた鍵（64文字）<input id="st-key" autocomplete="off" spellcheck="false"></label><button type="button" class="pill go" data-startkey>この鍵で戻す</button>
-      ${sougo && sougo.sk ? `<button type="button" class="pill" data-startsougo style="justify-self:start">相互レビューと同じ鍵で始める</button>` : ""}</details>`);
+    <p class="sub tmsl">始めると、<button type="button" class="link" data-terms="use">約束ごと</button>（利用のきまり・個人情報の扱い）に同意したことになります</p>`);
 }
+// アプリの中のブラウザ（LINE・Instagram・Facebook・X・TikTok・カカオトーク、Android のアプリ内表示）。ここの鍵は、ふつうのブラウザと分かれてしまう
+const INAPP = () => /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Twitter|TikTok|BytedanceWebview|musical_ly|KAKAOTALK|; wv\)/.test(navigator.userAgent || "");
 // 鍵の控え：始めたらすぐ。取るまでは、わたしのカードの印に小さな赤い印
 const keySaved = () => !!(LIVE && (LV.store.get("jeni.keysaved", false) || LV.store.get("jeni.kbak", null)));
 const SAMPLE_SK = "5a1e".repeat(16);   // 見本の画面で見せる鍵（本物ではない）
@@ -4473,7 +4490,7 @@ function liveBoot() {
   liveRecompute(); home(); netBadge(); loadStamps(); setInterval(netBadge, 3000); setInterval(() => LV.backupKeep(), 60000); setInterval(() => { if (LV.me) liveRefresh(); }, 30000); setTimeout(() => pushSync(), 2500); setInterval(() => pushSync(), 30000);
   const h = location.hash.match(/#(me|card|pay|used|join|genesis|tip|hold)=([0-9a-zA-Z._-]+)/);
   if (h) { history.replaceState(null, "", location.pathname); if (!LV.me && h[1] !== "card") { PENDING = [h[1], h[2]]; return startSheet(); } setTimeout(() => handleLink(h[1], h[2]), 600); }
-  else if (!LV.me) startSheet(LV.locked || location.hash === "#move" ? STORY.length : 0);
+  else if (!LV.me) startSheet(LV.locked || location.hash === "#move" ? STORY.length + 2 : 0);
   else if (MOVEFROM) moveSheet();
 }
 

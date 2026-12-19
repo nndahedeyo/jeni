@@ -81,6 +81,8 @@ async function relay(page) {
     const A = await b.newContext({locale: "ja-JP", permissions: ["microphone", "geolocation"], geolocation: {latitude: 35.68, longitude: 139.76}});
     const a = await open(A, "#genesis=" + GEN);
     check("はじまり：jeni とは（貝は待っている）", /jeni は、暗号の貝/.test(await a.textContent("#sheet")) && !!(await a.$("#sheet .coin.idle"))); await a.click('[data-story="3"]'); await a.waitForTimeout(150);
+    check("はじまりの3枚のあと、まず「jeni を使ったことは？」（はじめて／使っている）を聞く", /jeni を使ったことは/.test(await a.textContent("#sheet")) && !!(await a.$('[data-story="4"]')) && !!(await a.$('[data-story="5"]')) && !(await a.$("#st-name")));
+    await a.click('[data-story="4"]'); await a.waitForTimeout(150);
     check("はじめて開くと、はじめての人が判断できる3つ（名前は見える・消せない・鍵の控え）と名前の欄", /名前は、みんなに見えます/.test(await a.textContent("#sheet")) && /消せません/.test(await a.textContent("#sheet")) && /Face ID で守ります/.test(await a.textContent("#sheet")) && !!(await a.$("#st-name")));
     await a.fill("#st-name", "はじめ"); await a.click("[data-start]"); await wait(1200);
     let s = await st(a);
@@ -113,7 +115,7 @@ async function relay(page) {
     // 招待された人
     const B = await b.newContext({locale: "ja-JP", permissions: ["microphone"]});
     const bp = await open(B, link.slice(link.indexOf("#")));
-    await bp.click('[data-story="3"]'); await bp.fill("#st-name", "ふたり"); await bp.click("[data-start]");
+    await bp.click('[data-story="3"]'); await bp.click('[data-story="4"]'); await bp.fill("#st-name", "ふたり"); await bp.click("[data-start]");
     check("招待のリンクから参加して 1,000 jeni", await until(bp, () => __jt.S.users[__jt.me] && __jt.S.users[__jt.me].member && __jt.S.users[__jt.me].bal === 1000, 10000));
     check("参加したことが画面に出る（認めた人の名前）", await until(bp, () => /はじめ さんに認められて/.test(document.getElementById("sheet").textContent), 8000));
     await bp.click("#sheet [data-close]").catch(() => {}); await wait(500);
@@ -583,7 +585,7 @@ async function relay(page) {
       check("前の版の鍵（封なし）は、開いたときに封をして置き直し、同じ鍵のまま", await l2.evaluate(m => { const w = JSON.parse(localStorage.getItem("jeni.me")); return JeniLive.me && JeniLive.me.pk === m.pk && JeniLive.me.sk === m.sk && !w.sk && !!w.ct; }, legacy));
       await l2.evaluate(() => indexedDB.deleteDatabase("jeni-keys")); await l2.close();
       const l3 = await open(L); await wait(800);
-      check("封が開けられないとき（端末専用のかぎが消えた）は、鍵を作り直さず「Face ID で戻す」を出す", await l3.evaluate(pk => !JeniLive.me && JeniLive.locked === pk && /封が開けられませんでした/.test(document.getElementById("sheet").textContent) && !!document.querySelector("#st-old[open] [data-pkrestore]") && JSON.parse(localStorage.getItem("jeni.me")).pk === pk, legacy.pk));
+      check("封が開けられないとき（端末専用のかぎが消えた）は、鍵を作り直さず「Face ID で戻す」を出す", await l3.evaluate(pk => !JeniLive.me && JeniLive.locked === pk && /封が開けられませんでした/.test(document.getElementById("sheet").textContent) && !!document.querySelector("#sheet [data-pkrestore]") && /前の人に戻る/.test(document.getElementById("sheet").textContent) && JSON.parse(localStorage.getItem("jeni.me")).pk === pk, legacy.pk));
       await l3.fill("#st-key", legacy.sk); await l3.click("[data-startkey]"); await wait(800);
       check("控えた鍵で戻すと、同じ鍵になり、また封をして置く", await l3.evaluate(m => { const w = JSON.parse(localStorage.getItem("jeni.me")); return JeniLive.me && JeniLive.me.pk === m.pk && !w.sk && !!w.ct && !JeniLive.locked; }, legacy));
       await L.close(); }
@@ -615,12 +617,12 @@ async function relay(page) {
       check("引っ越し：前の住所で使っていた人には、いつもの画面のまま新しい住所の案内（あとでも選べる）", o.url() === "https://nndahedeyo.github.io/jeni/" && /jeni は新しい住所へ/.test(await o.textContent("#sheet")) && /jenikai\.app/.test(await o.textContent("#sheet")) && !!(await o.$("#sheet [data-move]")) && !!(await o.$("#sheet [data-close]")));
       check("引っ越し：前の住所の画面には「前の住所から移る」は出ない", !(await o.$("[data-movein]")));
       await o.click("#sheet [data-move]"); await wait(1500);
-      check("引っ越し：「移る」で鍵を写し、新しい住所の「前に使っていた人」が開く", o.url() === "https://jenikai.app/#move" && await o.evaluate(() => navigator.clipboard.readText()) === key && !!(await o.$("#st-old[open] [data-movein]")));
+      check("引っ越し：「移る」で鍵を写し、新しい住所の「前に使っていた人」が開く", o.url() === "https://jenikai.app/#move" && await o.evaluate(() => navigator.clipboard.readText()) === key && !!(await o.$("#sheet details.more[open] [data-movein]")));
       check("引っ越し：鍵は住所に入れない（新しい住所を開くリンクに鍵はない）", !o.url().includes(key));
       // ホーム画面に置いた新しい jeni（別の保存場所）から開いた形
       const M3 = await ctx(); const nw = await go(M3, "https://jenikai.app/");
       await nw.evaluate(sk => navigator.clipboard.writeText(sk), key);
-      await nw.click('[data-story="3"]'); await nw.click("#st-old summary"); await nw.click("[data-movein]"); await wait(1200);
+      await nw.click('[data-story="3"]'); await nw.click('[data-story="5"]'); await nw.click("#sheet details.more summary"); await nw.click("[data-movein]"); await wait(1200);
       check("引っ越し：新しい住所で「前の住所の jeni から移る」を押すと、同じ人・同じ残高", await until(nw, ([pk, bal]) => __jt.me === pk && __jt.S.users[pk] && __jt.S.users[pk].bal === bal, 10000, [(await st(a)).me, (await st(a)).bal]));
       check("引っ越し：移ったあとは、新しい住所でパスキーを作り直す案内（Face ID で守る）", /鍵を守る/.test(await nw.textContent("#sheet")) && !!(await nw.$("#sheet [data-pksave]")));
       check("引っ越し：写した鍵は写しの場所に残さない・端末には封をして置く", await nw.evaluate(() => navigator.clipboard.readText()) === "" && await nw.evaluate(() => { const w = JSON.parse(localStorage.getItem("jeni.me")); return !!w && !w.sk && !!w.ct; }));
@@ -700,25 +702,25 @@ async function relay(page) {
       if (process.env.SHOT) await v.screenshot({path: process.env.SHOT + "/browse-card.png"});
       const nev = store.length;
       await v.click(`#pg-${cid} [data-fav]`).catch(() => v.evaluate(() => document.querySelector("#sheet [data-fav]").click())); await wait(400);
-      check("登録せずに見てみる：記録に残す操作は、始める画面（名前の欄）へ", !!(await v.$("#sheet #st-name")) && /続けるには/.test(await v.textContent("#toast")));
+      check("登録せずに見てみる：記録に残す操作は、始める画面（使ったことは？）へ", /jeni を使ったことは/.test(await v.textContent("#sheet")) && /続けるには/.test(await v.textContent("#toast")));
       if (process.env.SHOT) await v.screenshot({path: process.env.SHOT + "/browse-need.png"});
       check("登録せずに見てみる：鍵は作られず、何も送らない", !(await v.evaluate(() => !!window.JeniLive.me)) && store.length === nev);
       const v2 = await open(V, "#card=" + cid); await wait(700);
-      check("カードのリンク（#card=）は、始める前でもそのカードが開く", !!(await v2.$(`#pg-${cid} .jc2`)) && !(await v2.$("#sheet #st-name")));
+      check("カードのリンク（#card=）は、始める前でもそのカードが開く", !!(await v2.$(`#pg-${cid} .jc2`)) && !(await v2.$("#sheet #st-name")) && !(await v2.$('#sheet [data-story="4"]')));
       await V.close(); }
     const D = await b.newContext({locale: "ja-JP"}); const d = await open(D);
-    await d.click('[data-story="3"]'); await d.click("#st-old summary"); await d.fill("#st-key", key); await d.click("[data-startkey]"); await wait(500);
+    await d.click('[data-story="3"]'); await d.click('[data-story="5"]'); await d.click("#sheet details.more summary"); await d.fill("#st-key", key); await d.click("[data-startkey]"); await wait(500);
     check("控えた鍵で続けたときは、鍵の控えの画面を出さない", !/鍵を守る/.test(await d.textContent("#sheet").catch(() => "")) && !(await d.$(".pmark .kdot")));
     check("書き出した鍵で、別の端末でも同じ人・同じ残高", await until(d, bal => __jt.S.users[__jt.me] && __jt.S.users[__jt.me].bal === bal, 10000, (await st(a)).bal));
     // ---- 参加していない人の QR（#me=）を、参加している人が読んで認める ----
-    const C = await b.newContext({locale: "ja-JP"}); const cp = await open(C); await cp.click('[data-story="3"]'); await cp.fill("#st-name", "さんにんめ"); await cp.click("[data-start]"); await wait(800);
+    const C = await b.newContext({locale: "ja-JP"}); const cp = await open(C); await cp.click('[data-story="3"]'); await cp.click('[data-story="4"]'); await cp.fill("#st-name", "さんにんめ"); await cp.click("[data-start]"); await wait(800);
     check("招待なしで始めた人にも、すぐ鍵の控えの画面", /鍵を守る/.test(await cp.textContent("#sheet"))); await cp.evaluate(() => document.querySelector("[data-keysaved]").click()); await wait(200);
     const cpk = (await st(cp)).me;
     check("招待なしで始めた人は、まだ参加していない", !(await st(cp)).member);
     { const link2 = await a.evaluate(() => { document.querySelector("[data-close]") && document.querySelector("[data-close]").click(); return null; });
       await a.evaluate(() => __jt.closeSheet()).catch(() => {}); await a.click("[data-me]"); await a.click("[data-invite]"); await wait(800);
       const inv = await a.$eval("#over [data-copy]", b => b.dataset.copy); await a.click("[data-overclose]").catch(() => {}); void link2;
-      const C3 = await b.newContext({locale: "ja-JP"}); const g3 = await open(C3); await g3.click('[data-story="3"]');
+      const C3 = await b.newContext({locale: "ja-JP"}); const g3 = await open(C3); await g3.click('[data-story="3"]'); await g3.click('[data-story="4"]');
       await g3.click("#sheet details.more summary"); await g3.fill("#st-inv", inv); await g3.fill("#st-name", "とおく"); await g3.click("[data-start]");
       check("ホーム画面のアイコンから：届いた招待のリンクを貼って始めると参加できる", await until(g3, () => __jt.S.users[__jt.me] && __jt.S.users[__jt.me].member, 12000));
       await g3.evaluate(() => { localStorage.setItem("jeni.keysaved", "true"); __jt.closeSheet(); });
@@ -727,7 +729,19 @@ async function relay(page) {
       const lo = await g3.$('#over [data-lp="logout"]'), lb = await lo.boundingBox(); await g3.mouse.move(lb.x + lb.width / 2, lb.y + lb.height / 2); await g3.mouse.down(); await wait(1300); await g3.mouse.up(); await wait(1500);
       check("出ると、始める画面に戻る（この端末に鍵はない）", await g3.evaluate(() => !localStorage.getItem("jeni.me")) && /jeni は、暗号の貝/.test(await g3.textContent("#sheet")));
       await C3.close(); }
-    { const C2 = await b.newContext({locale: "ja-JP"}); const e2 = await open(C2); await e2.click('[data-story="3"]'); await e2.fill("#st-name", "べつのばしょ"); await e2.click("[data-start]"); await wait(800);
+    // 鍵はブラウザごとにしまわれる：新しく始めると「別の人」になる場所では、始めさせずに案内する
+    { const LINE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari Line/15.2.0";
+      const Ci = await b.newContext({locale: "ja-JP", userAgent: LINE}); const pi = await open(Ci); await pi.click('[data-story="3"]'); await pi.click('[data-story="4"]'); await wait(200);
+      check("LINE などアプリの中のブラウザでは「はじめて」でも始めさせず、リンクを写して Safari で開くよう案内する", /アプリの中のブラウザ/.test(await pi.textContent("#sheet")) && !(await pi.$("[data-start]")) && !!(await pi.$("[data-copyhere]")) && !!(await pi.$('[data-story="5"]')));
+      const SAF = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
+      const Cs = await b.newContext({locale: "ja-JP", userAgent: SAF}); const ps = await open(Cs); await ps.click('[data-story="3"]'); await ps.click('[data-story="4"]'); await wait(200);
+      check("iPhone の Safari（ホーム画面のアイコンでない）では始めさせず、ホーム画面に追加してそのアイコンから始めるよう案内する", /ここ（Safari）では始めないでください/.test(await ps.textContent("#sheet")) && /ホーム画面に追加/.test(await ps.textContent("#sheet")) && !(await ps.$("[data-start]")));
+      const Ch = await b.newContext({locale: "ja-JP", userAgent: SAF}); await Ch.addInitScript(() => Object.defineProperty(navigator, "standalone", {get: () => true})); const ph = await open(Ch); await ph.click('[data-story="3"]'); await ph.click('[data-story="4"]'); await wait(200);
+      check("ホーム画面のアイコンから開いた iPhone では、ふつうに始められる", !!(await ph.$("[data-start]")) && !!(await ph.$("#st-name")));
+      await ph.click('[data-story="3"]'); await ph.click('[data-story="5"]'); await wait(150);
+      check("「使っている」を選ぶと、前の人に戻る画面（Face ID で戻すがいちばん上・鍵を作る欄はない）", /前の人に戻る/.test(await ph.textContent("#sheet")) && !!(await ph.$("#sheet > [data-pkrestore], #sheet [data-pkrestore]")) && !(await ph.$("#st-name")) && !(await ph.evaluate(() => !!JeniLive.me)));
+      await Ci.close(); await Cs.close(); await Ch.close(); }
+    { const C2 = await b.newContext({locale: "ja-JP"}); const e2 = await open(C2); await e2.click('[data-story="3"]'); await e2.click('[data-story="4"]'); await e2.fill("#st-name", "べつのばしょ"); await e2.click("[data-start]"); await wait(800);
       await e2.evaluate(() => document.querySelector("[data-keysaved]").click()); await wait(200);
       await e2.click("[data-me]"); await e2.click("#sheet details.more summary"); await e2.fill("#st-key", key0); await e2.click("[data-startkey]");
       check("まだ参加していない人も、わたしのカードから「前に使っていた人」で参加済みの鍵に戻れる", await until(e2, pk => __jt.me === pk && __jt.S.users[pk] && __jt.S.users[pk].member, 10000, (await st(a)).me));

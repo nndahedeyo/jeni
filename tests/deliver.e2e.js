@@ -37,7 +37,7 @@ async function relays(ctx) {
   try {
     const A = await b.newContext({locale: "ja-JP"}); await relays(A);
     const a = await open(A, "#genesis=" + CODE);
-    await a.click('[data-story="3"]'); await wait(200); await a.fill("#st-name", "はじめ"); await a.click("[data-start]"); await wait(1200);
+    await a.click('[data-story="3"]'); await wait(200); await a.click('[data-story="4"]'); await wait(200); await a.fill("#st-name", "はじめ"); await a.click("[data-start]"); await wait(1200);
     const me = await a.evaluate(() => __jt.me);
     check("はじまりの人として参加できた", await a.evaluate(() => !!(__jt.S.users[__jt.me] || {}).member));
     while (await a.isVisible("#sheet [data-close]")) { await a.click("#sheet [data-close]"); await wait(300); }
