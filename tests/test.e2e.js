@@ -736,20 +736,24 @@ async function routeMB(p) {
       await p.fill("#st-name", "ためし"); await p.click("[data-start]"); await p.waitForTimeout(200);
       check(tag + " 始めると、すぐ鍵を守る画面（パスキー・見本の鍵と注意）", !!(await p.$("[data-pksave]")) && /鍵を守る/.test(await p.textContent("#sheet")) && /見本の鍵/.test(await p.textContent("#sheet")) && /人に見せない/.test(await p.textContent("#sheet")));
       await p.click("[data-pksave]"); await p.waitForTimeout(150); check(tag + " パスキーで守る（見本）で閉じる", await p.evaluate(() => document.getElementById("sheet").hidden)); }
-    {   // 裏の QR：裏を開くと画像になり、長押しで保存・コピー。リンクを送るも裏に
+    {   // 裏の QR：裏を開くと画像になり、「QRをコピー」「送る」（QR の画像とリンク）
       await p.evaluate(() => { __jt.closeSheet(); __jt.me = __jt.P.kenji.pk; __jt.home(); });
       const cid = await p.evaluate(() => Object.values(__jt.S.cards).find(c => !c.hidden && !c.circle).id);
       await p.evaluate(id => __jt.detail(id), cid); await p.waitForTimeout(300);
       check(tag + " 裏の QR：表のままでは画像にしない（軽いまま）・カードの下に別の「送る」はない", await p.evaluate(id => !document.querySelector(`#pg-${id} .qr img`) && !document.querySelector(`#pg-${id} .sendl`), cid));
       await p.evaluate(id => document.querySelector(`#pg-${id} .mark[data-flip]`).click(), cid);
-      check(tag + " 裏の QR：裏を開くと画像になる（長押しで保存・コピー）と案内・リンクを送る", await p.waitForFunction(id => { const i = document.querySelector(`#pg-${id} .qr img`); return i && /^data:image\/png/.test(i.src) && i.naturalWidth === 720 && getComputedStyle(i).webkitTouchCallout !== "none"; }, cid, {timeout: 5000}).then(() => true, () => false) && /長押しで保存・コピー/.test(await p.textContent(`#pg-${cid} .back`)) && !!(await p.$(`#pg-${cid} .back [data-shareurl$="#card=${cid}"]`)));
-      await p.evaluate(() => { window.__shared = null; navigator.share = d => { window.__shared = d; return Promise.resolve(); }; });
-      await p.evaluate(id => document.querySelector(`#pg-${id} .back [data-shareurl]`).click(), cid);
-      check(tag + " 裏の QR：「リンクを送る」でカードのリンクを共有し、裏のまま", await p.evaluate(id => window.__shared && window.__shared.url.endsWith("#card=" + id) && document.querySelector(`#pg-${id} .jc2`).classList.contains("on"), cid));
+      check(tag + " 裏の QR：裏を開くと画像になり、裏に「QRをコピー」「送る」", await p.waitForFunction(id => { const i = document.querySelector(`#pg-${id} .qr img`); return i && /^blob:/.test(i.src) && i.naturalWidth === 720; }, cid, {timeout: 5000}).then(() => true, () => false) && !!(await p.$(`#pg-${cid} .back [data-qrcopy$="#card=${cid}"]`)) && !!(await p.$(`#pg-${cid} .back [data-shareurl$="#card=${cid}"]`)));
+      await p.evaluate(() => { window.__clip = null; window.__shared = null;
+        navigator.clipboard.write = items => { window.__clip = items; return Promise.resolve(); };
+        navigator.canShare = d => !!(d && d.files); navigator.share = d => { window.__shared = d; return Promise.resolve(); }; });
+      await p.evaluate(id => document.querySelector(`#pg-${id} .back [data-qrcopy]`).click(), cid); await p.waitForTimeout(200);
+      check(tag + " 裏の QR：「QRをコピー」で QR の画像（PNG）をコピー（押したその場で渡す）・裏のまま", await p.evaluate(id => window.__clip && window.__clip[0].types.includes("image/png") && document.querySelector(`#pg-${id} .jc2`).classList.contains("on"), cid) && /QR をコピーしました/.test(await p.textContent("#toast")));
+      await p.evaluate(id => document.querySelector(`#pg-${id} .back [data-shareurl]`).click(), cid); await p.waitForTimeout(150);
+      check(tag + " 裏の QR：「送る」で QR の画像とリンクをいっしょに（写真に保存・LINE・メッセージ）", await p.evaluate(id => { const d = window.__shared; return d && d.files && d.files[0].type === "image/png" && d.files[0].name === "jeni-qr.png" && d.text.endsWith("#card=" + id); }, cid));
       await p.evaluate(id => document.querySelector(`#pg-${id} .back .bt`).click(), cid);
       check(tag + " 裏の QR：ほかのところを押すと表にもどる", await p.evaluate(id => !document.querySelector(`#pg-${id} .jc2`).classList.contains("on"), cid));
       await p.evaluate(() => __jt.closeSheet()); await p.click("[data-me]"); await p.waitForTimeout(200); await p.evaluate(() => document.querySelector("#dcard .mark[data-flip]").click());
-      check(tag + " 裏の QR：プロフィールの裏も画像になり、リンクを送る（#me）", await p.waitForFunction(() => { const i = document.querySelector("#dcard .qr img"); return i && /^data:image\/png/.test(i.src); }, null, {timeout: 5000}).then(() => true, () => false) && !!(await p.$('#dcard [data-shareurl*="#me="]')));
+      check(tag + " 裏の QR：プロフィールの裏も画像になり、QRをコピー・送る（#me）", await p.waitForFunction(() => { const i = document.querySelector("#dcard .qr img"); return i && /^blob:/.test(i.src); }, null, {timeout: 5000}).then(() => true, () => false) && !!(await p.$('#dcard [data-qrcopy*="#me="]')) && !!(await p.$('#dcard [data-shareurl*="#me="]')));
       await p.evaluate(() => __jt.closeSheet());
     }
     check(tag + " エラーなし", errs.length === 0); if (errs.length) console.log(errs);

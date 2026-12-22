@@ -420,7 +420,8 @@ button.link{border:0;background:none;color:var(--leaf);text-decoration:underline
 .jc2 .qr svg{width:100%;height:100%;display:block}
 .jc2 .qr img{width:100%;height:100%;display:block;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 .jc2 .bsend{align-self:flex-start;display:inline-flex;align-items:center;gap:1cqw;border:1px solid #cbbf9f;background:#fffdf6;color:#1f1b14;border-radius:999px;font:700 3.2cqw/1 system-ui,sans-serif;padding:1.6cqw 3cqw;cursor:pointer}
-.jc2 .bsend svg{width:3.6cqw;height:3.6cqw}.jc2 .wback .bsend.pq{position:absolute;left:5cqw;top:43cqw;width:33cqw;justify-content:center}
+.jc2 .bsend svg{width:3.6cqw;height:3.6cqw}.jc2 .bbtn{display:flex;flex-wrap:wrap;gap:1.4cqw}
+.jc2 .wback .bbtn.pq{position:absolute;left:5cqw;top:42cqw;width:33cqw;flex-direction:column}.jc2 .wback .bbtn.pq .bsend{justify-content:center;align-self:stretch}
 .jc2 .bk{position:absolute;left:55cqw;right:6cqw;top:7.5cqw;bottom:7cqw;display:flex;flex-direction:column;gap:1.6cqw;color:#1f1b14}
 .jc2 .bk .no{font-size:3.2cqw;color:#7a705d;letter-spacing:.1em}
 .jc2 .bk .bt{font-size:4.6cqw;font-weight:700;line-height:1.35}
@@ -652,10 +653,16 @@ function qrPng(text, title) {
   });
 }
 const QRIMG = new Map();
-async function qrImg(card) {   // 裏の QR を画像に（長押しで保存・コピー）
-  const box = card.querySelector(".qr[data-qr]"); if (!box || box.querySelector("img")) return;
-  const url = box.dataset.qr, src = QRIMG.get(url) || await qrPng(url, ""); if (!src) return; QRIMG.set(url, src);
-  box.innerHTML = `<img src="${src}" alt="QR">`;
+async function qrImg(card) {   // 裏を開いたとき：QR を画像（PNG）にして、すぐ使えるように用意しておく（コピー・送るは押したその場で渡さないと、iPhone が断るため）
+  const box = card.querySelector(".qr[data-qr]"); if (!box) return; const url = box.dataset.qr;
+  let q = QRIMG.get(url);
+  if (!q) { const d = await qrPng(url, ""); if (!d) return; const blob = await (await fetch(d)).blob(); q = {blob, src: URL.createObjectURL(blob), file: new File([blob], "jeni-qr.png", {type: "image/png"})}; QRIMG.set(url, q); }
+  if (!box.querySelector("img")) box.innerHTML = `<img src="${q.src}" alt="QR">`;
+}
+function qrCopy(url) {   // QR の画像をコピー（メッセージに貼れる）。押したその場で渡す
+  const q = QRIMG.get(url);
+  if (!q || !navigator.clipboard || !navigator.clipboard.write || !window.ClipboardItem) return toast("この端末では画像をコピーできません。「送る」から保存・送ってください");
+  navigator.clipboard.write([new ClipboardItem({"image/png": q.blob})]).then(() => toast("QR をコピーしました。メッセージに貼ってください"), () => toast("コピーできませんでした。「送る」から保存・送ってください"));
 }
 function qrSvg(text, cls = "") {
   const M = makeQR(text), n = M.length, q = 2, W = n + q * 2;
@@ -784,7 +791,7 @@ function cardHtml(c, held) {
       <button type="button" class="mark" data-flip aria-label="このカードの裏（QR）">${gmark(100, {line: true, halo: true})}</button></div>`;
   const back = `<div class="face back" data-ink="d"><div class="paper" style="background:radial-gradient(120% 90% at 85% 10%,#fffdf7,#efe7d6)"></div>${gfield(.6)}
       <div class="qr" data-qr="${BASE}#card=${c.id}">${qrSvg(`${BASE}#card=${c.id}`)}</div>
-      <div class="bk"><div class="bt">${esc(c.title || "その場のカード")}</div><div class="how">読むと、このカードが開きます。QR を<b>長押し</b>で保存・コピー</div><button type="button" class="bsend" data-shareurl="${BASE}#card=${c.id}" data-sharetitle="${esc(c.title || "その場のカード")}">${icon("up")}リンクを送る</button>
+      <div class="bk"><div class="bt">${esc(c.title || "その場のカード")}</div><div class="how">読むと、このカードが開きます</div><div class="bbtn"><button type="button" class="bsend" data-qrcopy="${BASE}#card=${c.id}">QRをコピー</button><button type="button" class="bsend" data-shareurl="${BASE}#card=${c.id}" data-sharetitle="${esc(c.title || "その場のカード")}">${icon("up")}送る</button></div>
         <dl><dt>作った人</dt><dd>${esc(nameOf(c.by))}</dd><dt>署名</dt><dd>${c.by.slice(0, 4)}…${c.id.slice(-4)}</dd></dl></div></div>`;
   return `<div class="jc2${held ? " held" : ""}"><div class="in">${front}${back}</div></div>`;
 }
@@ -1600,9 +1607,9 @@ function meCard(edit = false) {
         <div class="txt"><div class="k">${u.member ? esc(line) : "まだ参加していません"}</div><div class="t">${esc(nameOf(me))}</div><div class="by">${u.member ? `認めた人 ${u.vouched.length} / ${RULE.vmax(u)}` : "裏のQRを読んでもらうと参加できます"}</div></div>
         <button type="button" class="mark" data-flip aria-label="裏返す（QR）">${gmark(100, {line: true, halo: true})}</button></div>
       <div class="face back wback" data-ink="d"><div class="paper" style="background:radial-gradient(120% 90% at 85% 10%,#fffdf7,#efe7d6)"></div>${gfield(.6)}
-        <div class="qr" data-qr="${BASE}#me=${me}">${qrSvg(`${BASE}#me=${me}`)}</div><button type="button" class="bsend pq" data-shareurl="${BASE}#me=${me}" data-sharetitle="${esc(nameOf(me))}">${icon("up")}リンクを送る</button>
+        <div class="qr" data-qr="${BASE}#me=${me}">${qrSvg(`${BASE}#me=${me}`)}</div><div class="bbtn pq"><button type="button" class="bsend" data-qrcopy="${BASE}#me=${me}">QRをコピー</button><button type="button" class="bsend" data-shareurl="${BASE}#me=${me}" data-sharetitle="${esc(nameOf(me))}">${icon("up")}送る</button></div>
         <div class="bk"><div class="no">jeni プロフィール</div><div class="bt">${esc(nameOf(me))}</div>
-          <div class="how">${u.member ? "読んだ人は、あなたを友達にできます" : "参加している人にこのQRを読んでもらうと、参加できます"}。QR を<b>長押し</b>で保存・コピー</div>
+          <div class="how">${u.member ? "読んだ人は、あなたを友達にできます" : "参加している人にこのQRを読んでもらうと、参加できます"}</div>
           <div class="wal" aria-label="ウォレット（開発中）"><div class="wh">${icon("wallet")}ウォレット<span>開発中</span></div><div class="wb"><button type="button" data-wallet>${icon("down")}受け取る</button><button type="button" data-wallet>${icon("up")}送る</button></div></div></div></div>
     </div></div>
     <p class="fline">印を押すと裏のQR。読まれても jeni は動きません。${u.member ? "認めてあげられるのは" + RULE.vmax(u) + "人まで。" : ""}</p>
@@ -2448,7 +2455,7 @@ document.addEventListener("click", e => {
     <p class="sub" style="line-height:1.8">安全を最優先に作るため、いまは使えません。<br>一緒に作ってくれる開発者を募集しています：<b>github.com/nndahedeyo/jeni</b></p>
     <p class="sub" style="font-size:12px">${icon("lock")} jeni がシードフレーズや秘密の鍵をたずねることはありません。たずねてくる人や画面は、にせものです。</p>`);
   if (q("[data-flip]")) { const d = q(".jc2") || $("dcard"); if (d) { d.classList.toggle("on"); if (d.classList.contains("on")) qrImg(d); } return; }
-  if ((b = q(".jc2.on")) && !q(".mark") && !q("[data-shareurl]")) { b.classList.remove("on"); return; }
+  if ((b = q(".jc2.on")) && !q(".mark") && !q("[data-shareurl],[data-qrcopy]")) { b.classList.remove("on"); return; }
   if ((b = q("[data-cplay]"))) return cplay(b.dataset.cplay);
   if ((b = q("[data-rec]"))) return recSheet(b.dataset.rec);
   if ((b = q("[data-fav]"))) { const id = b.dataset.fav, f = favOf(); if (f[id]) delete f[id]; else f[id] = clock; refreshPage(id); return toast(f[id] ? "お気に入りに入れました（あなただけに見えます）" : "お気に入りから外しました"); }
@@ -2560,7 +2567,9 @@ document.addEventListener("click", e => {
   if (q("[data-keycopy]")) { try { navigator.clipboard.writeText(LV.me.sk).then(() => toast("写しました。パスワード管理アプリなどに貼って保存してください"), () => toast("写せませんでした。長押しで選んで写してください")); } catch (x) { toast("長押しで選んで写してください"); } return; }
   if (q("[data-keysaved]")) { LV.store.set("jeni.keysaved", true); closeSheet(); home(); return toast("控えを取りました。大切に保管してください"); }
   if (q("[data-install]")) { if (INSTALL) { INSTALL.prompt(); INSTALL = null; } return; }
-  if ((b = q("[data-shareurl]"))) { const url = b.dataset.shareurl, title = b.dataset.sharetitle;
+  if ((b = q("[data-qrcopy]"))) return qrCopy(b.dataset.qrcopy);
+  if ((b = q("[data-shareurl]"))) { const url = b.dataset.shareurl, title = b.dataset.sharetitle, qi = QRIMG.get(url);
+    if (navigator.share && qi && navigator.canShare && navigator.canShare({files: [qi.file]})) { navigator.share({files: [qi.file], title, text: `${title}\n${url}`}).catch(() => {}); return; }   // QR の画像とリンクをいっしょに（写真に保存・LINE・メッセージ）
     if (navigator.share) { navigator.share({title, text: title, url}).catch(e => { if (!e || e.name !== "AbortError") { try { navigator.clipboard.writeText(url).then(() => toast("コピーしました。メッセージに貼ってください"), () => toast("リンクを長押しでコピーしてください")); } catch (x) {} } }); return; }
     try { navigator.clipboard.writeText(url).then(() => toast("コピーしました。メッセージに貼ってください"), () => toast("リンクを長押しでコピーしてください")); } catch (x) { toast("リンクを長押しでコピーしてください"); } return; }
   if ((b = q("[data-copy]"))) { try { navigator.clipboard.writeText(b.dataset.copy).then(() => toast("コピーしました"), () => toast("長押しで選んでコピーしてください")); } catch (x) { toast("長押しで選んでコピーしてください"); } return; }
