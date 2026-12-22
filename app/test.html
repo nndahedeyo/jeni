@@ -82,6 +82,9 @@ body.lite .mods,body.lite .menu [data-f]:not([data-f="all"]):not([data-f="people
 .cap{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute);padding:0 4px}
 .notice{background:var(--leaf-soft);color:var(--ink);border-radius:14px;padding:10px 14px;font-size:13px;display:flex;gap:10px;align-items:center}
 .notice b{color:var(--leaf)}
+.sendl{justify-self:start;display:inline-flex;align-items:center;gap:4px;font-size:13px}.sendl svg{width:16px;height:16px}
+.selt{word-break:break-all;font-size:11px;-webkit-user-select:all;user-select:all;margin:0}
+.sendq img{display:block;width:100%;max-width:280px;aspect-ratio:1/1.111;margin:0 auto;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 
 /* 一覧：小さな行 */
 .list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -1893,6 +1896,27 @@ const gmark = (w, {frame = false, sw = 2.4, line = false, halo = false} = {}) =>
 };
 const gfield = (k = 1) => `<svg class="gfield" viewBox="0 0 ${PHI} 1" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-linecap="round">
   <path d="${G}" stroke="#000" stroke-opacity="${.16 * k}" stroke-width="2.6"/><path d="${G}" stroke="#fff" stroke-opacity="${.32 * k}" stroke-width="1"/></g></svg>`;
+// 送る：カード・プロフィールのリンクと QR を、メッセージで送れる形に（QR は画像にして、長押しで保存・コピーできる）
+function qrPng(text, title) {
+  return new Promise(ok => {
+    const svg = qrSvg(text).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" '), img = new Image();
+    img.onload = () => { const W = 720, H = title ? 800 : 720, cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.drawImage(img, 60, 60, 600, 600);
+      if (title) { g.fillStyle = "#1a1608"; g.font = "600 34px system-ui,-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif"; g.textAlign = "center"; let t = title; while (g.measureText(t).width > 640 && t.length > 1) t = t.slice(0, -2) + "…"; g.fillText(t, W / 2, 728); g.font = "26px system-ui,sans-serif"; g.fillStyle = "#6b6450"; g.fillText("jeni", W / 2, 772); }
+      ok(cv.toDataURL("image/png")); };
+    img.onerror = () => ok(""); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  });
+}
+async function sendSheet(v) {
+  const [k, id] = v.split(":"), isCard = k === "card", c = isCard && S.cards[id];
+  if (isCard && !c) return; const url = `${BASE}#${isCard ? "card" : "me"}=${id}`, title = isCard ? (c.title || "その場のカード") : nameOf(id) + " さんのプロフィール";
+  openOver(`<h2 class="rh">${isCard ? "このカードを送る" : "プロフィールを送る"}</h2>
+    <div class="qrbox sendq"><img id="sendq" alt="QR（${esc(title)}）"></div>
+    <p class="sub" style="font-size:12px;margin:0">QR は長押しで、写真に保存・コピーできます。読むと${isCard ? "このカード" : "このプロフィール"}が開きます（jeni は動きません）。</p>
+    <p class="sub selt">${esc(url)}</p>
+    <div class="row2"><button type="button" class="pill go" data-shareurl="${esc(url)}" data-sharetitle="${esc(title)}">${icon("up")}送る</button><button type="button" class="pill" data-copy="${esc(url)}">リンクをコピー</button></div>`);
+  const src = await qrPng(url, title), im = $("sendq"); if (im && src) im.src = src;
+}
 function qrSvg(text, cls = "") {
   const M = makeQR(text), n = M.length, q = 2, W = n + q * 2;
   let r = ""; M.forEach((row, y) => row.forEach((d, x) => { if (d) r += `M${x + q},${y + q}h1v1h-1z`; }));
@@ -2203,6 +2227,7 @@ function pageHtml(c) {
     ${cardHtml(c, my.length > 0)}
     <div class="acts2"><button type="button" class="who" data-person="${c.by}" aria-label="${esc(nameOf(c.by))} さんのカード">${avatar(c.by)}<span>${isMe ? "わたし" : esc(nameOf(c.by))}</span></button>${tip}${main}</div>
     <div class="basic"><div class="bl">${basic.map(x => `<span>${x}</span>`).join("")}</div>
+      <button type="button" class="link sendl" data-sendcard="card:${c.id}">${icon("up")}このカードを送る（リンク・QR）</button>
       ${isMe ? "" : `<p class="fline">${flowLine(c)}</p>`}
       ${my.length ? `<div class="minor"><span>持っている ${my.length}</span>${my[0].vis !== "lock" ? `<span>・</span><button type="button" class="link" data-vis="${c.id}">見せ方：${VIS[my[0].vis || "show"]}</button>` : `<span>・${VIS.lock}</span>`}</div>` : ""}</div>
     ${recv ? `<div class="recv">${recv}</div>` : ""}
@@ -2417,6 +2442,7 @@ function personCard(pk) {
       </div></div></div>
     ${mu.member && u.member && !iFriend ? `<div class="acts2"><button type="button" class="pill go" data-friend="${pk}">友達になる</button></div>` : ""}
     <p class="fline">${mutual ? "カードの右下から、2人だけで電話・ビデオ通話・会話（鍵つき）と、贈り物。" : iFriend ? "相手もあなたを友達にすると、2人で話せる・通話できるようになります。" : "お互いに友達になると、2人で話せる・通話できるようになります。知らない人からいきなり話しかけられないように。"}</p>
+    <button type="button" class="link sendl" data-sendcard="me:${pk}">${icon("up")}このプロフィールを送る（リンク・QR）</button>
     ${chainNote(pk, false)}${snsBox(pk, false)}
     <section class="box"><h3>${esc(nameOf(pk))} さんのカード ${theirs.length}</h3>${theirs.map(c => `<button type="button" class="mini" data-detail="${c.id}">${icon(kindIcon(c.kind))}<span>${esc(c.title)}</span><small>${c.price ? c.price + " jeni" : "無料"}</small></button>`).join("") || `<p class="sub">まだありません</p>`}</section>
     ${iFriend ? `<button type="button" class="link" data-unfriend="${pk}" style="justify-self:start;color:var(--mute);font-size:12px">友達をやめる</button>` : ""}`);
@@ -2842,6 +2868,7 @@ function meCard(edit = false) {
           <div class="wal" aria-label="ウォレット（開発中）"><div class="wh">${icon("wallet")}ウォレット<span>開発中</span></div><div class="wb"><button type="button" data-wallet>${icon("down")}受け取る</button><button type="button" data-wallet>${icon("up")}送る</button></div></div></div></div>
     </div></div>
     <p class="fline">印を押すと裏のQR。読まれても jeni は動きません。${u.member ? "認めてあげられるのは" + RULE.vmax(u) + "人まで。" : ""}</p>
+    <button type="button" class="link sendl" data-sendcard="me:${me}">${icon("up")}プロフィールを送る（リンク・QR）</button>
     ${u.member && !edit ? `<div class="row2"><button type="button" class="big ghost" data-editme>編集する</button><button type="button" class="big ghost" data-invite ${u.vouched.length + u.invites.filter(x => !x.used && x.until >= clock).length >= RULE.vmax(u) ? "disabled" : ""}>招待する（あと${Math.max(0, RULE.vmax(u) - u.vouched.length - u.invites.filter(x => !x.used && x.until >= clock).length)}人）</button></div>` : ""}
     ${!edit ? chainNote(me, true) + snsBox(me, true) : ""}
     ${u.member ? `<section class="box"><h3>記録の控え</h3>
@@ -3796,6 +3823,10 @@ document.addEventListener("click", e => {
   if (q("[data-keycopy]")) { try { navigator.clipboard.writeText(LV.me.sk).then(() => toast("写しました。パスワード管理アプリなどに貼って保存してください"), () => toast("写せませんでした。長押しで選んで写してください")); } catch (x) { toast("長押しで選んで写してください"); } return; }
   if (q("[data-keysaved]")) { LV.store.set("jeni.keysaved", true); closeSheet(); home(); return toast("控えを取りました。大切に保管してください"); }
   if (q("[data-install]")) { if (INSTALL) { INSTALL.prompt(); INSTALL = null; } return; }
+  if ((b = q("[data-sendcard]"))) return sendSheet(b.dataset.sendcard);
+  if ((b = q("[data-shareurl]"))) { const url = b.dataset.shareurl, title = b.dataset.sharetitle;
+    if (navigator.share) { navigator.share({title, text: title, url}).catch(e => { if (!e || e.name !== "AbortError") { try { navigator.clipboard.writeText(url).then(() => toast("コピーしました。メッセージに貼ってください"), () => toast("リンクを長押しでコピーしてください")); } catch (x) {} } }); return; }
+    try { navigator.clipboard.writeText(url).then(() => toast("コピーしました。メッセージに貼ってください"), () => toast("リンクを長押しでコピーしてください")); } catch (x) { toast("リンクを長押しでコピーしてください"); } return; }
   if ((b = q("[data-copy]"))) { try { navigator.clipboard.writeText(b.dataset.copy).then(() => toast("コピーしました"), () => toast("長押しで選んでコピーしてください")); } catch (x) { toast("長押しで選んでコピーしてください"); } return; }
   if ((b = q("[data-joinas]"))) { const id = b.dataset.joinas, by = me; closeOver(); me = AS("yuzu"); emit(me, {t: "join", invite: id, by, code: INV[id]}); if (U().member) { home(); return joined(); } return toast("参加できませんでした"); }
   if (q("[data-anchor]")) { const a = anchorNow(); toast(a ? `${a.day}日目の要約を刻みました（見本：本物では OpenTimestamps を通してビットコインへ）` : "新しい記録がありません"); return meCard(); }

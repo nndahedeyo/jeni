@@ -736,6 +736,17 @@ async function routeMB(p) {
       await p.fill("#st-name", "ためし"); await p.click("[data-start]"); await p.waitForTimeout(200);
       check(tag + " 始めると、すぐ鍵を守る画面（パスキー・見本の鍵と注意）", !!(await p.$("[data-pksave]")) && /鍵を守る/.test(await p.textContent("#sheet")) && /見本の鍵/.test(await p.textContent("#sheet")) && /人に見せない/.test(await p.textContent("#sheet")));
       await p.click("[data-pksave]"); await p.waitForTimeout(150); check(tag + " パスキーで守る（見本）で閉じる", await p.evaluate(() => document.getElementById("sheet").hidden)); }
+    {   // 送る：カード・プロフィールのリンクと QR を、メッセージで送れる形に
+      await p.evaluate(() => { __jt.closeSheet(); __jt.me = __jt.P.kenji.pk; __jt.home(); });
+      const cid = await p.evaluate(() => Object.values(__jt.S.cards).find(c => !c.hidden && !c.circle).id);
+      await p.evaluate(id => __jt.detail(id), cid); await p.waitForTimeout(300);
+      await p.click(`#pg-${cid} [data-sendcard]`);
+      check(tag + " 送る：カードの下の「このカードを送る」で、QR の画像（長押しで保存・コピー）とリンク・送る・リンクをコピー", await p.waitForFunction(() => { const i = document.getElementById("sendq"); return i && /^data:image\/png/.test(i.src) && i.naturalWidth === 720; }, null, {timeout: 5000}).then(() => true, () => false) && (await p.textContent("#over")).includes("#card=" + cid) && !!(await p.$("#over [data-shareurl]")) && !!(await p.$(`#over [data-copy$="#card=${cid}"]`)));
+      await p.evaluate(() => { const o = document.querySelector("#over [data-overclose]"); if (o) o.click(); __jt.closeSheet(); });
+      await p.click("[data-me]"); await p.waitForTimeout(200); await p.click('#sheet [data-sendcard^="me:"]');
+      check(tag + " 送る：プロフィールからも送れる（#me のリンクと QR）", await p.waitForFunction(() => { const i = document.getElementById("sendq"); return i && /^data:image\/png/.test(i.src); }, null, {timeout: 5000}).then(() => true, () => false) && /#me=/.test(await p.textContent("#over .selt")));
+      await p.evaluate(() => { const o = document.querySelector("#over [data-overclose]"); if (o) o.click(); __jt.closeSheet(); });
+    }
     check(tag + " エラーなし", errs.length === 0); if (errs.length) console.log(errs);
     await p.close();
   }
