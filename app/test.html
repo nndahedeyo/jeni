@@ -82,9 +82,7 @@ body.lite .mods,body.lite .menu [data-f]:not([data-f="all"]):not([data-f="people
 .cap{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--mute);padding:0 4px}
 .notice{background:var(--leaf-soft);color:var(--ink);border-radius:14px;padding:10px 14px;font-size:13px;display:flex;gap:10px;align-items:center}
 .notice b{color:var(--leaf)}
-.sendl{justify-self:start;display:inline-flex;align-items:center;gap:4px;font-size:13px}.sendl svg{width:16px;height:16px}
-.selt{word-break:break-all;font-size:11px;-webkit-user-select:all;user-select:all;margin:0}
-.sendq img{display:block;width:100%;max-width:280px;aspect-ratio:1/1.111;margin:0 auto;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+
 
 /* 一覧：小さな行 */
 .list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -420,6 +418,9 @@ button.link{border:0;background:none;color:var(--leaf);text-decoration:underline
 @keyframes glow{0%,100%{filter:drop-shadow(0 0 .3cqw rgba(226,182,78,.35))}50%{filter:drop-shadow(0 0 1.8cqw rgba(226,182,78,1))}}
 .jc2 .qr{position:absolute;left:6cqw;top:50%;transform:translateY(-50%);width:44cqw;height:44cqw}
 .jc2 .qr svg{width:100%;height:100%;display:block}
+.jc2 .qr img{width:100%;height:100%;display:block;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+.jc2 .bsend{align-self:flex-start;display:inline-flex;align-items:center;gap:1cqw;border:1px solid #cbbf9f;background:#fffdf6;color:#1f1b14;border-radius:999px;font:700 3.2cqw/1 system-ui,sans-serif;padding:1.6cqw 3cqw;cursor:pointer}
+.jc2 .bsend svg{width:3.6cqw;height:3.6cqw}.jc2 .wback .bsend.pq{position:absolute;left:5cqw;top:43cqw;width:33cqw;justify-content:center}
 .jc2 .bk{position:absolute;left:55cqw;right:6cqw;top:7.5cqw;bottom:7cqw;display:flex;flex-direction:column;gap:1.6cqw;color:#1f1b14}
 .jc2 .bk .no{font-size:3.2cqw;color:#7a705d;letter-spacing:.1em}
 .jc2 .bk .bt{font-size:4.6cqw;font-weight:700;line-height:1.35}
@@ -1896,7 +1897,7 @@ const gmark = (w, {frame = false, sw = 2.4, line = false, halo = false} = {}) =>
 };
 const gfield = (k = 1) => `<svg class="gfield" viewBox="0 0 ${PHI} 1" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke-linecap="round">
   <path d="${G}" stroke="#000" stroke-opacity="${.16 * k}" stroke-width="2.6"/><path d="${G}" stroke="#fff" stroke-opacity="${.32 * k}" stroke-width="1"/></g></svg>`;
-// 送る：カード・プロフィールのリンクと QR を、メッセージで送れる形に（QR は画像にして、長押しで保存・コピーできる）
+// 裏の QR：裏を開いたときに画像にして、長押しで保存・コピーできるように（一覧ぜんぶを画像にすると重いので、開いたときだけ）
 function qrPng(text, title) {
   return new Promise(ok => {
     const svg = qrSvg(text).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" '), img = new Image();
@@ -1907,15 +1908,11 @@ function qrPng(text, title) {
     img.onerror = () => ok(""); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
   });
 }
-async function sendSheet(v) {
-  const [k, id] = v.split(":"), isCard = k === "card", c = isCard && S.cards[id];
-  if (isCard && !c) return; const url = `${BASE}#${isCard ? "card" : "me"}=${id}`, title = isCard ? (c.title || "その場のカード") : nameOf(id) + " さんのプロフィール";
-  openOver(`<h2 class="rh">${isCard ? "このカードを送る" : "プロフィールを送る"}</h2>
-    <div class="qrbox sendq"><img id="sendq" alt="QR（${esc(title)}）"></div>
-    <p class="sub" style="font-size:12px;margin:0">QR は長押しで、写真に保存・コピーできます。読むと${isCard ? "このカード" : "このプロフィール"}が開きます（jeni は動きません）。</p>
-    <p class="sub selt">${esc(url)}</p>
-    <div class="row2"><button type="button" class="pill go" data-shareurl="${esc(url)}" data-sharetitle="${esc(title)}">${icon("up")}送る</button><button type="button" class="pill" data-copy="${esc(url)}">リンクをコピー</button></div>`);
-  const src = await qrPng(url, title), im = $("sendq"); if (im && src) im.src = src;
+const QRIMG = new Map();
+async function qrImg(card) {   // 裏の QR を画像に（長押しで保存・コピー）
+  const box = card.querySelector(".qr[data-qr]"); if (!box || box.querySelector("img")) return;
+  const url = box.dataset.qr, src = QRIMG.get(url) || await qrPng(url, ""); if (!src) return; QRIMG.set(url, src);
+  box.innerHTML = `<img src="${src}" alt="QR">`;
 }
 function qrSvg(text, cls = "") {
   const M = makeQR(text), n = M.length, q = 2, W = n + q * 2;
@@ -2043,8 +2040,8 @@ function cardHtml(c, held) {
         <div class="cbw"><span class="ctime" id="ct-${au}"></span><div class="cbar" data-seek="${au}"><i id="cbar-${au}"></i></div><span class="ctime cr" id="ctr-${au}"></span></div>` : ""}
       <button type="button" class="mark" data-flip aria-label="このカードの裏（QR）">${gmark(100, {line: true, halo: true})}</button></div>`;
   const back = `<div class="face back" data-ink="d"><div class="paper" style="background:radial-gradient(120% 90% at 85% 10%,#fffdf7,#efe7d6)"></div>${gfield(.6)}
-      <div class="qr">${qrSvg(`${BASE}#card=${c.id}`)}</div>
-      <div class="bk"><div class="bt">${esc(c.title || "その場のカード")}</div><div class="how">読むと、このカードが開きます</div>
+      <div class="qr" data-qr="${BASE}#card=${c.id}">${qrSvg(`${BASE}#card=${c.id}`)}</div>
+      <div class="bk"><div class="bt">${esc(c.title || "その場のカード")}</div><div class="how">読むと、このカードが開きます。QR を<b>長押し</b>で保存・コピー</div><button type="button" class="bsend" data-shareurl="${BASE}#card=${c.id}" data-sharetitle="${esc(c.title || "その場のカード")}">${icon("up")}リンクを送る</button>
         <dl><dt>作った人</dt><dd>${esc(nameOf(c.by))}</dd><dt>署名</dt><dd>${c.by.slice(0, 4)}…${c.id.slice(-4)}</dd></dl></div></div>`;
   return `<div class="jc2${held ? " held" : ""}"><div class="in">${front}${back}</div></div>`;
 }
@@ -2227,7 +2224,6 @@ function pageHtml(c) {
     ${cardHtml(c, my.length > 0)}
     <div class="acts2"><button type="button" class="who" data-person="${c.by}" aria-label="${esc(nameOf(c.by))} さんのカード">${avatar(c.by)}<span>${isMe ? "わたし" : esc(nameOf(c.by))}</span></button>${tip}${main}</div>
     <div class="basic"><div class="bl">${basic.map(x => `<span>${x}</span>`).join("")}</div>
-      <button type="button" class="link sendl" data-sendcard="card:${c.id}">${icon("up")}このカードを送る（リンク・QR）</button>
       ${isMe ? "" : `<p class="fline">${flowLine(c)}</p>`}
       ${my.length ? `<div class="minor"><span>持っている ${my.length}</span>${my[0].vis !== "lock" ? `<span>・</span><button type="button" class="link" data-vis="${c.id}">見せ方：${VIS[my[0].vis || "show"]}</button>` : `<span>・${VIS.lock}</span>`}</div>` : ""}</div>
     ${recv ? `<div class="recv">${recv}</div>` : ""}
@@ -2442,7 +2438,6 @@ function personCard(pk) {
       </div></div></div>
     ${mu.member && u.member && !iFriend ? `<div class="acts2"><button type="button" class="pill go" data-friend="${pk}">友達になる</button></div>` : ""}
     <p class="fline">${mutual ? "カードの右下から、2人だけで電話・ビデオ通話・会話（鍵つき）と、贈り物。" : iFriend ? "相手もあなたを友達にすると、2人で話せる・通話できるようになります。" : "お互いに友達になると、2人で話せる・通話できるようになります。知らない人からいきなり話しかけられないように。"}</p>
-    <button type="button" class="link sendl" data-sendcard="me:${pk}">${icon("up")}このプロフィールを送る（リンク・QR）</button>
     ${chainNote(pk, false)}${snsBox(pk, false)}
     <section class="box"><h3>${esc(nameOf(pk))} さんのカード ${theirs.length}</h3>${theirs.map(c => `<button type="button" class="mini" data-detail="${c.id}">${icon(kindIcon(c.kind))}<span>${esc(c.title)}</span><small>${c.price ? c.price + " jeni" : "無料"}</small></button>`).join("") || `<p class="sub">まだありません</p>`}</section>
     ${iFriend ? `<button type="button" class="link" data-unfriend="${pk}" style="justify-self:start;color:var(--mute);font-size:12px">友達をやめる</button>` : ""}`);
@@ -2862,13 +2857,12 @@ function meCard(edit = false) {
         <div class="txt"><div class="k">${u.member ? esc(line) : "まだ参加していません"}</div><div class="t">${esc(nameOf(me))}</div><div class="by">${u.member ? `認めた人 ${u.vouched.length} / ${RULE.vmax(u)}` : "裏のQRを読んでもらうと参加できます"}</div></div>
         <button type="button" class="mark" data-flip aria-label="裏返す（QR）">${gmark(100, {line: true, halo: true})}</button></div>
       <div class="face back wback" data-ink="d"><div class="paper" style="background:radial-gradient(120% 90% at 85% 10%,#fffdf7,#efe7d6)"></div>${gfield(.6)}
-        <div class="qr">${qrSvg(`${BASE}#me=${me}`)}</div>
+        <div class="qr" data-qr="${BASE}#me=${me}">${qrSvg(`${BASE}#me=${me}`)}</div><button type="button" class="bsend pq" data-shareurl="${BASE}#me=${me}" data-sharetitle="${esc(nameOf(me))}">${icon("up")}リンクを送る</button>
         <div class="bk"><div class="no">jeni プロフィール</div><div class="bt">${esc(nameOf(me))}</div>
-          <div class="how">${u.member ? "読んだ人は、あなたを友達にできます" : "参加している人にこのQRを読んでもらうと、参加できます"}</div>
+          <div class="how">${u.member ? "読んだ人は、あなたを友達にできます" : "参加している人にこのQRを読んでもらうと、参加できます"}。QR を<b>長押し</b>で保存・コピー</div>
           <div class="wal" aria-label="ウォレット（開発中）"><div class="wh">${icon("wallet")}ウォレット<span>開発中</span></div><div class="wb"><button type="button" data-wallet>${icon("down")}受け取る</button><button type="button" data-wallet>${icon("up")}送る</button></div></div></div></div>
     </div></div>
     <p class="fline">印を押すと裏のQR。読まれても jeni は動きません。${u.member ? "認めてあげられるのは" + RULE.vmax(u) + "人まで。" : ""}</p>
-    <button type="button" class="link sendl" data-sendcard="me:${me}">${icon("up")}プロフィールを送る（リンク・QR）</button>
     ${u.member && !edit ? `<div class="row2"><button type="button" class="big ghost" data-editme>編集する</button><button type="button" class="big ghost" data-invite ${u.vouched.length + u.invites.filter(x => !x.used && x.until >= clock).length >= RULE.vmax(u) ? "disabled" : ""}>招待する（あと${Math.max(0, RULE.vmax(u) - u.vouched.length - u.invites.filter(x => !x.used && x.until >= clock).length)}人）</button></div>` : ""}
     ${!edit ? chainNote(me, true) + snsBox(me, true) : ""}
     ${u.member ? `<section class="box"><h3>記録の控え</h3>
@@ -3710,8 +3704,8 @@ document.addEventListener("click", e => {
       <small>jeni の外にかかる費用だけを払います。jeni（貝）で払うことはできません。</small></div>
     <p class="sub" style="line-height:1.8">安全を最優先に作るため、いまは使えません。<br>一緒に作ってくれる開発者を募集しています：<b>github.com/nndahedeyo/jeni</b></p>
     <p class="sub" style="font-size:12px">${icon("lock")} jeni がシードフレーズや秘密の鍵をたずねることはありません。たずねてくる人や画面は、にせものです。</p>`);
-  if (q("[data-flip]")) { const d = q(".jc2") || $("dcard"); if (d) d.classList.toggle("on"); return; }
-  if ((b = q(".jc2.on")) && !q(".mark")) { b.classList.remove("on"); return; }
+  if (q("[data-flip]")) { const d = q(".jc2") || $("dcard"); if (d) { d.classList.toggle("on"); if (d.classList.contains("on")) qrImg(d); } return; }
+  if ((b = q(".jc2.on")) && !q(".mark") && !q("[data-shareurl]")) { b.classList.remove("on"); return; }
   if ((b = q("[data-cplay]"))) return cplay(b.dataset.cplay);
   if ((b = q("[data-rec]"))) return recSheet(b.dataset.rec);
   if ((b = q("[data-fav]"))) { const id = b.dataset.fav, f = favOf(); if (f[id]) delete f[id]; else f[id] = clock; refreshPage(id); return toast(f[id] ? "お気に入りに入れました（あなただけに見えます）" : "お気に入りから外しました"); }
@@ -3823,7 +3817,6 @@ document.addEventListener("click", e => {
   if (q("[data-keycopy]")) { try { navigator.clipboard.writeText(LV.me.sk).then(() => toast("写しました。パスワード管理アプリなどに貼って保存してください"), () => toast("写せませんでした。長押しで選んで写してください")); } catch (x) { toast("長押しで選んで写してください"); } return; }
   if (q("[data-keysaved]")) { LV.store.set("jeni.keysaved", true); closeSheet(); home(); return toast("控えを取りました。大切に保管してください"); }
   if (q("[data-install]")) { if (INSTALL) { INSTALL.prompt(); INSTALL = null; } return; }
-  if ((b = q("[data-sendcard]"))) return sendSheet(b.dataset.sendcard);
   if ((b = q("[data-shareurl]"))) { const url = b.dataset.shareurl, title = b.dataset.sharetitle;
     if (navigator.share) { navigator.share({title, text: title, url}).catch(e => { if (!e || e.name !== "AbortError") { try { navigator.clipboard.writeText(url).then(() => toast("コピーしました。メッセージに貼ってください"), () => toast("リンクを長押しでコピーしてください")); } catch (x) {} } }); return; }
     try { navigator.clipboard.writeText(url).then(() => toast("コピーしました。メッセージに貼ってください"), () => toast("リンクを長押しでコピーしてください")); } catch (x) { toast("リンクを長押しでコピーしてください"); } return; }
