@@ -478,3 +478,62 @@ test("切り替え：前の出来事（番号なし）は、前のきまり（�
   assert.equal(pick(b), pick(a));
   assert.equal(b.cards[id].hidden, true);   // 前の知らせ（A と B は身内）でも、前のきまりどおり隠れたまま
 });
+
+// 版6：まとめる（同じ人のアカウントが2つできてしまったとき）
+const v6 = c => ({...c, v: 6});
+test("まとめる：両方の鍵で出すとすぐまとまる。jeni は合わせて参加の1回分を引く。カード・持っているもの・友達は残る側へ。消える側は使えない", () => {
+  const card = ev(C, 10, {t: "card", kind: "music", title: "Cの曲", price: 30});
+  const bcard = ev(B, 11, {t: "card", kind: "text", title: "Bの文", price: 5});
+  const e = [...base(), card, bcard, ev(B, 12, {t: "hold", card: card.id}), ev(C, 13, {t: "hold", card: bcard.id}), ev(B, 14, {t: "friend", who: A}), ev(A, 15, {t: "friend", who: B}),
+    ev(C, 20, v6({t: "merge", into: B})), ev(B, 21, v6({t: "mergeok", from: C}))];
+  const S = reduce(e, 100, opt);
+  assert.equal(S.users[C].merged, B); assert.ok(!S.users[C].member);
+  assert.equal(S.users[B].bal, (1000 - 30 + 5) + (1000 - 5 + 30) - 1000);   // 2人分の残高を合わせて、参加の1回分を引く
+  assert.equal(S.cards[card.id].by, B);                                      // C が作ったカードは B のものに
+  assert.ok(S.cards[bcard.id].copies.every(x => x.owner === B));            // C が持っていたものも B へ
+  assert.ok(S.users[A].friends.includes(B) && !S.users[A].friends.includes(C));
+  assert.equal(total(S), members(S) * 1000);                                 // jeni の総量は「参加している人数×1000」のまま
+  assert.ok(!S.users[A].vouched.includes(C));                                // C を招待した A の枠は戻る
+  const after = reduce([...e, ev(C, 30, v6({t: "send", to: A, amount: 10})), ev(A, 31, {t: "vouch", who: C})], 100, opt);
+  assert.equal(after.users[A].bal, S.users[A].bal); assert.ok(!after.users[C].member);   // まとめたあとの C は何もできず、また認めることもできない
+});
+test("まとめる：片方だけでは、まとまらない（勝手にまとめられない・勝手に押しつけられない）", () => {
+  const a = reduce([...base(), ev(C, 20, v6({t: "merge", into: B}))], 100, opt);
+  const b = reduce([...base(), ev(B, 20, v6({t: "mergeok", from: C}))], 100, opt);
+  assert.ok(a.users[C].member && !a.users[C].merged); assert.ok(b.users[C].member && !b.users[C].merged);
+  assert.equal(a.asks.length, 1);
+});
+test("まとめる：参加していない側（取り直したばかり）へは、そのまま引っ越す（jeni は引かない・招待の枠もそのまま）", () => {
+  const S = reduce([...base(), ev(C, 20, v6({t: "merge", into: D})), ev(D, 21, v6({t: "mergeok", from: C}))], 100, opt);
+  assert.ok(S.users[D].member); assert.equal(S.users[D].bal, 1000); assert.equal(S.users[D].vouchedBy, A);
+  assert.ok(S.users[A].vouched.includes(D) && !S.users[A].vouched.includes(C));
+  assert.equal(total(S), members(S) * 1000);
+});
+test("鍵をなくした：招待した人が認め、残る側が受けて7日たつとまとまる。7日のあいだに本人の鍵が使われたら取り消し", () => {
+  const W = R.moveWait;
+  const e = [...base(), ev(A, 20, v6({t: "movevouch", from: C, into: D})), ev(D, 21, v6({t: "mergeok", from: C}))];
+  const early = reduce(e, 21 + W - 1, opt);
+  assert.ok(!early.users[C].merged); assert.equal(early.pending.length, 1); assert.equal(early.pending[0].due, 21 + W);
+  const done = reduce(e, 21 + W, opt);
+  assert.equal(done.users[C].merged, D); assert.ok(done.users[D].member);
+  const stay = reduce([...e, ev(C, 30, v6({t: "stay"}))], 21 + W + 10, opt);
+  assert.ok(!stay.users[C].merged && stay.users[C].member);   // 本人がいた
+  const used = reduce([...e, ev(C, 40, {t: "profile", name: "C"})], 21 + W + 10, opt);
+  assert.ok(!used.users[C].merged);                              // どんな出来事でも取り消し
+});
+test("鍵をなくした：認められるのは、その人を招待した人だけ。自分のアカウントへは移せない", () => {
+  const e = [...base(), ev(B, 20, v6({t: "movevouch", from: C, into: D})), ev(D, 21, v6({t: "mergeok", from: C}))];
+  assert.ok(!reduce(e, 1e7, opt).users[C].merged);                // B は C を招待していない
+  const e2 = [...base(), ev(A, 20, v6({t: "movevouch", from: C, into: A})), ev(A, 21, v6({t: "mergeok", from: C}))];
+  assert.ok(!reduce(e2, 1e7, opt).users[C].merged);               // 招待した人が自分のものにはできない
+});
+test("まとめる：消える側が出していた招待は、残る側の招待として使える", () => {
+  const code = "kotoba", inv = ev(C, 15, {t: "invite", lock: sha256hex(code), until: 15 + 86400});
+  const e = [...base(), inv, ev(C, 20, v6({t: "merge", into: B})), ev(B, 21, v6({t: "mergeok", from: C})), ev(E, 30, {t: "join", invite: inv.id, by: C, code})];
+  const S = reduce(e, 100, opt);
+  assert.ok(S.users[E].member); assert.equal(S.users[E].vouchedBy, B);
+});
+test("まとめる：知らない（新しい）版の出来事としてではなく、版6の印がないと数えない", () => {
+  const S = reduce([...base(), ev(C, 20, {t: "merge", into: B}), ev(B, 21, {t: "mergeok", from: C})], 100, opt);
+  assert.ok(!S.users[C].merged);
+});

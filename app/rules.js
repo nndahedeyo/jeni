@@ -9,10 +9,11 @@
 //  4 投げ銭　：半分は作った人へ、半分は持っている人へ（枚数に応じて）。受け取るとなくなるもの（数に限りのあるカード）と、お店・会社や団体は全額が作った人へ。
 //             プロジェクトは、半分を自分のカードをつないで育てた人で等しく分ける（版2から）
 //  5 上限　　：同じカードは3枚まで（無料のカードは1枚まで）。使うか贈ると、また持てる
+//  （版6）まとめる：同じ人のアカウントが2つできてしまったら、1つにまとめられる。参加の jeni は1回分だけ残る
 "use strict";
 (function (root) {
   const R = {
-    version: 5,         // きまりの版（2：プロジェクトへの投げ銭の半分は、自分のカードをつないだ人へ。3：1人が認められるのは10人まで）。出来事には {v: 版} を付ける。版のない出来事は 1 とみなす。知らない（新しすぎる）版は読まない
+    version: 6,         // きまりの版（2：プロジェクトへの投げ銭の半分は、自分のカードをつないだ人へ。3：1人が認められるのは10人まで）。出来事には {v: 版} を付ける。版のない出来事は 1 とみなす。知らない（新しすぎる）版は読まない
     start: 1000,        // 参加したときに届く jeni（配る量は使われ方を見て変わることがある。変わるときも全員に同じきまり）
     vouchMax: 10,       // 1人が認められる人数のいちばん多いとき（はじまりの人と、その人が認めた人）
     vouchBy: [10, 10, 10, 5, 3],   // はじまりの人から何段目か（0＝はじまりの人）で、認められる人数（版4から。近い2段は多く、3次は5人、4次から3人）。版3は全員10人、版2までは3人
@@ -33,6 +34,12 @@
     // 版5：自分の記録の通し番号（n）。1人の出来事は 1,2,3… と続けて出す。順番は「番号の順」で決まり、日付をさかのぼっても自分の前の出来事より前には入れない。
     // 同じ番号が2つあれば（二重に出した）、ビットコインに先に刻まれた方だけを数える。同じ日に刻まれた・まだ刻まれていないときは、どちらも数えない。番号が飛んでいたら、その先は届くまで待つ
     chainFrom: 0,       // この時刻（秒）より後の出来事は、通し番号がないと数えない（それより前の、番号のない出来事は前のきまりのまま）
+    // 版6：まとめる（引っ越し）。消える側（X）と残る側（Y）
+    //  両方の鍵がある：X が「Y にまとめる」、Y が「X を受ける」を出すと、すぐまとまる
+    //  X の鍵をなくした：X を招待した人が「X は Y に移る」と認め、Y が受けると、moveWait 秒のあとにまとまる。そのあいだに X の鍵で何か出たら取り消し（本人がいる・なりすましを防ぐ）
+    //  まとまると：カード・持っているもの・友達・仲間の輪・会話・招待は Y へ。X は使えなくなる。両方とも参加していたら、jeni は合わせて参加の1回分（start）を引く。
+    //  X を招待した人の枠は戻る（Y が参加していなかったときは、Y が X の代わりにそのまま入る）
+    moveWait: 7 * 86400,
   };
   R.vmax = u => R.vouchBy[Math.min((u && u.depth) || 0, R.vouchBy.length - 1)];   // いまの版で、その人が認められる人数
   const KINDS = ["rwa", "event", "service", "music", "video", "picture", "text", "app", "series", "shop", "org", "project", "other"];
@@ -134,10 +141,63 @@
     const vmaxOf = (u, v) => (v || 1) >= 4 ? R.vouchBy[Math.min(u.depth || 0, R.vouchBy.length - 1)] : (v || 1) === 3 ? 10 : 3;
     const join = (pk, at, by) => { const u = U(pk); u.member = true; u.bal += R.start; u.joinedAt = at; u.vouchedBy = by; u.depth = by ? (U(by).depth || 0) + 1 : 0; };
     const ok = (e, what) => S.log.push({at: e.created_at, id: e.id, by: e.pubkey, what});
+    // 版6：まとめる
+    S.moves = Object.create(null); S.merged = []; const OKS = Object.create(null), PEND = [];
+    const swap = (a, X, Y) => { const o = []; for (const p of a) { const q = p === X ? Y : p; if (!o.includes(q)) o.push(q); } return o; };
+    const alias = pk => { for (let i = 0; i < 20 && S.users[pk] && S.users[pk].merged; i++) pk = S.users[pk].merged; return pk; };
+    function mergeNow(X, Y, at) {
+      const x = U(X), y = U(Y); if (X === Y || x.merged || y.merged) return;
+      if (x.member) {
+        const both = y.member, inv = x.vouchedBy && S.users[x.vouchedBy];
+        if (both) { y.bal += x.bal - R.start; y.deals += x.deals; }
+        else Object.assign(y, {member: true, bal: x.bal, joinedAt: x.joinedAt, vouchedBy: x.vouchedBy, depth: x.depth, deals: x.deals});
+        if (inv) inv.vouched = both ? inv.vouched.filter(p => p !== X) : swap(inv.vouched, X, Y);   // 間違いで使った招待の枠は戻る
+        for (const p of x.vouched) if (S.users[p] && S.users[p].vouchedBy === X) S.users[p].vouchedBy = Y;
+        y.vouched = swap([...y.vouched, ...x.vouched], X, Y); y.invites = [...y.invites, ...x.invites];
+        y.friends = swap([...y.friends, ...x.friends], X, Y).filter(p => p !== Y);
+        for (const u of Object.values(S.users)) if (u !== y && u.friends.includes(X)) u.friends = swap(u.friends, X, Y).filter(p => p !== u.pk);
+      }
+      for (const c of Object.values(S.cards)) {
+        if (c.by === X) c.by = Y;
+        for (const cp of c.copies) if (cp.owner === X) cp.owner = Y;
+        c.queue = swap(c.queue, X, Y).filter(p => p !== c.by); c.flags = swap(c.flags || [], X, Y);
+        for (const it of c.items) if (it.by === X) it.by = Y;
+      }
+      for (const cm of Object.values(S.comments)) { if (cm.by === X) cm.by = Y; cm.flags = swap(cm.flags || [], X, Y); }
+      for (const ci of Object.values(S.circles)) { if (ci.by === X) ci.by = Y; ci.members = swap(ci.members, X, Y); }
+      if (!y.name) y.name = x.name;
+      Object.assign(x, {member: false, bal: 0, merged: Y, vouched: [], invites: [], friends: []});
+      delete S.moves[X]; S.merged.push({from: X, into: Y, at}); S.log.push({at, id: "merge:" + X, by: X, what: "merge"});
+    }
+    function tryMerge(X, t) {
+      const m = S.moves[X]; if (!m || OKS[m.into + X] == null) return;
+      if (m.self) return mergeNow(X, m.into, t);
+      if (m.vby && m.due == null) { m.due = Math.max(m.vat, OKS[m.into + X]) + R.moveWait; PEND.push(X); }
+    }
+    const due = t => { PEND.sort((a, b) => ((S.moves[a] || {}).due - (S.moves[b] || {}).due) || (a < b ? -1 : 1));
+      while (PEND.length) { const X = PEND[0], m = S.moves[X]; if (!m || m.due == null) { PEND.shift(); continue; } if (m.due > t) break; PEND.shift(); mergeNow(X, m.into, m.due); } };
 
     for (const {e, c, et} of ord.list) {
       if ((c.v !== undefined && !(Number.isInteger(c.v) && c.v >= 1 && c.v <= R.version))) continue;
       const me = U(e.pubkey), t = et;   // 時刻は並べた時刻（自分の前の出来事より前には戻らない）
+      due(t);   // 待つ期間が過ぎた引っ越しを先に
+      if (me.merged) continue;   // まとめたあとのアカウントの出来事は数えない
+      { const m = S.moves[e.pubkey]; if (m && m.vby && t > m.vat) { delete S.moves[e.pubkey]; ok(e, "stay"); } }   // 待っているあいだに本人の鍵が使われた：引っ越しは取り消し
+      const v6 = (c.v || 1) >= 6;
+      if (v6 && c.t === "stay") continue;
+      if (v6 && c.t === "merge") {   // X（自分）を Y にまとめる
+        if (!isHex(c.into, 64) || c.into === e.pubkey || U(c.into).merged) continue;
+        S.moves[e.pubkey] = {into: c.into, self: true}; ok(e, "merge-ask"); tryMerge(e.pubkey, t); continue;
+      }
+      if (v6 && c.t === "mergeok") {   // Y（自分）が X を受ける
+        if (!isHex(c.from, 64) || c.from === e.pubkey || U(c.from).merged) continue;
+        OKS[e.pubkey + c.from] = t; ok(e, "merge-ok"); tryMerge(c.from, t); continue;
+      }
+      if (v6 && c.t === "movevouch") {   // X を招待した人が、X の鍵をなくして Y に移ることを認める
+        const X = c.from, x = S.users[X];
+        if (!me.member || !isHex(X, 64) || !isHex(c.into, 64) || !x || !x.member || x.merged || x.vouchedBy !== e.pubkey || c.into === X || c.into === e.pubkey || U(c.into).merged) continue;
+        S.moves[X] = {into: c.into, vby: e.pubkey, vat: t}; ok(e, "move-vouch"); tryMerge(X, t); continue;
+      }
       // 最初の人たちは、何か出来事を出した時点で参加
       if (!me.member && founders.has(e.pubkey)) join(e.pubkey, t, null);
       // はじまりの人（つなぐ版）：始める人だけが知っている番号（の要約が決まりに書いてある）を最初に出した1人が参加する。だれにも認められずに参加できるのはこの1人だけ
@@ -152,7 +212,7 @@
       const vmax = u => vmaxOf(u, c.v);
       if (c.t === "vouch") {
         if (!me.member || !isHex(c.who, 64) || c.who === e.pubkey || me.vouched.length >= vmax(me)) continue;
-        if (U(c.who).member) continue;
+        if (U(c.who).member || U(c.who).merged) continue;
         me.vouched.push(c.who); join(c.who, t, e.pubkey); ok(e, "vouch"); continue;
       }
 
@@ -165,9 +225,9 @@
       }
       if (c.t === "join") {
         if (me.member || !isHex(c.by, 64) || typeof c.code !== "string") continue;
-        const inv = U(c.by), x = inv.invites.find(y => y.id === c.invite);
+        const inv = U(alias(c.by)), x = inv.invites.find(y => y.id === c.invite);
         if (!inv.member || !x || x.used || t > x.until || sha256hex(c.code) !== x.lock || inv.vouched.length >= vmax(inv)) continue;
-        x.used = e.pubkey; inv.vouched.push(e.pubkey); join(e.pubkey, t, c.by); ok(e, "join"); continue;
+        x.used = e.pubkey; inv.vouched.push(e.pubkey); join(e.pubkey, t, inv.pk); ok(e, "join"); continue;
       }
 
       // 友達：相手のプロフィールカードを持つ（無料・1人1枚）。お互いに友達なら、2人だけで話せる
@@ -396,6 +456,11 @@
         U(card.by).bal += toCreator; card.tips += c.amount; card.tipped++; ok(e, "tip"); continue;
       }
     }
+    due(now);   // 待つ期間が過ぎた引っ越し
+    S.pending = Object.entries(S.moves).filter(([, m]) => m.vby).map(([X, m]) => ({from: X, into: m.into, by: m.vby, at: m.vat, due: m.due == null ? null : m.due, accepted: OKS[m.into + X] != null}));
+    S.asks = Object.entries(S.moves).filter(([, m]) => m.self).map(([X, m]) => ({from: X, into: m.into}));   // まだ受けていない「まとめて」の申し出
+    S.alias = alias;
+    S.oks = Object.keys(OKS).map(k => ({into: k.slice(0, 64), from: k.slice(64)})).filter(o => !(S.users[o.from] && S.users[o.from].merged));   // 受けた（まだまとまっていない）
     // まとめ：カードごとの残り・持っている人数
     for (const card of Object.values(S.cards)) {
       card.left = card.supply == null ? null : left(card);

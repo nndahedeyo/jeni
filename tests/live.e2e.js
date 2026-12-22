@@ -122,6 +122,29 @@ async function relay(page) {
     await bp.evaluate(() => { const b = document.querySelector("[data-keysaved]"); if (b) b.click(); });
     const bpk = (await st(bp)).me;
     check("はじまりの人の側にも届く", await until(a, pk => !!(__jt.S.users[pk] && __jt.S.users[pk].member), 8000, bpk));
+    // 招待なしで始めてしまった人が、あとから届いた招待のリンクを貼って参加 → まちがえてできた2つめのアカウントを、ふたりのアカウントにまとめる（きまりの版6）
+    { const tapJS = (p, sel) => p.evaluate(sl => document.querySelector(sl).click(), sel);
+      await a.evaluate(() => { const o = document.querySelector("[data-overclose]"); if (o) o.click(); __jt.closeSheet(); }); await wait(200); await tapJS(a, "[data-me]"); await wait(300); await tapJS(a, "#sheet [data-invite]"); await wait(800);
+      const link2 = await a.$eval("#over .sub[style*='break-all']", e => e.textContent.trim()); await tapJS(a, "[data-overclose]"); await a.evaluate(() => __jt.closeSheet());
+      const Dx = await b.newContext({locale: "ja-JP"}); const dp = await open(Dx);
+      await dp.click('[data-story="3"]'); await dp.click('[data-story="4"]'); await dp.fill("#st-name", "まちがい"); await dp.click("[data-start]"); await wait(800);
+      await dp.evaluate(() => { const b = document.querySelector("[data-keysaved]"); if (b) b.click(); }); await dp.evaluate(() => __jt.closeSheet());
+      await tapJS(dp, "[data-me]"); await wait(300);
+      check("招待なしで始めた人のカードに、届いた招待のリンクを貼る欄（LINE や Safari で開くと別の人になると書く）", !!(await dp.$("#me-inv")) && /別の人になってしまう/.test(await dp.textContent("#sheet")));
+      await dp.fill("#me-inv", link2); await dp.click("[data-joinpaste]");
+      check("貼って「参加する」で、そのアカウントのまま参加（1,000 jeni）", await until(dp, () => __jt.S.users[__jt.me] && __jt.S.users[__jt.me].member && __jt.S.users[__jt.me].bal === 1000, 10000));
+      const dpk = (await st(dp)).me; await dp.evaluate(() => __jt.closeSheet());
+      await until(dp, pk => !!(__jt.S.users[pk] && __jt.S.users[pk].member), 8000, bpk);
+      await dp.evaluate(pk => __jt.link("merge", pk), bpk); await wait(300);
+      check("まとめる：もう一方のアカウントでリンクを開くと、まとめる画面", /このアカウントをまとめる/.test(await dp.textContent("#over")));
+      await dp.evaluate(() => document.querySelector('#over [data-lp="merge"]').dispatchEvent(new PointerEvent("pointerdown", {bubbles: true}))); await wait(1500);
+      check("まとめる：残す側に申し出が届く", await until(bp, x => (__jt.S.asks || []).some(q => q.from === x), 10000, dpk));
+      const bb0 = (await st(bp)).bal; await bp.evaluate(() => { const o = document.querySelector("[data-overclose]"); if (o) o.click(); __jt.closeSheet(); }); await tapJS(bp, "[data-me]"); await wait(300);
+      await tapJS(bp, `#sheet [data-mergeok="${dpk}"]`); await wait(500);
+      check("まとめる：受けるとまとまる（jeni は合わせて1回分の参加を引く）", await until(bp, ([x, b0]) => __jt.S.users[x].merged === __jt.me && __jt.S.users[__jt.me].bal === b0, 8000, [dpk, bb0]));
+      check("まとめる：まとめた側の端末にも届き「ここではもう使えません」（開いていた画面にも・一覧にも）", await until(dp, () => /ここではもう使えません/.test(document.getElementById("sheet").textContent), 10000) && await (async () => { await dp.evaluate(() => __jt.closeSheet()); await wait(300); return /ここではもう使えません/.test(await dp.textContent("#home")); })());
+      check("まとめる：招待した人の枠は戻る", await until(a, x => !__jt.S.users[__jt.me].vouched.includes(x), 8000, dpk));
+      await bp.evaluate(() => __jt.closeSheet()); await Dx.close(); }
     // 持つ・投げ銭
     await until(bp, id => !!__jt.S.cards[id], 8000, cardId);
     await bp.evaluate(id => __jt.detail(id), cardId); await wait(300);
