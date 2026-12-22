@@ -122,6 +122,23 @@ async function relay(page) {
     await bp.evaluate(() => { const b = document.querySelector("[data-keysaved]"); if (b) b.click(); });
     const bpk = (await st(bp)).me;
     check("はじまりの人の側にも届く", await until(a, pk => !!(__jt.S.users[pk] && __jt.S.users[pk].member), 8000, bpk));
+    // LINE などで届いた人のリンクを、jeni の入っていないところで開いた：始める画面ではなく「あなたの jeni で開く」道を出す
+    { const Gx = await b.newContext({locale: "ja-JP"}); const gp = await open(Gx, "#me=" + bpk); await wait(500);
+      check("届いた人のリンクを jeni のないところで開くと「あなたの jeni で開きます」（始める画面にしない・リンクをコピー・はじめての人は別に）", /このリンクは、あなたの jeni で開きます/.test(await gp.textContent("#sheet")) && !(await gp.$("#st-name")) && !!(await gp.$("#sheet [data-copy*='#me=']")) && !!(await gp.$("#sheet [data-startnew]")));
+      await Gx.close();
+      const tap = (p, sl) => p.evaluate(x => document.querySelector(x).click(), sl);
+      await a.evaluate(() => { const o = document.querySelector("[data-overclose]"); if (o) o.click(); __jt.closeSheet(); });
+      await a.evaluate(u => { navigator.clipboard.readText = () => Promise.resolve(u); }, URL + "#me=" + bpk);
+      await tap(a, "[data-scan]"); await wait(300);
+      check("QRを読む：「届いたリンクを貼って開く」と「写真の QR を読む」があり、なぜここから開くかを書く", !!(await a.$("#over [data-scanpaste]")) && !!(await a.$("#over #scan-f")) && /別のブラウザで開いてしまい/.test(await a.textContent("#over")));
+      await tap(a, "#over [data-scanpaste]"); await wait(500);
+      check("届いたリンクを貼って開くと、その人のカードが開く", await until(a, pk => !document.getElementById("sheet").hidden && !!document.querySelector("#sheet .jc2") && document.getElementById("over").hidden, 5000, bpk));
+      await a.evaluate(() => __jt.closeSheet());
+      const png = await a.evaluate(async u => { await __jt.qrPngFor(u); return __jt.lastPng; }, URL + "#me=" + bpk);
+      fs.writeFileSync("/tmp/jeni_qr_test.png", Buffer.from(png.split(",")[1], "base64"));
+      await tap(a, "[data-scan]"); await wait(300); await a.setInputFiles("#over #scan-f", "/tmp/jeni_qr_test.png"); await wait(1500);
+      check("写真の QR を読むと、その人のカードが開く", await until(a, pk => document.getElementById("over").hidden && !document.getElementById("sheet").hidden && !!document.querySelector("#sheet .jc2"), 6000, bpk));
+      await a.evaluate(() => __jt.closeSheet()); }
     // 持つ・投げ銭
     await until(bp, id => !!__jt.S.cards[id], 8000, cardId);
     await bp.evaluate(id => __jt.detail(id), cardId); await wait(300);
