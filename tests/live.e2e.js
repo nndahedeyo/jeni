@@ -117,11 +117,38 @@ async function relay(page) {
     const bp = await open(B, link.slice(link.indexOf("#")));
     await bp.click('[data-story="3"]'); await bp.click('[data-story="4"]'); await bp.fill("#st-name", "ふたり"); await bp.click("[data-start]");
     check("招待のリンクから参加して 1,000 jeni", await until(bp, () => __jt.S.users[__jt.me] && __jt.S.users[__jt.me].member && __jt.S.users[__jt.me].bal === 1000, 10000));
-    check("参加したことが画面に出る（認めた人の名前）", await until(bp, () => /はじめ さんに認められて/.test(document.getElementById("sheet").textContent), 8000));
+    check("参加したことが画面に出る（招待した人の名前）", await until(bp, () => /はじめ さんに招待されて/.test(document.getElementById("sheet").textContent), 8000));
     await bp.click("#sheet [data-close]").catch(() => {}); await wait(500);
     await bp.evaluate(() => { const b = document.querySelector("[data-keysaved]"); if (b) b.click(); });
     const bpk = (await st(bp)).me;
     check("はじまりの人の側にも届く", await until(a, pk => !!(__jt.S.users[pk] && __jt.S.users[pk].member), 8000, bpk));
+    // 招待なしで始めてしまった人が、届いた招待のリンクを「QRを読む」に貼って参加 → まちがえてできたそのアカウントを、ふたりのアカウントにまとめる（きまりの版6）
+    { const tapJS = (p, sel) => p.evaluate(sl => document.querySelector(sl).click(), sel), lpx = async (p, sel) => { const bx = await (await p.$(sel)).boundingBox(); await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await wait(1300); await p.mouse.up(); await wait(800); };
+      await a.evaluate(() => { const o = document.querySelector("[data-overclose]"); if (o) o.click(); __jt.closeSheet(); }); await tapJS(a, "[data-me]"); await wait(300); await tapJS(a, "#sheet [data-invite]"); await wait(800);
+      const link2 = await a.$eval("#over [data-copy]", e => e.dataset.copy); await tapJS(a, "[data-overclose]"); await a.evaluate(() => __jt.closeSheet());
+      const Dx = await b.newContext({locale: "ja-JP"}); const dp = await open(Dx);
+      await dp.click('[data-story="3"]'); await dp.click('[data-story="4"]'); await dp.fill("#st-name", "まちがい"); await dp.click("[data-start]"); await wait(800);
+      await dp.evaluate(() => { const b = document.querySelector("[data-keysaved]"); if (b) b.click(); __jt.closeSheet(); });
+      await tapJS(dp, "[data-me]"); await wait(300);
+      check("招待なしで始めた人のカード：参加するには（裏の QR・届いたリンクは QRを読む に貼る）と QRを読む", /届いたリンクを貼って開く/.test(await dp.textContent("#sheet")) && !!(await dp.$("#sheet [data-scan]")));
+      await dp.evaluate(u => { navigator.clipboard.readText = () => Promise.resolve(u); }, link2); await tapJS(dp, "#sheet [data-scan]"); await wait(300); await tapJS(dp, "#over [data-scanpaste]");
+      check("届いた招待のリンクを貼ると、そのアカウントのまま参加（1,000 jeni）", await until(dp, () => __jt.S.users[__jt.me] && __jt.S.users[__jt.me].member && __jt.S.users[__jt.me].bal === 1000, 10000));
+      const dpk = (await st(dp)).me; await dp.evaluate(() => { const o = document.querySelector("[data-overclose]"); if (o) o.click(); __jt.closeSheet(); });
+      await bp.evaluate(() => { const o = document.querySelector("[data-overclose]"); if (o) o.click(); __jt.closeSheet(); }); await tapJS(bp, "[data-me]"); await wait(300);
+      check("わたしのカードの鍵の欄に「アカウントが2つできてしまった」", !!(await bp.$("#sheet [data-mergeq]")));
+      await tapJS(bp, "#sheet [data-mergeq]"); await wait(600);
+      const ml = await bp.$eval("#over [data-copy]", e => e.dataset.copy);
+      check("まとめる画面は、招待と同じ形（QR・リンクをコピー・こちらに残る・取り消せない部分の説明）", /アカウントをまとめる/.test(await bp.textContent("#over h2")) && !!(await bp.$("#over .qrbox svg")) && /#merge=/.test(ml) && /このアカウント<\/b>にまとめます|このアカウントにまとめます/.test(await bp.innerHTML("#over")));
+      await until(dp, pk => !!(__jt.S.users[pk] && (__jt.S.users[pk].minv || []).length), 8000, bpk);
+      await dp.evaluate(u => { navigator.clipboard.readText = () => Promise.resolve(u); }, ml); await tapJS(dp, "[data-me]"); await wait(200); await tapJS(dp, "#sheet [data-scan]"); await wait(300); await tapJS(dp, "#over [data-scanpaste]"); await wait(500);
+      check("もう一方で読むと「このアカウントをまとめる」（だれ→だれ・まとめたあとの jeni・取り消せない・長押し）", /このアカウントをまとめる/.test(await dp.textContent("#over h2")) && (await dp.$$("#over .askwho .wt")).length === 2 && /取り消せません/.test(await dp.textContent("#over")) && !!(await dp.$('#over [data-lp="merge"]')));
+      const bb0 = (await st(bp)).bal; await lpx(dp, '#over [data-lp="merge"]');
+      check("長押しで、すぐまとまる（同じ画面に ✓ まとめました・ここはもう使えない）", /✓ まとめました/.test(await dp.textContent("#over")) && await dp.evaluate(() => !!__jt.S.users[__jt.me].merged));
+      check("残す側にも届く（jeni は合わせて参加の1回分を引く）・「○○ をまとめました」", await until(bp, ([x, b0]) => __jt.S.users[x].merged === __jt.me && __jt.S.users[__jt.me].bal === b0, 10000, [dpk, bb0]));
+      check("招待した人の枠は戻る", await until(a, x => !__jt.S.users[__jt.me].vouched.includes(x), 8000, dpk));
+      await dp.evaluate(() => { const o = document.querySelector("[data-overclose]"); if (o) o.click(); __jt.closeSheet(); }); await wait(300);
+      check("まとめた側を開くと「まとめました。ここではもう使えません」", /ここではもう使えません/.test(await dp.textContent("#home")));
+      await bp.evaluate(() => { const o = document.querySelector("[data-overclose]"); if (o) o.click(); __jt.closeSheet(); }); await Dx.close(); }
     // LINE などで届いた人のリンクを、jeni の入っていないところで開いた：始める画面ではなく「あなたの jeni で開く」道を出す
     { const Gx = await b.newContext({locale: "ja-JP"}); const gp = await open(Gx, "#me=" + bpk); await wait(500);
       check("届いた人のリンクを jeni のないところで開くと「あなたの jeni で開きます」（始める画面にしない・リンクをコピー・はじめての人は別に）", /このリンクは、あなたの jeni で開きます/.test(await gp.textContent("#sheet")) && !(await gp.$("#st-name")) && !!(await gp.$("#sheet [data-copy*='#me=']")) && !!(await gp.$("#sheet [data-startnew]")));
@@ -764,9 +791,10 @@ async function relay(page) {
       check("まだ参加していない人も、わたしのカードから「前に使っていた人」で参加済みの鍵に戻れる", await until(e2, pk => __jt.me === pk && __jt.S.users[pk] && __jt.S.users[pk].member, 10000, (await st(a)).me));
       await C2.close(); }
     const a5 = await open(A, "#me=" + cpk); await wait(1500);
-    check("参加している人が読むと「この人を認める」", /この人を認める/.test(await a5.textContent("#over")));
-    await a5.click("[data-vouch]"); await wait(800);
-    check("認めると、その人に 1,000 jeni", await until(cp, () => __jt.S.users[__jt.me].member && __jt.S.users[__jt.me].bal === 1000, 10000));
+    check("参加している人が読むと「○○ さんを招待する」（相手の名前とアイコン・届く jeni・あと何人・長押し）", /さんを招待する/.test(await a5.textContent("#over h2")) && !!(await a5.$("#over .askwho .wt")) && /あと\d+人/.test(await a5.textContent("#over")) && !!(await a5.$('#over [data-lp="vouch"]')));
+    { const vb = await (await a5.$('#over [data-lp="vouch"]')).boundingBox(); await a5.mouse.move(vb.x + vb.width / 2, vb.y + vb.height / 2); await a5.mouse.down(); await wait(1300); await a5.mouse.up(); await wait(800); }
+    check("長押しすると、同じ画面に「✓ ○○ さんが参加しました」", /✓ .+ さんが参加しました/.test(await a5.textContent("#over")));
+    check("招待すると、その人に 1,000 jeni", await until(cp, () => __jt.S.users[__jt.me].member && __jt.S.users[__jt.me].bal === 1000, 10000));
     check("輪に入っていない人には、輪のカードの中身が見えない", !(await cp.evaluate(() => Object.values(__jt.S.cards).some(c => c.title === "輪だけの話" || c.title === "輪のアルバム"))));
     check("ほかの人の画面には、鍵をかけて持ったことが出ない", await cp.evaluate(([id, pk]) => !__jt.S.cards[id].copies.some(x => x.owner === pk), [lockId, bpk]));
     await a5.close();

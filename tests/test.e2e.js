@@ -476,7 +476,7 @@ async function routeMB(p) {
     check(tag + " 招待のリンクから参加すると 1,000 jeni", /1,000 jeni が届きました/.test(await p.textContent("#sheet")) && await p.evaluate(() => __jt.S.users["e".repeat(64)].member));
     await p.click("#sheet [data-close]"); await p.selectOption("#who", K("a")); await p.waitForTimeout(150);
     // きまりの版・記録の控え（書き出し・要約を刻む）・ウォレットの場所
-    check(tag + " 出来事にきまりの版と通し番号が付く", await p.evaluate(() => __jt.EV.every(e => JSON.parse(e.content).v === 5 && Number.isInteger(JSON.parse(e.content).n))));
+    check(tag + " 出来事にきまりの版と通し番号が付く", await p.evaluate(() => __jt.EV.every(e => JSON.parse(e.content).v === 6 && Number.isInteger(JSON.parse(e.content).n))));
     await p.click(".me [data-me]"); await p.waitForTimeout(150);
     check(tag + " わたしのカード：記録の控え（書き出す・刻む）", !!(await p.$("[data-export]")) && /刻んだ要約 1日分/.test(await p.textContent("#sheet")));
     await p.click("[data-anchor]"); await p.waitForTimeout(150);
@@ -761,6 +761,37 @@ async function routeMB(p) {
       await p.evaluate(() => __jt.closeSheet()); await p.click("[data-me]"); await p.waitForTimeout(200); await p.evaluate(() => document.querySelector("#dcard .mark[data-flip]").click());
       check(tag + " 裏の QR：プロフィールの裏も画像になり、長押しでコピー・送る（#me）", await p.waitForFunction(() => { const i = document.querySelector("#dcard .qr img"); return i && /^blob:/.test(i.src); }, null, {timeout: 5000}).then(() => true, () => false) && /長押しでコピー/.test(await p.textContent("#dcard .back")) && !!(await p.$('#dcard [data-shareurl*="#me="]')));
       await p.evaluate(() => __jt.closeSheet());
+    }
+    if (w === 390) {   // まとめる（きまりの版6）：招待と同じ形（QR を読んで長押し）・鍵をなくしたとき
+      await p.evaluate(() => { const o = document.querySelector("#over [data-overclose]"); if (o) o.click(); __jt.closeSheet(); __jt.home(); });
+      const PK = await p.evaluate(() => ({A: __jt.P.kenji.pk, B: __jt.P.farmer.pk, C: __jt.P.haru.pk, D: __jt.P.sound.pk, E: __jt.P.yuzu.pk}));
+      const b0 = await p.evaluate(k => [__jt.S.users[k.B].bal, __jt.S.users[k.C].bal], PK);
+      await p.evaluate(k => { __jt.me = k.B; __jt.mergeQrSheet(); }, PK); await p.waitForTimeout(200);
+      const ml = await p.getAttribute("#over [data-copy]", "data-copy");
+      check(tag + " まとめる：QR とリンク（招待と同じ形）", /#merge=/.test(ml) && !!(await p.$("#over .qrbox svg")));
+      await p.evaluate(([k, l]) => { __jt.closeSheet(); document.querySelector("#over [data-overclose]").click(); __jt.me = k.C; __jt.link("merge", l.split("#merge=")[1]); }, [PK, ml]); await p.waitForTimeout(200);
+      check(tag + " まとめる：もう一方で開くと、だれ→だれ・まとめたあとの jeni・取り消せない・長押し", (await p.$$("#over .askwho .wt")).length === 2 && (await p.textContent("#over")).includes((b0[0] + b0[1] - 1000).toLocaleString("ja-JP")) && /取り消せません/.test(await p.textContent("#over")));
+      await lp('#over [data-lp="merge"]'); await p.waitForTimeout(300);
+      check(tag + " まとめる：長押しで、すぐまとまる（✓ まとめました・jeni は合わせて1000引く・総量は参加人数×1000）", /✓ まとめました/.test(await p.textContent("#over")) && await p.evaluate(([k, b0]) => __jt.S.users[k.C].merged === k.B && __jt.S.users[k.B].bal === b0[0] + b0[1] - 1000, [PK, b0]) && await total());
+      await p.evaluate(() => document.querySelector("#over [data-overclose]").click()); await p.waitForTimeout(150);
+      check(tag + " まとめる：まとめた側の一覧に「ここではもう使えません」", /ここではもう使えません/.test(await p.textContent("#home")));
+      check(tag + " まとめる：同じ QR は二度使えない", await p.evaluate(([k, l]) => { __jt.me = k.D; __jt.link("merge", l.split("#merge=")[1]); return true; }, [PK, ml]) && await (async () => { if (await p.$('#over [data-lp="merge"]')) await lp('#over [data-lp="merge"]'); return p.evaluate(k => !__jt.S.users[k.D].merged, PK); })());
+      // 鍵をなくした：SoundArchitect（Farmer が招待）を、まだ参加していない「ゆず」へ
+      await p.evaluate(k => { const o = document.querySelector("#over [data-overclose]"); if (o) o.click(); __jt.me = k.E; __jt.mergeQrSheet(); document.querySelector("#over details").open = true; }, PK); await p.waitForTimeout(150);
+      await p.fill("#mg-q", "Sound"); await p.waitForTimeout(150); await p.click(`#mg-r [data-moveask="${PK.D}"]`); await p.waitForTimeout(150);
+      const vl = await p.getAttribute("#mg-r [data-copy]", "data-copy");
+      check(tag + " 鍵をなくした：前のアカウントを名前で探し、招待した人に送るリンクが出る", vl.endsWith(`#movevouch=${PK.D}.${PK.E}`) && /Farmer_S さんに送る/.test(await p.textContent("#mg-r")));
+      await p.evaluate(k => { document.querySelector("#over [data-overclose]").click(); __jt.me = k.A; __jt.link("movevouch", k.D + "." + k.E); }, PK); await p.waitForTimeout(200);
+      check(tag + " 鍵をなくした：招待した人でなければ認められない", !(await p.$('#over [data-lp="movevouch"]')));
+      await p.evaluate(k => { __jt.me = k.B; __jt.link("movevouch", k.D + "." + k.E); }, PK); await p.waitForTimeout(200);
+      check(tag + " 鍵をなくした：招待した人には、だれ→だれ・会うか電話で確かめてから・7日・長押し", (await p.$$("#over .askwho .wt")).length === 2 && /本人だと確かめてから/.test(await p.textContent("#over")) && /7日/.test(await p.textContent("#over")));
+      await lp('#over [data-lp="movevouch"]'); await p.waitForTimeout(300);
+      check(tag + " 鍵をなくした：認めると ✓ 認めました（すぐには移らない）", /✓ 認めました/.test(await p.textContent("#over")) && await p.evaluate(k => !__jt.S.users[k.D].merged && __jt.S.pending.some(x => x.from === k.D && x.due), PK));
+      await p.evaluate(k => { document.querySelector("#over [data-overclose]").click(); __jt.me = k.D; __jt.home(); }, PK); await p.waitForTimeout(150);
+      check(tag + " 鍵をなくした：移される側には「身に覚えがなければ」と取り消し", /身に覚えがなければ/.test(await p.textContent("#home")) && !!(await p.$("#home [data-stay]")));
+      await p.click("#home [data-stay]"); await p.waitForTimeout(150);
+      check(tag + " 鍵をなくした：取り消すと、移らない", await p.evaluate(k => !__jt.S.pending.some(x => x.from === k.D) && !__jt.S.users[k.D].merged, PK) && await total());
+      await p.evaluate(() => { __jt.me = __jt.P.kenji.pk; __jt.closeSheet(); __jt.home(); });
     }
     check(tag + " エラーなし", errs.length === 0); if (errs.length) console.log(errs);
     await p.close();
