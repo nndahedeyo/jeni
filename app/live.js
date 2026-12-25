@@ -18,6 +18,7 @@
   let outbox = store.get("jeni.outbox", []);     // まだ中継に届けていない出来事
   let fin = store.get("jeni.outfin", {});        // 出来事ごとに、返事（受け取った 1／受け取れない 0）をくれた中継。全部の中継に届けるまで outbox に残す
   const known = new Set(events.map(e => e.id));
+  const FORGOT = new Set(store.get("jeni.forgot", []));   // 中継に「消して」と頼んだもの。もう一度届いても、しまわない・出し直さない
   let onChange = () => {}, lastAt = 0;
   const sockets = [];
 
@@ -28,7 +29,7 @@
       if (j < 0) break; events.splice(j, 1);
     }
   }
-  function add(ev) { if (known.has(ev.id)) return false; known.add(ev.id); events.push(ev); save(); return true; }
+  function add(ev) { if (known.has(ev.id) || FORGOT.has(ev.id)) return false; known.add(ev.id); events.push(ev); save(); return true; }
   let t0; const changed = () => { clearTimeout(t0); t0 = setTimeout(() => onChange(), 120); };
 
   // 受け取る出来事の形を先に確かめる（番号・署名の形、大きさ、付け札の数）。形の合わないもの・大きすぎるものは読まない
@@ -128,6 +129,26 @@
       save(); outbox.push(ev); store.set("jeni.outbox", outbox); flush();
     })();
     return ev;
+  }
+  // 消す：自分の出したもののうち、消しても何も壊れないものだけ（通話のつなぎ・会話・前のプロフィールの画像）。中継に「消して」（NIP-09）と頼み、この端末からも外す。
+  // 決まりの出来事（番号つき）は、1つでも抜けるとその人のあとの出来事が数えられなくなるので、けっして消さない。カードの中身も、見せたものを後から消せないよう消さない
+  function forget(ids) {
+    if (!me || !Array.isArray(ids)) return 0;
+    const del = new Map();
+    for (const id of ids) { if (typeof id !== "string" || FORGOT.has(id) || del.has(id)) continue; const e = events.find(x => x.id === id); if (!e || e.pubkey !== me.pk) continue;
+      let ok = e.kind === K.call || e.kind === K.dm;
+      if (e.kind === K.media) { try { ok = JSON.parse(e.content).profile === true; } catch (x) { ok = false; } }
+      if (ok) del.set(id, e.kind); }
+    if (!del.size) return 0;
+    const all = [...del.keys()];
+    for (let i = 0; i < all.length; i += 50) { const part = all.slice(i, i + 50), kinds = [...new Set(part.map(id => del.get(id)))];
+      const at = Math.max(now(), lastAt + 1); lastAt = at;
+      const ev = {kind: 5, created_at: at, tags: [...part.map(id => ["e", id]), ...kinds.map(k => ["k", String(k)])], content: "", pubkey: me.pk};
+      ev.id = Rules().sha256hex(JSON.stringify([0, ev.pubkey, ev.created_at, ev.kind, ev.tags, ev.content]));
+      (async () => { ev.sig = Sig.hex(await Sig.sign(Sig.unhex(ev.id), Sig.unhex(me.sk), crypto.getRandomValues(new Uint8Array(32)))); outbox.push(ev); store.set("jeni.outbox", outbox); flush(); })(); }
+    for (const id of all) FORGOT.add(id); store.set("jeni.forgot", [...FORGOT].slice(-3000));
+    events = events.filter(e => !del.has(e.id)); outbox = outbox.filter(e => !del.has(e.id)); store.set("jeni.outbox", outbox); save(); changed();
+    return del.size;
   }
   // 次の通し番号：自分の出来事（決まり）で使った番号のいちばん大きいもの＋1。別の端末で出した分も、届いていれば数える
   let lastN = 0, lastNpk = "";
@@ -264,7 +285,7 @@
   root.JeniLive = {
     K, TAG, RELAYS, store, now, ready, get locked() { return LOCKED; }, get sealed() { const w = store.get("jeni.me", null); return !!(w && w.ct && !w.sk); },
     get me() { return me; }, newMe, importKey,
-    get events() { return events; }, get pending() { return outbox.filter(e => !(fin[e.id] && RELAYS.some(u => fin[e.id][u] === 1))).length; }, publish, sign, start, online, synced, flush, setMembers, ingest, signed,
+    get events() { return events; }, get pending() { return outbox.filter(e => !(fin[e.id] && RELAYS.some(u => fin[e.id][u] === 1))).length; }, publish, sign, start, online, synced, flush, setMembers, ingest, signed, forget,
     passkeyOK, passkeySave, passkeyRestore, backupKeep,
     sealTo, openFrom, pairTag, sealWith, openWith, randHex: n => Sig.hex(crypto.getRandomValues(new Uint8Array(n))),
   };

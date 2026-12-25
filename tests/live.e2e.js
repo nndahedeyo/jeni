@@ -805,6 +805,19 @@ async function relay(page) {
     await a6.evaluate(id => document.querySelector(`#pg-${id} .more summary`).click(), cardId); await wait(300);
     check("カードの記録に、ビットコインに刻んだ日", /2026-11-27 の指紋に入っています/.test(await a6.textContent(`#pg-${cardId} .more`)));
     await a6.close();
+    // 消す：前のプロフィールの画像は、新しいものを出したら中継に「消して」（kind 5）と頼み、この端末からも外す。決まりの出来事・ほかの人のものは消さない
+    { const mk = col => a.evaluate(c => { const v = document.createElement("canvas"); v.width = v.height = 8; const x = v.getContext("2d"); x.fillStyle = c; x.fillRect(0, 0, 8, 8); return v.toDataURL("image/jpeg", .8); }, col);
+      const i1 = await mk("#f00"), i2 = await mk("#00f");
+      const [p1, p2, apk] = await a.evaluate(([x, y]) => { const L = window.JeniLive; const e1 = L.publish(L.K.media, {profile: true, pic: x}); const e2 = L.publish(L.K.media, {profile: true, pic: y}); return [e1.id, e2.id, L.me.pk]; }, [i1, i2]);
+      const a7 = await open(A); await wait(2500);   // 開き直す（画面を作り直すときに、消せるものを探す）
+      const dels = store.filter(e => e.kind === 5 && e.pubkey === apk), hit = id => dels.some(e => e.tags.some(t => t[0] === "e" && t[1] === id));
+      check("前のプロフィールの画像は、中継に「消して」と頼む（今の画像は頼まない）", hit(p1) && !hit(p2), JSON.stringify(dels.map(e => e.tags)).slice(0, 300));
+      check("この端末からも外し、今の画像はそのまま", await a7.evaluate(([x, y, img]) => !JeniLive.events.some(e => e.id === x) && JeniLive.events.some(e => e.id === y) && __jt.PICS[JeniLive.me.pk] === img, [p1, p2, i2]));
+      const [n0, ruleId, kept] = await a7.evaluate(() => { const L = window.JeniLive, r = L.events.find(e => e.kind === 7740 && e.pubkey === L.me.pk), o = L.events.find(e => e.pubkey !== L.me.pk); return [L.forget([r.id, o ? o.id : ""]), r.id, L.events.some(e => e.id === r.id)]; });
+      await wait(800);
+      check("決まりの出来事（番号つき）と、ほかの人のものは消さない", n0 === 0 && kept && !hit(ruleId) && !store.some(e => e.kind === 5 && e.tags.some(t => t[1] === ruleId)));
+      const a8 = await open(A); await wait(2000);   // 中継のまねは消さずに持っているので、開き直すとまた届く
+      check("消したものは、中継からもう一度届いてもしまわない", await a8.evaluate(x => !JeniLive.events.some(e => e.id === x), p1)); await a7.close(); await a8.close(); }
     // 開き直しても同じ（端末に写しがある）・中継が止まっても見本に切り替わらない
     const before = (await st(a)).bal; await a.close(); const a2 = await open(A);
     check("開き直しても同じ残高", (await st(a2)).bal === before && (await st(a2)).member);
