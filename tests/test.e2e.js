@@ -535,6 +535,16 @@ async function routeMB(p) {
     check(tag + " 直す：値段・数は直せないと書いてある", /値段・数・種類は直せません/.test(await p.textContent("#over")));
     await p.fill("#e-title", "試しの文（直した）"); await p.fill("#e-body", "直した文"); await p.click("[data-esave]"); await p.waitForTimeout(200);
     check(tag + " 直すと題と本文が変わり、「直した 1回」", /試しの文（直した）/.test(await p.textContent(`#pg-${tx}`)) && /直した 1回/.test(await p.textContent(`#pg-${tx}`)));
+    // 本文のリンク：押せるが、押すとまず行き先を見せる（日本語・句読点・あぶない書き方はリンクにしない）
+    await p.click(`#pg-${tx} [data-edit]`); await p.waitForTimeout(150); await p.fill("#e-body", "くわしくはhttps://example.com/a?b=1を見てください。<b>太字</b> javascript:alert(1) と http://example.org/x)。"); await p.click("[data-esave]"); await p.waitForTimeout(200);
+    const L0 = await p.evaluate(id => [...document.querySelectorAll(`#pg-${id} .body a.ext`)].map(a => a.getAttribute("href")), tx);
+    check(tag + " 本文の https:// は押せるリンクになる（前後の日本語・閉じかっこ・句読点は入れない）", JSON.stringify(L0) === JSON.stringify(["https://example.com/a?b=1", "http://example.org/x"]), JSON.stringify(L0));
+    check(tag + " 本文の <b> や javascript: は、文字のまま（動かない）", await p.evaluate(id => { const b = document.querySelector(`#pg-${id} .body`); return !b.querySelector("b") && /<b>太字<\/b>/.test(b.textContent) && /javascript:alert\(1\)/.test(b.textContent) && !b.querySelector('a[href^="javascript"]'); }, tx));
+    if (process.env.LINKSHOT && tag.includes("390 dark")) { await p.evaluate(id => document.querySelector(`#pg-${id} .body`).scrollIntoView({block: "center"}), tx); await p.screenshot({path: "/tmp/jl1.png"}); }
+    const u0 = p.url(); await p.click(`#pg-${tx} .body a.ext`); await p.waitForTimeout(200); if (process.env.LINKSHOT && tag.includes("390 dark")) await p.screenshot({path: "/tmp/jl2.png"});
+    check(tag + " リンクを押すと、すぐには開かず、行き先（example.com）と住所を見せる", p.url() === u0 && /jeni の外のページを開きます/.test(await p.textContent("#over")) && (await p.textContent("#over .extd")).trim() === "example.com");
+    check(tag + " 「開く」は別の画面で開く（jeni はそのまま）", await p.evaluate(() => { const a = document.querySelector("#over a.extgo"); return !!a && a.target === "_blank" && a.getAttribute("href") === "https://example.com/a?b=1" && /noopener/.test(a.rel); }));
+    await p.click("#over [data-overclose]"); await p.waitForTimeout(150);
     await p.click(`#pg-${tx} [data-retireask]`); await p.waitForTimeout(100);
     check(tag + " 取り下げる前に、画面の中で確かめる（だれも持っていないので消える）", /カードは消えます/.test(await p.textContent(`#pg-${tx}`)) && !!(await p.$(`#pg-${tx} [data-retireno]`)));
     await p.click(`#pg-${tx} [data-retire]`); await p.waitForTimeout(200);
