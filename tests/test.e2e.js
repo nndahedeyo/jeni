@@ -360,7 +360,7 @@ async function routeMB(p) {
     if (SHOT) await p.screenshot({path: `${SHOT}/make1-${w}.png`});
     await mk("data", "picture");
     check(tag + " まとまりを選ぶと、中の種類と、選んだ種類の欄がすぐ下に", (await p.$$(".mk-k [data-mk]")).length === 5 && await p.$eval('.mk-k [aria-pressed="true"]', e => e.textContent.includes("写真")) && !!(await p.$("#m-title")));
-    check(tag + " 写真のカード：写真を選ぶまで出せない", await p.$eval("[data-create]", e => e.disabled) && !!(await p.$("#m-pics")));
+    check(tag + " 写真のカード：写真を選ぶ欄と、またはリンクの欄", !!(await p.$("#m-pics")) && !!(await p.$("#m-ln")));
     await mk("data", "text");
     check(tag + " 文章のカード：画像は選べる（なくてもよい）、数・URL の欄は出ない", !!(await p.$("#m-body")) && !!(await p.$("#m-photo")) && !(await p.$("#m-supply")) && !(await p.$("#m-url")) && !(await p.$eval("[data-create]", e => e.disabled)));
     await mk("thing", "event");
@@ -392,7 +392,7 @@ async function routeMB(p) {
     await p.click("#sheet [data-close]");
     // 写真のアルバムを作る（見本の画像を2枚）
     await p.click("[data-make]"); await mk("data", "picture");
-    check(tag + " 写真：選ぶまで出せない・20枚まで選べる欄", await p.$eval("[data-create]", e => e.disabled) && !!(await p.$("#m-pics[multiple]")));
+    check(tag + " 写真：20枚まで選べる欄（写真かリンクがないと出せない）", !!(await p.$("#m-pics[multiple]")));
     await p.click('[data-sample="media/paddy.jpg"]'); await p.waitForTimeout(100); await p.click('[data-sample="media/field.jpg"]'); await p.waitForTimeout(100);
     check(tag + " 2枚選ぶと並び、1枚目が表", (await p.$$(".alb .ali:not(.add)")).length === 2 && /表/.test(await p.textContent(".alb .ali")));
     await p.fill("#m-title", "畑のアルバム"); await p.click("[data-create]"); await p.waitForTimeout(200);
@@ -545,6 +545,29 @@ async function routeMB(p) {
     check(tag + " リンクを押すと、すぐには開かず、行き先（example.com）と住所を見せる", p.url() === u0 && /jeni の外のページを開きます/.test(await p.textContent("#over")) && (await p.textContent("#over .extd")).trim() === "example.com");
     check(tag + " 「開く」は別の画面で開く（jeni はそのまま）", await p.evaluate(() => { const a = document.querySelector("#over a.extgo"); return !!a && a.target === "_blank" && a.getAttribute("href") === "https://example.com/a?b=1" && /noopener/.test(a.rel); }));
     await p.click("#over [data-overclose]"); await p.waitForTimeout(150);
+    // リンク欄：文章は本文かリンク、写真は写真かリンク。ほかの種類にもリンク欄。押すと行き先を見せてから
+    const ids0 = await p.evaluate(() => Object.keys(__jt.S.cards)); await p.evaluate(() => __jt.closeSheet()); await p.waitForTimeout(150);
+    await p.click("[data-make]"); await p.click(".mk-g button:nth-child(2)"); await p.click('.mk-k [data-mk="text"]');
+    check(tag + " 文章の作る画面に「またはリンク」の欄", await p.isVisible("#m-ln") && /またはリンク/.test(await p.textContent("#sheet")));
+    await p.fill("#m-title", "リンクだけの文"); await p.fill("#m-ln", "http://example.net/a"); await p.click("[data-create]"); await p.waitForTimeout(150);
+    check(tag + " リンクは https:// だけ", /リンクは https:\/\/ から/.test(await p.textContent("#toast")));
+    await p.fill("#m-ln", "https://example.net/a"); await p.click("[data-create]"); await p.waitForTimeout(250);
+    const tl = await p.evaluate(ids => Object.keys(__jt.S.cards).find(id => !ids.includes(id) && __jt.S.cards[id].title === "リンクだけの文"), ids0);
+    check(tag + " 本文がなくても、リンクがあれば文章のカードを出せる", !!tl);
+    check(tag + " カードに「↗ example.net を開く」", await p.evaluate(id => { const a = document.querySelector(`#pg-${id} a.lnk`); return !!a && /example\.net を開く/.test(a.textContent) && a.dataset.ext === "https://example.net/a"; }, tl));
+    await p.click(`#pg-${tl} a.lnk`); await p.waitForTimeout(200);
+    check(tag + " リンク欄のリンクも、押すとまず行き先を見せる", (await p.textContent("#over .extd")).trim() === "example.net"); await p.click("#over [data-overclose]"); await p.waitForTimeout(150);
+    await p.evaluate(() => __jt.closeSheet()); await p.waitForTimeout(150); await p.click("[data-make]"); await p.click(".mk-g button:nth-child(2)"); await p.click('.mk-k [data-mk="picture"]');
+    check(tag + " 写真の作る画面にも「またはリンク」、写真がなくても「カードを出す」が押せる", await p.isVisible("#m-ln") && !(await p.isDisabled("[data-create]")));
+    await p.fill("#m-title", "リンクだけの写真"); await p.click("[data-create]"); await p.waitForTimeout(150);
+    check(tag + " 写真もリンクもないときは、どちらかを求める", /写真を選ぶか、リンクを入れてください/.test(await p.textContent("#toast")));
+    await p.fill("#m-ln", "https://photos.example.org/album/1"); await p.click("[data-create]"); await p.waitForTimeout(250);
+    const pl = await p.evaluate(ids => Object.keys(__jt.S.cards).find(id => !ids.includes(id) && __jt.S.cards[id].title === "リンクだけの写真"), ids0);
+    check(tag + " 写真がなくても、リンクがあれば写真のカードを出せる", !!pl && await p.evaluate(id => !!document.querySelector(`#pg-${id} a.lnk`), pl));
+    await p.evaluate(() => __jt.closeSheet()); await p.waitForTimeout(150); await p.click("[data-make]"); await p.click(".mk-g button:nth-child(1)"); await p.click('.mk-k [data-mk="event"]');
+    check(tag + " ほかの種類（イベント）にもリンク欄", await p.isVisible("#m-ln") && /リンク（なくてもよい）/.test(await p.textContent("#sheet"))); await p.evaluate(() => __jt.closeSheet()); await p.waitForTimeout(150);
+    await p.evaluate(id => __jt.detail ? __jt.detail(id) : 0, tx); await p.waitForTimeout(200); await p.click(`#pg-${tx} [data-edit]`); await p.waitForTimeout(150); await p.fill("#e-ln", "https://example.com/more"); await p.click("[data-esave]"); await p.waitForTimeout(250);
+    check(tag + " 直すで、あとからリンクを足せる", await p.evaluate(id => { const a = document.querySelector(`#pg-${id} a.lnk`); return !!a && a.dataset.ext === "https://example.com/more"; }, tx));
     await p.click(`#pg-${tx} [data-retireask]`); await p.waitForTimeout(100);
     check(tag + " 取り下げる前に、画面の中で確かめる（だれも持っていないので消える）", /カードは消えます/.test(await p.textContent(`#pg-${tx}`)) && !!(await p.$(`#pg-${tx} [data-retireno]`)));
     await p.click(`#pg-${tx} [data-retire]`); await p.waitForTimeout(200);

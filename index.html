@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-D3ysCesA8dOlEFRWM98Bx8nb1QorBP5b3te0WBtY8Vk=' 'sha256-LG8Egqnl886/wggXdezRCRdhwEn+JLWpneNj13oEn24=' 'sha256-M9IrMMb5IdgQm/G/K5MnYDQzwNeajVxePR3lq8Y7MSQ=' 'sha256-OvWHQ3KsMbduIgHRJYOQYg8XXox62iXG+30fbNywKn0=' 'sha256-hsoDJUdw6ugoI8NjuLpwOePs7K0rRFwcVSmXOuGObhk=' 'sha256-sfz+qLMa7iIgWthDi3JWMDDU4ANyTXwRcFPJ1X7QsV0=' 'sha256-tnjW7mn9lvxuz+0qklywn54gVDeHj/34XPo6auRQT+c=' 'sha256-vCWeAvj5mNUsGAJB7TBXiTp5AoqG644QS/p1PGQs4Wc=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: wss:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>jeni 試験運用</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#efe9dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="jeni"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style><script>window.JENI_LIVE = true; if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} throw new Error("framed"); }</script><script>"use strict";
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=' 'sha256-D3ysCesA8dOlEFRWM98Bx8nb1QorBP5b3te0WBtY8Vk=' 'sha256-LG8Egqnl886/wggXdezRCRdhwEn+JLWpneNj13oEn24=' 'sha256-M9IrMMb5IdgQm/G/K5MnYDQzwNeajVxePR3lq8Y7MSQ=' 'sha256-OvWHQ3KsMbduIgHRJYOQYg8XXox62iXG+30fbNywKn0=' 'sha256-hvM57+t/6fN/0Cr7a+xSnkTYOa92iWniTEcLhOd0lwo=' 'sha256-sfz+qLMa7iIgWthDi3JWMDDU4ANyTXwRcFPJ1X7QsV0=' 'sha256-tnjW7mn9lvxuz+0qklywn54gVDeHj/34XPo6auRQT+c=' 'sha256-vCWeAvj5mNUsGAJB7TBXiTp5AoqG644QS/p1PGQs4Wc=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; media-src 'self' https: blob: data:; connect-src 'self' https: wss:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>jeni 試験運用</title><meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#efe9dc"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="jeni"><meta name="apple-mobile-web-app-status-bar-style" content="default"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}[hidden]{display:none!important}img{max-width:100%}</style><script>window.JENI_LIVE = true; if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.location.href; } catch (e) {} throw new Error("framed"); }</script><script>"use strict";
 (function (root) {
 const P = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn;
 const N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
@@ -578,6 +578,7 @@ border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:13px
 .pg .acts2{min-height:48px}
 .fline{margin:0 2px;font-size:12px;color:var(--mute);line-height:1.6}
 .note1{margin:0 2px;font-size:14px;line-height:1.7;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.recv a.lnk{text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pg .body a.ext,.rdb a.ext{color:var(--leaf);text-decoration:underline;word-break:break-all}
 #over .extd{font-size:20px;margin:14px 0 4px;word-break:break-all}#over .extu{word-break:break-all;font-size:12px;margin:0 0 14px}#over a.extgo{text-decoration:none;margin-bottom:10px}#over .extno{display:flex;width:100%;justify-content:center}
 .pg .body{margin:0;padding:12px 14px;border-radius:14px;background:var(--t-text);font-size:14px;line-height:1.9;max-height:34dvh;overflow:auto}
@@ -1722,7 +1723,7 @@ if (mine(c).length) return `${lk}${icon(kindIcon(c.kind))}<span class="left">${K
 if (c.supply != null) return `${lk}${icon(kindIcon(c.kind))}<span class="left">${c.left ? `残り${c.left}` : "残り0"}</span>${by}`;
 if (m.len) return `${lk}${icon(c.kind)}<span>${m.len}</span>${by}`;
 if (m.pics && m.pics.length > 1) return `${lk}${icon(c.kind)}<span>${m.pics.length}枚</span>${by}`;
-if (c.kind === "text") return `${lk}${icon("text")}<span>${esc(c.body)}</span>`;
+if (c.kind === "text") return `${lk}${icon("text")}<span>${esc(c.body || hostOf(m.ln))}</span>`;
 return `${lk}${icon(kindIcon(c.kind))}${by}`;
 }
 function cardMed(c) { const m = MEDIA[c.id] || {}; if (c.kind !== "series") return m;
@@ -1951,6 +1952,7 @@ const canRedeem = lim && !c.handover && my.some(x => !x.used);
 const recv = canRedeem ? `<button type="button" class="pill go" data-redeem="${c.id}">${{event: "QRで入る", service: "QRで受ける"}[c.kind] || "QRで引き換える"}</button>`
 : my.length && c.kind === "app" ? `<button type="button" class="pill go" data-openapp="${c.id}">${icon("app")}アプリを開く</button>`
 : my.length && !lim && !BUNDLE.includes(c.kind) && c.kind !== "series" ? `<button type="button" class="pill" data-orig="${c.id}">元のデータを受け取る</button>` : "";
+const lnk = m.ln ? (() => { let h = ""; try { h = new URL(m.ln).hostname; } catch (e) {} return h ? `<a class="pill lnk" href="${esc(m.ln)}" data-ext="${esc(m.ln)}" rel="noopener noreferrer nofollow">↗ ${esc(h)} を開く</a>` : ""; })() : "";
 const info = AT.includes(c.kind) && (c.when || c.place || c.geo || c.kind !== "rwa") ? `<dl class="kv pjk">${c.when ? `<dt>${c.kind === "shop" ? "営業" : "日時"}</dt><dd>${esc(c.when)}</dd>` : ""}${c.place ? `<dt>${c.kind === "rwa" ? "受け取り" : "場所"}</dt><dd>${esc(c.place)}</dd>` : ""}${c.kind === "event" || c.kind === "service" ? `<dt>${c.kind === "event" ? "定員" : "枠"}</dt><dd>残り ${c.left} / ${c.supply}</dd>` : ""}</dl>${c.geo ? mapSvg([{g: c.geo, t: c.title}]) : ""}` : "";
 const pj = c.kind === "project" ? (() => {
 const who = [...new Set([...c.items.map(x => x.by), ...(c.talk || []).map(x => S.comments[x].by)])].filter(x => x !== c.by);
@@ -1981,6 +1983,7 @@ ${cardHtml(c, my.length > 0)}
 ${isMe ? "" : `<p class="fline">${flowLine(c)}</p>`}
 ${my.length ? `<div class="minor"><span>持っている ${my.length}</span>${my[0].vis !== "lock" ? `<span>・</span><button type="button" class="link" data-vis="${c.id}">見せ方：${VIS[my[0].vis || "show"]}</button>` : `<span>・${VIS.lock}</span>`}</div>` : ""}</div>
 ${recv ? `<div class="recv">${recv}</div>` : ""}
+${lnk ? `<div class="recv">${lnk}</div>` : ""}
 ${eps}
 ${own}
 <details class="more" data-more="${c.id}" ${OPENED.has(c.id) ? "open" : ""}><summary>くわしく・記録</summary>${special}${OPENED.has(c.id) ? `<div class="recb">${recBody(c.id)}</div>` : ""}</details>
@@ -2015,6 +2018,7 @@ ${J ? `<div class="job"><i id="e-jobbar" style="width:${J.pct}%"></i></div><p cl
 <label class="fl">${{text: "本文", app: "どんなアプリか", project: "何をめざすか"}[c.kind] || "説明"}<textarea id="e-body" maxlength="2000">${esc(F("body", c.body || ""))}</textarea></label>
 ${k === "app" ? `<label class="fl">アプリのURL<input id="e-url" inputmode="url" maxlength="300" value="${esc(F("url", m.url || ""))}" placeholder="https://…"></label>` : ""}
 ${(k === "music" || k === "video") && m.src && /^https:/.test(m.src) && !m.parts ? `<label class="fl">リンク<input id="e-link" inputmode="url" maxlength="300" value="${esc(F("link", m.src))}"></label>` : ""}
+${!["music", "video", "app"].includes(k) && !c.lock ? `<label class="fl">リンク（なくてもよい）<input id="e-ln" inputmode="url" maxlength="300" value="${esc(F("ln", m.ln || ""))}" placeholder="https://…"></label>` : ""}
 ${c.kind === "project" ? `<label class="fl">求めているもの<input id="e-want" maxlength="200" value="${esc(F("want", c.want || ""))}"></label>` : ""}
 ${at ? `<div class="row2"><label class="fl">${c.kind === "shop" ? "営業の日・時間" : "日時"}<input id="e-when" maxlength="60" value="${esc(F("when", c.when || ""))}"></label><label class="fl">場所<input id="e-place" maxlength="100" value="${esc(F("place", c.place || ""))}"></label></div>` : ""}
 <button type="button" class="big" data-esave ${J && J.on ? "disabled" : ""}>直す</button>`);
@@ -2022,7 +2026,7 @@ if (pic) edThumbs();
 }
 function edThumbs() { document.querySelectorAll("#over .alb .ali:not(.add)").forEach((el, i) => { const p = ED.pics[i]; if (!p || p.thumb) return;
 picSrc({pics: ED.pics}, i).then(u => { p.thumb = u; el.style.backgroundImage = `url('${u}')`; const ic = el.querySelector("svg"); if (ic) ic.remove(); }, () => {}); }); }
-function edRead() { for (const k of ["title", "body", "want", "when", "place", "url", "link"]) { const el = $("e-" + k); if (el) ED.f[k] = el.value; } }
+function edRead() { for (const k of ["title", "body", "want", "when", "place", "url", "link", "ln"]) { const el = $("e-" + k); if (el) ED.f[k] = el.value; } }
 function edJobUI() { const J = ED.job; if (!J) return; const b = $("e-jobbar"), t = $("e-job"); if (b) b.style.width = J.pct + "%"; if (t) t.textContent = `${J.text} ${Math.round(J.pct)}%`; }
 async function edPics(files) {
 const id = ED.id, c = S.cards[id], L = JeniMedia.LIM.pics, list = Array.from(files).slice(0, Math.max(0, L - ED.pics.length));
@@ -2062,6 +2066,7 @@ const f = ED.pics[0]; o.img = !f ? "" : /^data:/.test(f.thumb || "") ? f.thumb :
 } else if ((ED.img || "") !== (old.img || "")) { ch = true; o.img = ED.img ? (/^data:image\/jpeg/.test(ED.img) && ED.img.length < 120000 ? ED.img : await shrink(ED.img, 640)) : ""; }
 if (ED.media) { ch = true; Object.assign(o, {parts: ED.media.parts, src: ED.media.parts[0].u, len: ED.media.len, dur: ED.media.dur}); if (c.kind === "video" && ED.media.poster && !o.img) o.img = ED.media.poster; }
 const url = ED.f.url != null ? ED.f.url.trim() : null; if (url != null && url !== (old.url || "")) { ch = true; o.url = url; }
+const ln = ED.f.ln != null ? ED.f.ln.trim() : null; if (ln != null && ln !== (old.ln || "") && (!ln || /^https:\/\/\S+$/.test(ln))) { ch = true; o.ln = ln; }
 const link = ED.f.link != null ? ED.f.link.trim() : null; if (link != null && link !== (old.src || "")) { ch = true; o.src = link; }
 return ch ? o : null;
 }
@@ -2681,7 +2686,7 @@ openSheet(`<div class="done">${coin()}<h2 class="rh">${RULE.start.toLocaleString
 <button type="button" class="big" data-close>カードを見に行く</button>`);
 }
 const MK = {mode: "make", want: "", url: "", src: "", len: "", when: "", place: "", geo: null, kind: "text", title: "", body: "", price: 0, limited: false, supply: 1, circle: "", img: "", sale: null, media: null, pics: []};
-const MK0 = {mcircle: "", mode: "make", title: "", body: "", img: "", price: 0, supply: 1, circle: "", want: "", url: "", src: "", len: "", when: "", place: "", geo: null, media: null, pics: []};
+const MK0 = {mcircle: "", mode: "make", title: "", body: "", img: "", price: 0, supply: 1, circle: "", want: "", url: "", ln: "", src: "", len: "", when: "", place: "", geo: null, media: null, pics: []};
 const JOB = {on: false, pct: 0, text: "", err: "", kind: ""};
 function jobUI() {
 const t = $("m-job"), b = $("m-jobbar"); if (t) t.textContent = JOB.on ? `${JOB.text} ${Math.round(JOB.pct)}%` : JOB.err || ""; if (b) b.style.width = JOB.pct + "%";
@@ -2758,6 +2763,7 @@ const v = id => $(id) ? $(id).value : null;
 if (v("m-kind") != null) MK.kind = v("m-kind");
 if (v("m-title") != null) MK.title = v("m-title").trim().slice(0, 80);
 if (v("m-body") != null) MK.body = v("m-body").slice(0, 2000);
+if (v("m-ln") != null) MK.ln = v("m-ln").trim().slice(0, 300);
 if (v("m-price") != null) MK.price = Math.max(0, Math.min(99999, parseInt(v("m-price"), 10) || 0));
 if ($("m-lim")) MK.limited = $("m-lim").checked;
 if (v("m-supply") != null) MK.supply = Math.max(1, Math.min(9999, parseInt(v("m-supply"), 10) || 1));
@@ -2827,6 +2833,7 @@ ${LIVE ? "" : `<div class="chips"><span class="sub">見本：</span><button type
 <p class="sub" style="font-size:11px;margin:-4px 0 0">${k === "music" ? "音はよい音質にそろえて置きます" : "動画は軽くして置きます（長いほど時間がかかるので、開いたままに）"}。${MK.circle ? "" : "リンクを知る人はだれでも見られます。"}自分で作ったか、権利のあるものだけに。元のファイルは手元に残してください。</p>` : ""}
 <label class="fl">題${sale ? "（なくてもよい）" : ""}<input id="m-title" maxlength="80" value="${esc(MK.title)}"></label>
 ${bodyL ? `<label class="fl">${bodyL}<textarea id="m-body" maxlength="2000">${esc(MK.body)}</textarea></label>` : ""}
+${!sale && !["music", "video", "app"].includes(k) ? `<label class="fl">${k === "picture" || k === "text" ? "またはリンク" : "リンク"}（なくてもよい）<input id="m-ln" type="url" inputmode="url" maxlength="300" value="${esc(MK.ln || "")}" placeholder="https://…"></label>` : ""}
 ${k === "project" ? `<label class="fl">求めているもの<input id="m-want" maxlength="200" value="${esc(MK.want || "")}" placeholder="例：在来種の写真、畑の場所"></label>` : ""}
 ${k === "app" ? `<label class="fl">アプリのURL（持っている人だけに見える）<input id="m-url" type="url" maxlength="300" value="${esc(MK.url || "")}" placeholder="https://"></label>` : ""}
 ${whenL || placeL ? `<div class="row2">${whenL ? `<label class="fl">${whenL}<input id="m-when" maxlength="60" value="${esc(MK.when || "")}" placeholder="${k === "shop" ? "例：火〜土 8:00–17:00" : "例：12月14日（日）9:00"}"></label>` : ""}${placeL ? `<label class="fl">${placeL}<input id="m-place" maxlength="100" value="${esc(MK.place || "")}" placeholder="例：千葉県 の畑"></label>` : ""}</div>
@@ -2835,7 +2842,7 @@ ${bundle ? "" : `<div class="row2"><label class="fl">値段（jeni）<input id="
 ${thing ? `<label class="fl">${{rwa: "数", event: "定員", service: "枠"}[k]}<input id="m-supply" type="number" inputmode="numeric" min="1" max="9999" value="${MK.supply}"></label>` : ""}</div>`}
 ${!sale && circles.length && !MEDIA_KINDS.includes(k) ? `<label class="fl">見せる相手<select id="m-circle"><option value="">みんな</option>${circles.map(ci => `<option value="${ci.id}" ${MK.circle === ci.id ? "selected" : ""}>${esc(ci.name)}（輪の人だけ）</option>`).join("")}</select></label>` : ""}
 ${!sale ? `<button type="button" class="link" data-newcircle style="justify-self:start">仲間の輪をつくる</button>` : ""}
-<button type="button" class="big" data-create ${JOB.on || (needImg && !MK.img) || (media && !MK.media && !MK.src) ? "disabled" : ""}>${sale ? "QRで売る" : "カードを出す"}</button>
+<button type="button" class="big" data-create ${JOB.on || (needImg && !MK.img && k !== "picture") || (media && !MK.media && !MK.src) ? "disabled" : ""}>${sale ? "QRで売る" : "カードを出す"}</button>
 ${MEDIA_KINDS.includes(k) ? `<button type="button" class="link perm" data-perm>${icon("inf")}永久サーバーに置く<small>開発中</small></button>` : ""}`);
 }
 function create() {
@@ -2853,6 +2860,7 @@ return saleQR();
 }
 const k = MK.mode;
 if (k === "app" && !/^https:\/\/\S+$/.test(MK.url || "")) return toast("アプリのURLは https:// から");
+if (MK.ln && !/^https:\/\/\S+$/.test(MK.ln)) return toast("リンクは https:// から");
 if (JOB.on) return toast("準備が終わるまで、少し待ってください");
 if ((k === "music" || k === "video") && !MK.media && !MK.src) return toast(k === "music" ? "音を選んでください" : "動画を選んでください");
 if ((k === "music" || k === "video") && !MK.media && !/^(https:\/\/\S+|media\/[\w.-]+|blob:\S+)$/.test(MK.src)) return toast("リンクは https:// から");
@@ -2861,7 +2869,7 @@ if (MEDIA_KINDS.includes(k) && (MK.media || MK.pics.length) && (MK.mcircle || ""
 const c = {t: "card", kind: k, title: MK.title || "題のないカード", price: MK.price, body: MK.body || ""};
 if (k === "project" && MK.want) c.want = MK.want;
 if (k === "series") c.mark = MK.mark || "diary";
-if (k === "picture" && !MK.img && !MK.pics.length) return toast("写真を選んでください");
+if (k === "picture" && !MK.img && !MK.pics.length && !MK.ln) return toast("写真を選ぶか、リンクを入れてください");
 if (COUNTED.includes(k)) c.supply = MK.supply;
 if (AT.includes(k)) { c.when = MK.when; c.place = MK.place; if (MK.geo) c.geo = MK.geo; }
 if (BUNDLE.includes(k)) c.price = 0;
@@ -2872,7 +2880,7 @@ if (LIVE) {
 if (med.img) med.img = await shrink(med.img, 640);
 const e = c.circle ? await liveCircleCard(c, med) : emit(me, c);
 if (!e || !S.cards[e.id]) return toast("出せませんでした");
-if (!c.circle && (med.img || med.src || med.url)) publishMedia(e.id, med);
+if (!c.circle && (med.img || med.src || med.url || med.ln)) publishMedia(e.id, med);
 Object.assign(MK, MK0, {pics: []});
 liveRecompute(); detail(e.id); toast("カードを出しました");
 })();
@@ -2885,7 +2893,7 @@ Object.assign(MK, MK0, {pics: []});
 detail(e.id); toast("カードを出しました");
 }
 function medOf(k) {
-const mm = MK.media, med = {img: MK.img || "", note: "", url: k === "app" ? MK.url : "", src: "", len: MK.len || ""};
+const mm = MK.media, med = {img: MK.img || "", note: "", url: k === "app" ? MK.url : "", src: "", len: MK.len || "", ln: ["music", "video", "app"].includes(k) ? "" : MK.ln || ""};
 if ((k === "music" || k === "video") && mm) { med.parts = mm.parts.map(({u, x, m, e, d, k, t, c}) => ({u, x, m, e, d, k, t, ...(c ? {c} : {})})); med.src = mm.parts[0].u; med.len = mm.len; med.dur = mm.dur; if (!med.img && mm.poster && k === "video") med.img = mm.poster; }
 else if (k === "music" || k === "video") med.src = MK.src || "";
 if (k === "picture" && MK.pics.length) { med.img = MK.pics[0].thumb; med.pics = MK.pics.map(({u, x, m, e, k, t}) => ({u, x, m, e, k, t})); }
@@ -3812,7 +3820,7 @@ const cleanPart = p => { if (!p || !httpsOk(p.u)) return null; const o = {u: p.u
 if (/^[0-9a-f]{64}$/.test(p.k || "")) { o.k = p.k; o.t = /^(image|audio|video)\/[\w.+-]{1,30}$/.test(p.t || "") ? p.t : ""; }
 else { const c = cleanSeg(p.c); if (c) o.c = c; } return o; };
 function cleanMedia(m) {
-const o = {img: dataImgOk(m.img) ? m.img : "", src: httpsOk(m.src) ? m.src : "", len: /^\d{1,2}(:\d\d){1,2}$/.test(String(m.len || "")) ? String(m.len) : "", note: String(m.note || "").slice(0, 300), url: httpsOk(m.url) ? m.url : "", where: String(m.where || "").slice(0, 60)};
+const o = {img: dataImgOk(m.img) ? m.img : "", src: httpsOk(m.src) ? m.src : "", len: /^\d{1,2}(:\d\d){1,2}$/.test(String(m.len || "")) ? String(m.len) : "", note: String(m.note || "").slice(0, 300), url: httpsOk(m.url) ? m.url : "", ln: httpsOk(m.ln) ? String(m.ln).slice(0, 300) : "", where: String(m.where || "").slice(0, 60)};
 if (Array.isArray(m.parts)) { const ps = m.parts.slice(0, 120).map(cleanPart).filter(Boolean); if (ps.length) { o.parts = ps; o.src = ps[0].u; o.dur = Math.max(0, Math.min(7300, +m.dur || 0)); } }
 if (Array.isArray(m.pics)) { const ps = m.pics.slice(0, 20).map(cleanPart).filter(Boolean); if (ps.length) o.pics = ps; }
 return o;
